@@ -110,9 +110,8 @@ pub(crate) fn mini_position_visible(app: &tauri::AppHandle, x: i32, y: i32) -> b
 }
 
 /// Default position when nothing is persisted: bottom-right of the monitor
-/// the main window sits on (falls back to primary). A 24 px logical margin
-/// keeps it off the screen edge; +56 px on the bottom margin avoids most
-/// taskbars/docks since Tauri does not expose work-area rects.
+/// the main window sits on (falls back to primary), inside that monitor's work
+/// area so a taskbar or dock is never covered.
 pub(crate) fn default_mini_position(
     app: &tauri::AppHandle,
 ) -> Option<tauri::PhysicalPosition<i32>> {
@@ -122,19 +121,40 @@ pub(crate) fn default_mini_position(
         .or_else(|| app.primary_monitor().ok().flatten())?;
 
     let scale = monitor.scale_factor();
-    let m_pos = monitor.position();
-    let m_size = monitor.size();
+    let area = monitor.work_area();
 
     let win_w = (340.0 * scale).round() as i32;
     let win_h = (260.0 * scale).round() as i32;
-    let margin_x = (24.0 * scale).round() as i32;
-    let margin_y = (56.0 * scale).round() as i32;
-
-    Some(tauri::PhysicalPosition::new(
-        m_pos.x + (m_size.width as i32) - win_w - margin_x,
-        m_pos.y + (m_size.height as i32) - win_h - margin_y,
-    ))
+    let (x, y) = bottom_right_origin(
+        (area.position.x, area.position.y),
+        (area.size.width, area.size.height),
+        scale,
+        win_w,
+        win_h,
+    );
+    Some(tauri::PhysicalPosition::new(x, y))
 }
+
+/// Top-left that puts a `win_w` x `win_h` window (physical pixels) in the
+/// bottom-right corner of a monitor's work area, `MINI_EDGE_MARGIN` logical
+/// pixels from both edges. The work area already excludes the taskbar, wherever
+/// it is docked, so the margin is the same on both sides.
+pub(crate) fn bottom_right_origin(
+    area_pos: (i32, i32),
+    area_size: (u32, u32),
+    scale: f64,
+    win_w: i32,
+    win_h: i32,
+) -> (i32, i32) {
+    let margin = (MINI_EDGE_MARGIN * scale).round() as i32;
+    (
+        area_pos.0 + area_size.0 as i32 - win_w - margin,
+        area_pos.1 + area_size.1 as i32 - win_h - margin,
+    )
+}
+
+/// Gap (logical pixels) between the mini player and the screen edges.
+const MINI_EDGE_MARGIN: f64 = 24.0;
 
 /// JS snippet to inject into a hidden webview to reduce compositor work while
 /// the host window is invisible.
@@ -505,9 +525,88 @@ pub(crate) fn resize_mini_player(
     Ok(())
 }
 
+/// Snap the mini player back to its default geometry: `width` x `height`
+/// (logical pixels) in the bottom-right corner of the monitor it is on,
+/// wherever it was dragged or zoned to. The position is measured from the real
+/// outer size, so a native frame doesn't push it off the margin.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn reset_mini_player_geometry(
+    app: tauri::AppHandle,
+    width: f64,
+    height: f64,
+    min_width: f64,
+    min_height: f64,
+) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("mini") else {
+        return Ok(());
+    };
+    // A maximized window ignores set_size.
+    if win.is_maximized().unwrap_or(false) {
+        let _ = win.unmaximize();
+    }
+    // Lower the floor first, as in `resize_mini_player`.
+    win.set_min_size(Some(tauri::LogicalSize::new(min_width, min_height)))
+        .map_err(|e| e.to_string())?;
+    win.set_size(tauri::LogicalSize::new(width, height))
+        .map_err(|e| e.to_string())?;
+
+    let monitor = win
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| app.primary_monitor().ok().flatten());
+    if let Some(monitor) = monitor {
+        let outer = win.outer_size().map_err(|e| e.to_string())?;
+        let area = monitor.work_area();
+        let (x, y) = bottom_right_origin(
+            (area.position.x, area.position.y),
+            (area.size.width, area.size.height),
+            monitor.scale_factor(),
+            outer.width as i32,
+            outer.height as i32,
+        );
+        mark_mini_pos_programmatic();
+        win.set_position(tauri::PhysicalPosition::new(x, y))
+            .map_err(|e| e.to_string())?;
+        // Programmatic moves are not persisted by the Moved handler, so save it.
+        write_mini_pos(&app, MiniPlayerPosition { x, y });
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
+
+    #[test]
+    fn bottom_right_origin_leaves_the_same_gap_on_both_edges() {
+        // 1920x1040 work area (a 40 px taskbar at the bottom is already
+        // excluded), 340x260 window: 24 px from the right and from the bottom.
+        assert_eq!(
+            super::bottom_right_origin((0, 0), (1920, 1040), 1.0, 340, 260),
+            (1556, 756),
+        );
+    }
+
+    #[test]
+    fn bottom_right_origin_follows_a_taskbar_at_the_top() {
+        // Taskbar on top: the work area starts 48 px down, so the window
+        // sits 24 px above the real screen bottom.
+        assert_eq!(
+            super::bottom_right_origin((0, 48), (1920, 1032), 1.0, 340, 260),
+            (1556, 48 + 1032 - 260 - 24),
+        );
+    }
+
+    #[test]
+    fn bottom_right_origin_follows_a_monitor_left_of_the_origin_and_its_scale() {
+        // A 1.25-scaled monitor at x = -1920: the margin grows to 30 px.
+        assert_eq!(
+            super::bottom_right_origin((-1920, 0), (1920, 1080), 1.25, 425, 325),
+            (-1920 + 1920 - 425 - 30, 1080 - 325 - 30),
+        );
+    }
 
     #[test]
     fn restore_continues_when_rendering_resume_fails() {

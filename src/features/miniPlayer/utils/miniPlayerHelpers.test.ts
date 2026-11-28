@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { toMini } from '@/features/miniPlayer/utils/miniPlayerHelpers';
+import {
+  COLLAPSED_MIN, COLLAPSED_SIZE, EXPANDED_MIN, EXPANDED_SIZE, defaultMiniSize, toMini,
+} from '@/features/miniPlayer/utils/miniPlayerHelpers';
 import type { Track } from '@/lib/media/trackTypes';
 
 describe('miniPlayerHelpers', () => {
@@ -49,5 +51,10 @@ describe('miniPlayerHelpers', () => {
     // No structured performers on the source → the mini transport carries no
     // `artists` array, so the joined string survives for client-side splitting.
     expect(toMini(track).artists).toBeUndefined();
+  });
+
+  it('resets to the compact size, or to the default queue size when the queue is open', () => {
+    expect(defaultMiniSize(false)).toEqual({ size: COLLAPSED_SIZE, min: COLLAPSED_MIN });
+    expect(defaultMiniSize(true)).toEqual({ size: EXPANDED_SIZE, min: EXPANDED_MIN });
   });
 });

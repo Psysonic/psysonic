@@ -4,6 +4,7 @@ export const miniPlayer = {
   pinOnTop: 'Altijd boven',
   pinOff: 'Losmaken',
   openMainWindow: 'Hoofdvenster openen',
+  resetGeometry: 'Grootte en positie herstellen',
   close: 'Sluiten',
   emptyQueue: 'Wachtrij is leeg',
 };

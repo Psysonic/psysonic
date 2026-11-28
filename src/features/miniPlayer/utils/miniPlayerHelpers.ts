@@ -16,6 +16,16 @@ export const EXPANDED_SIZE  = { w: 340, h: 500 };
 export const COLLAPSED_MIN  = { w: 320, h: 240 };
 export const EXPANDED_MIN   = { w: 320, h: 340 };
 
+/**
+ * The size the mini window is meant to have for the current mode — used to
+ * snap it back after it was stretched (a window manager zone, a drag).
+ */
+export function defaultMiniSize(queueOpen: boolean) {
+  return queueOpen
+    ? { size: EXPANDED_SIZE, min: EXPANDED_MIN }
+    : { size: COLLAPSED_SIZE, min: COLLAPSED_MIN };
+}
+
 // Persist the expanded-window height so reopening the queue restores the
 // user's preferred size instead of snapping back to EXPANDED_SIZE.h.
 export const EXPANDED_H_KEY = 'psysonic_mini_expanded_h';

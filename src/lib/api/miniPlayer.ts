@@ -35,6 +35,17 @@ export async function setMiniPlayerDecorations(args: { decorations: boolean }): 
   if (res.status === 'error') throw new Error(res.error);
 }
 
+/** Default size in the bottom-right corner of the monitor the mini is on. */
+export async function resetMiniPlayerGeometry(args: {
+  width: number;
+  height: number;
+  minWidth: number;
+  minHeight: number;
+}): Promise<void> {
+  const res = await commands.resetMiniPlayerGeometry(args.width, args.height, args.minWidth, args.minHeight);
+  if (res.status === 'error') throw new Error(res.error);
+}
+
 export async function resizeMiniPlayer(args: {
   width: number | null;
   height: number | null;

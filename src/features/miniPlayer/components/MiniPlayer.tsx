@@ -2,7 +2,9 @@ import { usePlaybackCoverArt } from '@/cover/usePlaybackCoverArt';
 import { usePlaybackTrackCoverRef } from '@/cover/useLibraryCoverRef';
 import { useEffect, useRef, useState } from 'react';
 import { emit } from '@tauri-apps/api/event';
-import { closeMiniPlayer, resizeMiniPlayer, setMiniPlayerAlwaysOnTop, showMainWindow } from '@/lib/api/miniPlayer';
+import {
+  closeMiniPlayer, resetMiniPlayerGeometry, resizeMiniPlayer, setMiniPlayerAlwaysOnTop, showMainWindow,
+} from '@/lib/api/miniPlayer';
 import { useTranslation } from 'react-i18next';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { useAuthStore } from '@/store/authStore';
@@ -11,7 +13,7 @@ import { registerQueueDragHitTest } from '@/lib/dnd/DragDropContext';
 import MiniContextMenu from '@/features/miniPlayer/components/MiniContextMenu';
 import type { MiniSyncPayload, MiniControlAction, MiniTrackInfo } from '@/features/miniPlayer/utils/miniPlayerBridge';
 import {
-  COLLAPSED_SIZE, EXPANDED_SIZE, COLLAPSED_MIN, EXPANDED_MIN,
+  COLLAPSED_SIZE, EXPANDED_SIZE, COLLAPSED_MIN, EXPANDED_MIN, defaultMiniSize,
   EXPANDED_H_KEY, QUEUE_OPEN_KEY,
   readStoredExpandedHeight, readQueueOpen, initialSnapshot,
 } from '@/features/miniPlayer/utils/miniPlayerHelpers';
@@ -104,6 +106,16 @@ export default function MiniPlayer() {
     try { await setMiniPlayerAlwaysOnTop({ onTop: next }); } catch { /* ignore: best-effort */ }
   };
 
+  // Snap back to the default size of the current mode (queue closed/open) in
+  // the bottom-right corner, e.g. after a window manager zone or a drag moved
+  // or stretched the window.
+  const resetGeometry = async () => {
+    const { size, min } = defaultMiniSize(queueOpen);
+    try {
+      await resetMiniPlayerGeometry({ width: size.w, height: size.h, minWidth: min.w, minHeight: min.h });
+    } catch { /* ignore: best-effort */ }
+  };
+
   const closeMini = async () => {
     try { await closeMiniPlayer(); } catch { /* ignore: best-effort */ }
   };
@@ -165,6 +177,7 @@ export default function MiniPlayer() {
         trackTitle={track?.title}
         alwaysOnTop={alwaysOnTop}
         toggleOnTop={toggleOnTop}
+        resetGeometry={resetGeometry}
         showMain={showMain}
         closeMini={closeMini}
         customChrome={customChrome}

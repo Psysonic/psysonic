@@ -1,10 +1,11 @@
-import { Maximize2, Pin, PinOff, X } from 'lucide-react';
+import { Maximize2, Pin, PinOff, Shrink, X } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 interface Props {
   trackTitle: string | undefined;
   alwaysOnTop: boolean;
   toggleOnTop: () => void;
+  resetGeometry: () => void;
   showMain: () => void;
   closeMini: () => void;
   /**
@@ -17,7 +18,7 @@ interface Props {
 }
 
 export function MiniTitlebar({
-  trackTitle, alwaysOnTop, toggleOnTop, showMain, closeMini, customChrome, t,
+  trackTitle, alwaysOnTop, toggleOnTop, resetGeometry, showMain, closeMini, customChrome, t,
 }: Props) {
   return (
     <div
@@ -43,6 +44,16 @@ export function MiniTitlebar({
         aria-label={alwaysOnTop ? t('miniPlayer.pinOff') : t('miniPlayer.pinOnTop')}
       >
         {alwaysOnTop ? <Pin size={13} /> : <PinOff size={13} />}
+      </button>
+      <button
+        type="button"
+        className="mini-player__titlebar-btn"
+        onClick={resetGeometry}
+        data-tauri-drag-region="false"
+        data-tooltip={t('miniPlayer.resetGeometry')}
+        aria-label={t('miniPlayer.resetGeometry')}
+      >
+        <Shrink size={13} />
       </button>
       <button
         type="button"

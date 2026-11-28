@@ -4,6 +4,7 @@ export const miniPlayer = {
   pinOnTop: 'Toujours visible',
   pinOff: 'Désépingler',
   openMainWindow: 'Ouvrir la fenêtre principale',
+  resetGeometry: 'Réinitialiser la taille et la position',
   close: 'Fermer',
   emptyQueue: 'La file est vide',
 };

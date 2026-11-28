@@ -4,6 +4,7 @@ export const miniPlayer = {
   pinOnTop: 'Im Vordergrund halten',
   pinOff: 'Vordergrund deaktivieren',
   openMainWindow: 'Hauptfenster öffnen',
+  resetGeometry: 'Größe und Position zurücksetzen',
   close: 'Schließen',
   emptyQueue: 'Die Warteschlange ist leer',
 };
