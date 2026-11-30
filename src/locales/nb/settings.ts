@@ -747,6 +747,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Fullskjerm rulleliste.',
   fullscreenPlayerStyleDesc: 'Velg hvordan fullskjermsvisningen ser ut.',
   fullscreenPlayerMinimal: 'Minimal',
+  fullscreenPlayerMinimalEnhanced: 'Minimal utvidet',
   fullscreenPlayerImmersive: 'Oppslukende',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: 'Vis artistbilde',

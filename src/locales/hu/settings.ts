@@ -836,6 +836,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Teljes képernyős görgethető lista.',
   fullscreenPlayerStyleDesc: 'Válaszd ki, hogyan nézzen ki a teljes képernyős lejátszási nézet.',
   fullscreenPlayerMinimal: 'Minimál',
+  fullscreenPlayerMinimalEnhanced: 'Bővített minimál',
   fullscreenPlayerImmersive: 'Magával ragadó',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: 'Előadó fotójának megjelenítése',

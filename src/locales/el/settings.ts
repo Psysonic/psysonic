@@ -836,6 +836,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Κυλιόμενη λίστα στην πλήρη οθόνη.',
   fullscreenPlayerStyleDesc: 'Επιλογή του τρόπου εμφάνισης του τρέχοντος κομματιού στην πλήρη οθόνη.',
   fullscreenPlayerMinimal: 'Μινιμαλιστικό',
+  fullscreenPlayerMinimalEnhanced: 'Εμπλουτισμένο μινιμαλιστικό',
   fullscreenPlayerImmersive: 'Καθηλωτικό',
   fullscreenPlayerPrism: 'Πρίσμα',
   fsShowArtistPortrait: 'Εμφάνιση εικόνας καλλιτέχνη',

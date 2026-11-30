@@ -543,6 +543,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Audio visualizer across Now Playing, radio and fullscreen player surfaces (PR #1375)',
       'Per-address Navidrome streaming quality with original-stream analysis and cache isolation (PR #1334)',
       'Theme that follows the palette your desktop publishes, live (PR #1507)',
+      'Fullscreen player — Minimal Enhanced style with the info band (PR #1895)',
     ],
   },
   {
