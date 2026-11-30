@@ -295,6 +295,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * When a song can't be played, the error now shows only in the "Couldn't play" dialog. Before, an extra notification with the same text appeared on top, and an album in a format Psysonic can't read stacked one notification per skipped song.
 
+### Playlists page loads faster
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1897](https://github.com/Psysonic/psysonic/pull/1897)**
+
+* The Playlists page downloaded the full song list of every playlist on each visit to count songs and duration. Without a library selected in the sidebar it now uses the counts your server already provides. With a selection, each playlist is counted once and only again after it changed.
+
 ## Changed
 
 ### Code rewritten ahead of the app store releases
