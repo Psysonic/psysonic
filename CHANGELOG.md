@@ -114,6 +114,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **Settings → Appearance → Fullscreen player style** has a switch for the artist photo behind the player. It works for Minimal, Immersive and Prism alike; turned off, the background follows your theme.
 * It is the same setting as the fullscreen switch under **Integrations → External Artwork Scraper → Backgrounds**, where you still choose which images are used.
 
+### Minimal Enhanced fullscreen player
+
+**By [@Manwe-777](https://github.com/Manwe-777), PR [#1895](https://github.com/Psysonic/psysonic/pull/1895)**
+
+* A fourth fullscreen style next to Minimal, Immersive and Prism: cover, title, artist, rating and "Next" sit in one band in the middle of the screen, with the visualizer beside them. Synced lyrics take the visualizer's place instead of opening on top.
+* The waveform and the playback controls share one bar at the bottom. The artist photo stays full-screen and sharp.
+* Pick it under **Settings → Appearance → Fullscreen player style**. Minimal stays exactly as it was.
+
 ## Fixed
 
 ### Smart playlists keep Navidrome 0.64 rules when edited
@@ -307,6 +315,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1897](https://github.com/Psysonic/psysonic/pull/1897)**
 
 * The Playlists page downloaded the full song list of every playlist on each visit to count songs and duration. Without a library selected in the sidebar it now uses the counts your server already provides. With a selection, each playlist is counted once and only again after it changed.
+
+### Album colours for the visualizer on Linux
+
+**By [@Manwe-777](https://github.com/Manwe-777), PR [#1895](https://github.com/Psysonic/psysonic/pull/1895)**
+
+* With **album colours** selected, the visualizer on Linux always used the theme colour instead of the cover's. It now picks up the colours of the album you are playing.
 
 ## Changed
 
