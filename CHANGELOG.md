@@ -289,6 +289,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Seeking in a song did nothing when your server sits behind a reverse proxy that compresses every response, such as Traefik with a global compression rule. Psysonic now asks for audio uncompressed, so the proxy leaves songs alone and seeking works again. Song previews and radio streams are requested the same way.
 
+### One message per playback error
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1896](https://github.com/Psysonic/psysonic/pull/1896)**
+
+* When a song can't be played, the error now shows only in the "Couldn't play" dialog. Before, an extra notification with the same text appeared on top, and an album in a format Psysonic can't read stacked one notification per skipped song.
+
 ## Changed
 
 ### Code rewritten ahead of the app store releases
