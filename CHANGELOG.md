@@ -107,6 +107,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The info line under an album's title now ends with its record label, right after the format. Click it to see more albums from that label.
 * Most albums showed no label there before. Psysonic now takes it from the album's songs, and lists every label they carry, the most used first.
 
+### Turn off the artist photo in the fullscreen player
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1898](https://github.com/Psysonic/psysonic/pull/1898)**
+
+* **Settings → Appearance → Fullscreen player style** has a switch for the artist photo behind the player. It works for Minimal, Immersive and Prism alike; turned off, the background follows your theme.
+* It is the same setting as the fullscreen switch under **Integrations → External Artwork Scraper → Backgrounds**, where you still choose which images are used.
+
 ## Fixed
 
 ### Smart playlists keep Navidrome 0.64 rules when edited
@@ -288,6 +295,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **By [@netherguy4](https://github.com/netherguy4), PR [#1881](https://github.com/Psysonic/psysonic/pull/1881)**
 
 * Seeking in a song did nothing when your server sits behind a reverse proxy that compresses every response, such as Traefik with a global compression rule. Psysonic now asks for audio uncompressed, so the proxy leaves songs alone and seeking works again. Song previews and radio streams are requested the same way.
+
+### One message per playback error
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1896](https://github.com/Psysonic/psysonic/pull/1896)**
+
+* When a song can't be played, the error now shows only in the "Couldn't play" dialog. Before, an extra notification with the same text appeared on top, and an album in a format Psysonic can't read stacked one notification per skipped song.
+
+### Playlists page loads faster
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1897](https://github.com/Psysonic/psysonic/pull/1897)**
+
+* The Playlists page downloaded the full song list of every playlist on each visit to count songs and duration. Without a library selected in the sidebar it now uses the counts your server already provides. With a selection, each playlist is counted once and only again after it changed.
 
 ## Changed
 
