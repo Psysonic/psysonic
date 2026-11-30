@@ -130,8 +130,8 @@ export default function FullscreenPlayerStatic({ onClose }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
-  // The info band, queue popover and expanded visualizer all sit above the
-  // dock, whose height moves with the waveform and the control row.
+  // The lyrics overlay ends above this cluster, whose height moves with the
+  // cover, the waveform, the visualizer strip and the "Next" line.
   useFsElementHeightVar(rootRef, footRef, '--fsp-foot-h');
   const [queueOpen, setQueueOpen] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
@@ -186,9 +186,10 @@ export default function FullscreenPlayerStatic({ onClose }: Props) {
         <ChevronDown size={20} />
       </button>
 
-      {/* Stage: track info centred, visualizer or lyrics in the right column. */}
-      <div className="fsp-stage">
-        <div className="fsp-center">
+      {/* Bottom bar */}
+      <div className="fsp-foot" ref={footRef}>
+        <div className="fsp-info-row">
+          {/* Big cover — bottom-aligned with the text, top pokes above the bar */}
           <div className="fsp-cover">
             {thumbUrl
               ? <img className="fsp-cover-img" src={thumbUrl} alt="" draggable={false} />
@@ -256,28 +257,12 @@ export default function FullscreenPlayerStatic({ onClose }: Props) {
           </div>
         </div>
 
-        {/* Right column: synced lyrics replace the visualizer while they are on. */}
-        <div className="fsp-side">
-          {lyricsOpen ? (
-            <div className="fsp-card fsp-lyrics-panel">
-              <FsLyricsApple currentTrack={currentTrack} />
-            </div>
-          ) : (
-            <VisualizerPanel
-              surface="fullscreen"
-              className="fsp-card fsp-visualizer"
-              paused={queueOpen}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* Bottom dock: waveform seek above the control row, one surface. */}
-      <div className="fsp-foot" ref={footRef}>
-        {/* True waveform seekbar (cucadmuh's idea) instead of the thin bar. */}
-        <div className="fsp-seek" data-visualizer-overlay-exempt="fullscreen">
-          <WaveformSeek trackId={currentTrack?.id} />
-        </div>
+        {/* Visualizer strip, above the transport row. */}
+        <VisualizerPanel
+          surface="fullscreen"
+          className="fsp-visualizer"
+          paused={queueOpen}
+        />
 
         <div
           className="fsp-controls"
@@ -357,9 +342,22 @@ export default function FullscreenPlayerStatic({ onClose }: Props) {
             </button>
           </div>
         </div>
+
+        {/* True waveform seekbar (cucadmuh's idea) instead of the thin bar. */}
+        <div data-visualizer-overlay-exempt="fullscreen">
+          <WaveformSeek trackId={currentTrack?.id} />
+        </div>
       </div>
 
       {queueOpen && <FsQueueModal onClose={() => setQueueOpen(false)} />}
+
+      {/* Scrolling synced lyrics (reuses FsLyricsApple) in a semi-transparent
+          overlay over the upper area. */}
+      {lyricsOpen && (
+        <div className="fsp-lyrics-overlay">
+          <FsLyricsApple currentTrack={currentTrack} />
+        </div>
+      )}
     </div>
   );
 }

@@ -156,17 +156,6 @@
   background: color-mix(in srgb, #000 68%, transparent);
 }
 
-/* Minimal player: the panel fills the right half of the info band and sits
-   directly on the band's tint. */
-.psy-viz-panel.fsp-visualizer {
-  height: auto;
-  margin: 0;
-}
-
-.psy-viz-panel.fsp-visualizer .psy-viz-canvas {
-  height: 100%;
-}
-
 /* Prism leaves the left half of its backdrop open beside the lyrics panel. */
 .psy-viz-panel.fsp2-visualizer {
   position: absolute;
@@ -212,7 +201,7 @@ body:has(.app-shell.floating-player) .psy-viz-overlay[data-surface='nowPlaying']
 }
 
 .fsp[data-visualizer-overlay-host='fullscreen'] > .psy-viz-overlay {
-  bottom: calc(var(--fsp-foot-h, 140px) + var(--space-5) * 2);
+  bottom: clamp(112px, 18vh, 144px);
 }
 
 .fs-player[data-visualizer-overlay-host='fullscreen'] > .psy-viz-overlay {
