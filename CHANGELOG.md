@@ -107,6 +107,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The info line under an album's title now ends with its record label, right after the format. Click it to see more albums from that label.
 * Most albums showed no label there before. Psysonic now takes it from the album's songs, and lists every label they carry, the most used first.
 
+### Turn off the artist photo in the fullscreen player
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1898](https://github.com/Psysonic/psysonic/pull/1898)**
+
+* **Settings → Appearance → Fullscreen player style** has a switch for the artist photo behind the player. It works for Minimal, Immersive and Prism alike; turned off, the background follows your theme.
+* It is the same setting as the fullscreen switch under **Integrations → External Artwork Scraper → Backgrounds**, where you still choose which images are used.
+
 ## Fixed
 
 ### Smart playlists keep Navidrome 0.64 rules when edited
