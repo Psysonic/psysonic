@@ -768,6 +768,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Lista desplazable a pantalla completa.',
   fullscreenPlayerStyleDesc: 'Elige el aspecto de la vista de reproducción a pantalla completa.',
   fullscreenPlayerMinimal: 'Minimalista',
+  fullscreenPlayerMinimalEnhanced: 'Minimalista mejorado',
   fullscreenPlayerImmersive: 'Inmersivo',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: 'Mostrar foto del artista',

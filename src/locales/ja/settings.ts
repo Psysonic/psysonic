@@ -830,6 +830,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'フルスクリーンのスクロールリスト。',
   fullscreenPlayerStyleDesc: 'フルスクリーン再生画面の見た目を選びます。',
   fullscreenPlayerMinimal: 'ミニマル',
+  fullscreenPlayerMinimalEnhanced: 'ミニマル（拡張）',
   fullscreenPlayerImmersive: '没入型',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: 'アーティスト写真を表示',

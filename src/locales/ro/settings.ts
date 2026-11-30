@@ -771,6 +771,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Listă în derulare pe ecran complet.',
   fullscreenPlayerStyleDesc: 'Alege cum arată vizualizarea de redare pe ecran complet.',
   fullscreenPlayerMinimal: 'Minimal',
+  fullscreenPlayerMinimalEnhanced: 'Minimal extins',
   fullscreenPlayerImmersive: 'Imersiv',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: 'Arată poza artistului',

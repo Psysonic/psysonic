@@ -839,6 +839,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Повноекранний список із прокручуванням.',
   fullscreenPlayerStyleDesc: 'Оберіть вигляд повноекранного режиму відтворення.',
   fullscreenPlayerMinimal: 'Мінімалістичний',
+  fullscreenPlayerMinimalEnhanced: 'Мінімалістичний розширений',
   fullscreenPlayerImmersive: 'З ефектом занурення',
   fullscreenPlayerPrism: 'Призма',
   fsShowArtistPortrait: 'Показувати фото виконавця',

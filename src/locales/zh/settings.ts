@@ -747,6 +747,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: '全屏可滚动列表。',
   fullscreenPlayerStyleDesc: '选择全屏播放视图的外观。',
   fullscreenPlayerMinimal: '简约',
+  fullscreenPlayerMinimalEnhanced: '简约增强',
   fullscreenPlayerImmersive: '沉浸式',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: '显示艺术家照片',

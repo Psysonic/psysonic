@@ -838,6 +838,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Elenco scorrevole a schermo intero.',
   fullscreenPlayerStyleDesc: 'Scegli l’aspetto della vista In riproduzione a schermo intero.',
   fullscreenPlayerMinimal: 'Minimale',
+  fullscreenPlayerMinimalEnhanced: 'Minimale avanzato',
   fullscreenPlayerImmersive: 'Immersivo',
   fullscreenPlayerPrism: 'Prisma',
   fsShowArtistPortrait: 'Mostra la foto dell’artista',

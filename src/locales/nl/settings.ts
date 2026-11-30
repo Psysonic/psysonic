@@ -748,6 +748,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Volledig scherm scrolllijst.',
   fullscreenPlayerStyleDesc: 'Kies hoe de volledig scherm-weergave eruitziet.',
   fullscreenPlayerMinimal: 'Minimaal',
+  fullscreenPlayerMinimalEnhanced: 'Minimaal uitgebreid',
   fullscreenPlayerImmersive: 'Meeslepend',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: 'Artiestfoto tonen',

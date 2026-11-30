@@ -9,7 +9,7 @@ import {
   LIBRARY_GRID_MAX_COLUMNS_MAX,
   LIBRARY_GRID_MAX_COLUMNS_MIN,
 } from '@/store/authStoreDefaults';
-import type { SeekbarStyle, WindowButtonStyle } from '@/store/authStoreTypes';
+import type { FullscreenPlayerStyle, SeekbarStyle, WindowButtonStyle } from '@/store/authStoreTypes';
 import { useFontStore, FontId } from '@/store/fontStore';
 import { useThemeStore } from '@/store/themeStore';
 import {
@@ -34,8 +34,9 @@ export function AppearanceTab() {
   const fontStore = useFontStore();
   const [isTilingWm, setIsTilingWm] = useState(false);
 
-  const fullscreenPlayerStyleOptions: SegmentedOption<'minimal' | 'immersive' | 'prism'>[] = [
+  const fullscreenPlayerStyleOptions: SegmentedOption<FullscreenPlayerStyle>[] = [
     { id: 'minimal', label: t('settings.fullscreenPlayerMinimal') },
+    { id: 'minimalEnhanced', label: t('settings.fullscreenPlayerMinimalEnhanced') },
     { id: 'immersive', label: t('settings.fullscreenPlayerImmersive') },
     { id: 'prism', label: t('settings.fullscreenPlayerPrism') },
   ];
@@ -367,6 +368,7 @@ export function AppearanceTab() {
           <SettingsGroup>
             <SettingsField desc={t('settings.fullscreenPlayerStyleDesc')}>
               <SettingsSegmented
+                className="settings-segmented-auto"
                 options={fullscreenPlayerStyleOptions}
                 value={auth.fullscreenPlayerStyle}
                 onChange={auth.setFullscreenPlayerStyle}

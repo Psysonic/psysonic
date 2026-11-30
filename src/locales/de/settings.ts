@@ -769,6 +769,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Vollbild-Scrollliste.',
   fullscreenPlayerStyleDesc: 'Wähle, wie die Vollbild-Wiedergabeansicht aussieht.',
   fullscreenPlayerMinimal: 'Minimal',
+  fullscreenPlayerMinimalEnhanced: 'Minimal erweitert',
   fullscreenPlayerImmersive: 'Immersiv',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: 'Künstlerfoto anzeigen',

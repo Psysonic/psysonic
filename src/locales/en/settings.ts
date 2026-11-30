@@ -836,6 +836,7 @@ export const settings = {
   fsLyricsStyleAppleDesc: 'Full-screen scrollable list.',
   fullscreenPlayerStyleDesc: 'Choose how the fullscreen now-playing view looks.',
   fullscreenPlayerMinimal: 'Minimal',
+  fullscreenPlayerMinimalEnhanced: 'Minimal Enhanced',
   fullscreenPlayerImmersive: 'Immersive',
   fullscreenPlayerPrism: 'Prism',
   fsShowArtistPortrait: 'Show artist photo',

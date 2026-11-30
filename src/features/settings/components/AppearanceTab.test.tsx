@@ -13,6 +13,7 @@ import { renderWithProviders } from '@/test/helpers/renderWithProviders';
 import { resetAllStores } from '@/test/helpers/storeReset';
 import { onInvoke } from '@/test/mocks/tauri';
 import { useThemeStore } from '@/store/themeStore';
+import { useAuthStore } from '@/store/authStore';
 
 beforeEach(() => {
   resetAllStores();
@@ -42,6 +43,14 @@ describe('AppearanceTab', () => {
     fireEvent.click(toggle);
 
     expect(useThemeStore.getState().backdrops.fullscreenPlayer.enabled).toBe(true);
+  });
+
+  it('offers Minimal Enhanced as its own fullscreen style next to Minimal', () => {
+    const { getByRole } = renderWithProviders(<AppearanceTab />);
+
+    fireEvent.click(getByRole('radio', { name: 'Minimal Enhanced' }));
+
+    expect(useAuthStore.getState().fullscreenPlayerStyle).toBe('minimalEnhanced');
   });
 
   /**
