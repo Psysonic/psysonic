@@ -1,0 +1,171 @@
+name: AUR Publish
+
+# Pushes the `psysonic` AUR package for a stable release and opens a PR that
+# bumps the repository copy (`packages/aur/PKGBUILD`, the source of truth).
+#
+# Runs on a stable release only (`released` skips pre-releases and drafts) and
+# can be re-run by hand for a published tag. Without the `AUR_SSH_PRIVATE_KEY`
+# secret the job does nothing and stays green.
+#
+# The AUR push never depends on a test build: `.SRCINFO` comes from
+# `makepkg --printsrcinfo`, which does not build anything.
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published stable release tag: app-vX.Y.Z"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: aur-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
+      HAS_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY != '' }}
+    steps:
+      - name: Decide whether to run
+        id: gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::notice::AUR_SSH_PRIVATE_KEY is not set - skipping the AUR publish."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ ! "$TAG" =~ ^app-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::notice::$TAG is not a stable app-vX.Y.Z tag - skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "version=${TAG#app-v}" >> "$GITHUB_OUTPUT"
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install tools
+        if: steps.gate.outputs.run == 'true'
+        run: pacman -Syu --noconfirm --needed git openssh github-cli
+
+      - name: Check out repository
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: repo
+          persist-credentials: false
+
+      - name: Gate - release published, tag and tarball reachable
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.gate.outputs.version }}
+        run: |
+          set -euo pipefail
+          state=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"')
+          if [ "$state" != "false false" ]; then
+            echo "::error::$TAG is not a published stable release (isDraft isPrerelease = $state)"
+            exit 1
+          fi
+          git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$TAG" > /dev/null
+          url="https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$TAG.tar.gz"
+          code=$(curl -sSL -o /tmp/src.tar.gz -w '%{http_code}' "$url")
+          if [ "$code" != "200" ] || [ ! -s /tmp/src.tar.gz ]; then
+            echo "::error::tarball $url answered HTTP $code"
+            exit 1
+          fi
+          echo "tarball OK ($(stat -c %s /tmp/src.tar.gz) bytes)"
+
+      - name: Bump PKGBUILD and generate .SRCINFO
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        env:
+          VERSION: ${{ steps.gate.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pkg
+          sed -e "s/^pkgver=.*/pkgver=$VERSION/" -e "s/^pkgrel=.*/pkgrel=1/" \
+            repo/packages/aur/PKGBUILD > /tmp/pkg/PKGBUILD
+          grep -q "^pkgver=$VERSION$" /tmp/pkg/PKGBUILD
+          # makepkg refuses to run as root.
+          useradd -m builder
+          chown -R builder /tmp/pkg
+          su builder -c "cd /tmp/pkg && makepkg --printsrcinfo > .SRCINFO"
+          grep -q "pkgver = $VERSION" /tmp/pkg/.SRCINFO
+          cat /tmp/pkg/.SRCINFO
+
+      - name: Push to the AUR
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        env:
+          AUR_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          VERSION: ${{ steps.gate.outputs.version }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$AUR_KEY" > ~/.ssh/aur
+          chmod 600 ~/.ssh/aur
+          # Pin aur.archlinux.org to the fingerprints published on its front page.
+          ssh-keyscan -t ed25519 aur.archlinux.org > /tmp/aur_host 2>/dev/null
+          fp=$(ssh-keygen -lf /tmp/aur_host | awk '{print $2}')
+          if [ "$fp" != "SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4" ]; then
+            echo "::error::unexpected AUR host key fingerprint $fp"
+            exit 1
+          fi
+          cp /tmp/aur_host ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git clone ssh://aur@aur.archlinux.org/psysonic.git /tmp/aur
+          echo "--- AUR clone vs. new PKGBUILD:"
+          diff -u /tmp/aur/PKGBUILD /tmp/pkg/PKGBUILD || true
+          cp /tmp/pkg/PKGBUILD /tmp/pkg/.SRCINFO /tmp/aur/
+          cd /tmp/aur
+          git config user.name "Psysonic Release Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "AUR already at $VERSION - nothing to push."
+          else
+            git commit -m "Update to v$VERSION"
+            git push origin master
+          fi
+          git ls-remote origin master
+          rm -f ~/.ssh/aur
+
+      - name: Open PR with the repository PKGBUILD bump
+        if: steps.gate.outputs.run == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.gate.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd repo
+          if grep -q "^pkgver=$VERSION$" packages/aur/PKGBUILD; then
+            echo "packages/aur/PKGBUILD already at $VERSION."
+            exit 0
+          fi
+          branch="chore/aur-pkgbuild-$VERSION"
+          cp /tmp/pkg/PKGBUILD packages/aur/PKGBUILD
+          git config --global --add safe.directory "$PWD"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git checkout -b "$branch"
+          git add packages/aur/PKGBUILD
+          git commit -m "chore(aur): bump PKGBUILD to $VERSION"
+          git push origin "$branch"
+          printf 'Keeps `packages/aur/PKGBUILD` in step with the AUR package pushed for %s.\n\nRuntime benchmark: not applicable - packaging metadata only.\n' "$TAG" > /tmp/pr-body.md
+          gh pr create -R "$GITHUB_REPOSITORY" --base "${{ github.event.repository.default_branch }}" --head "$branch" \
+            --title "chore(aur): bump PKGBUILD to $VERSION" --body-file /tmp/pr-body.md
