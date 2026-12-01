@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { SettingsField, SettingsSubCard } from '@/features/settings';
 import { useHubStore } from './hubStore';
-import { hubAddressEncryptedByDefault, toHubWsUrl } from './hubClient';
+import { hubAddressEncryptedByDefault, toHubWsUrl } from './hubAddress';
 import { HubConnectionTest } from './HubConnectionTest';
 
 /** Address, token and device name, with the connection test under them. */

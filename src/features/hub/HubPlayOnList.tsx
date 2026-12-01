@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Globe, Monitor, Smartphone } from 'lucide-react';
 import { useHubStore, type HubDevice, type HubRemoteState } from './hubStore';
-import { hubSelectOutput, hubTransferTo } from './hubClient';
+import { hubSelectOutput, hubTransferTo } from './hubSession';
 import { deviceCompatible } from './compat';
 import { HubControlSwitch } from './HubControlSwitch';
 

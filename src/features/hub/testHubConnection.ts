@@ -1,4 +1,4 @@
-import { toHubWsUrl } from './hubClient';
+import { toHubWsUrl } from './hubAddress';
 
 export type HubTestProblem =
   | 'missing_url'

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { startHubClient, toHubWsUrl } from './hubClient';
+import { startHubClient } from './hubClient';
+import { toHubWsUrl } from './hubAddress';
 import { useHubStore } from './hubStore';
 
 /** Mount once (AppShell). Start the hub client only when it is configured and enabled. */
