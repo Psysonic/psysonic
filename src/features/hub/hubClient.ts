@@ -62,7 +62,9 @@ import {
   type QueueAdd,
   type QueueAddMode,
 } from './hubQueueEdits';
-import { hubArtwork, hubBrowse, hubPlayableTracks, type HubBrowseRequest } from './hubLibrary';
+import { hubArtwork, hubBrowse, hubPlayableTracks, readHubBrowseRequest } from './hubLibrary';
+import { readHubDevices, readHubFrame, readHubRemoteState } from './hubMessages';
+import { isLocalHubHost } from './hubHost';
 
 /**
  * Optional realtime hub client (psysonic-hub). Does nothing unless the user
@@ -75,12 +77,18 @@ const HEARTBEAT_MS = 5_000;
 const CATCH_UP_RETRY_MS = 5_000;
 const BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
 
-/** http(s)://host:port -> ws(s)://host:port/ws ; accepts ws(s):// as-is. */
+/**
+ * http(s)://host:port -> ws(s)://host:port/ws ; accepts ws(s):// as-is.
+ * An address without a scheme connects encrypted, except to a host on the
+ * local network: the hello frame carries the token.
+ */
 export function toHubWsUrl(input: string): string | null {
   const raw = input.trim();
   if (!raw) return null;
   try {
-    const u = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : `http://${raw}`);
+    const hasScheme = /^[a-z]+:\/\//i.test(raw);
+    const u = new URL(hasScheme ? raw : `https://${raw}`);
+    if (!hasScheme && isLocalHubHost(u.hostname)) u.protocol = 'http:';
     if (u.protocol === 'http:') u.protocol = 'ws:';
     else if (u.protocol === 'https:') u.protocol = 'wss:';
     if (u.protocol !== 'ws:' && u.protocol !== 'wss:') return null;
@@ -174,6 +182,10 @@ async function handleYield(to: string, send: (m: unknown) => void) {
     emitMine(clockNow(), p.currentTrack?.duration ?? 0, 0);
     if (!isPlayQueueSyncEnabled()) {
       ok = false; reason = 'queue_sync_disabled'; // without queue sync the target cannot get our queue
+    } else if (!queueWritesAllowed()) {
+      // A held write reports success without saving anything (the queue here is not the shared
+      // one yet), so the flush below would let the target load a queue that was never saved.
+      ok = false; reason = 'queue_save_failed';
     } else if (!(await flushPlayQueuePosition())) {
       ok = false; reason = 'queue_save_failed';
     }
@@ -1060,16 +1072,21 @@ const syncRemoteRouting = () => {
     lastQueueJson = json;
     send({ t: 'queue', queue });
   };
-  const answerBrowse = async (rid: unknown, req: unknown) => {
+  const answerBrowse = async (rid: unknown, raw: unknown) => {
+    const req = readHubBrowseRequest(raw);
+    if (!req) {
+      send({ t: 'browse-result', rid, error: 'bad_request' });
+      return;
+    }
     try {
-      send({ t: 'browse-result', rid, result: await hubBrowse(req as HubBrowseRequest) });
+      send({ t: 'browse-result', rid, result: await hubBrowse(req) });
     } catch (e) {
       console.error('[psysonic-hub] browse failed', e);
       send({ t: 'browse-result', rid, error: 'lookup_failed' });
     }
   };
   const answerArt = async (rid: unknown, coverArt: unknown, size: unknown) => {
-    const art = typeof coverArt === 'string' ? await hubArtwork(coverArt, Number(size) || 160) : null;
+    const art = await hubArtwork(coverArt, size);
     send({ t: 'art', rid, ...(art ?? {}) });
   };
 
@@ -1184,9 +1201,7 @@ const syncRemoteRouting = () => {
       }
     };
 
-    sock.onmessage = ev => {
-      let m: HubMsg;
-      try { m = JSON.parse(String(ev.data)) as HubMsg; } catch { return; }
+    const onFrame = (m: HubMsg) => {
       if (watching()) return onWatchMessage(m);
       switch (m?.t) {
         case 'welcome':
@@ -1204,10 +1219,7 @@ const syncRemoteRouting = () => {
           coverSentFor = ''; // nor a cover
           if (usePlayerStore.getState().isPlaying) void sendCover();
           catchUpQueue();
-          settingsSync.onWelcome(
-            (m.settings ?? {}) as Record<string, Record<string, unknown>>,
-            (m.syncConfig ?? {}) as Record<string, boolean>,
-          );
+          settingsSync.onWelcome(m.settings, m.syncConfig);
           clearInterval(heartbeat);
           heartbeat = setInterval(() => {
             if (usePlayerStore.getState().isPlaying) sendState();
@@ -1239,10 +1251,10 @@ const syncRemoteRouting = () => {
           void refreshQueueFromServer(true);
           break;
         case 'settings':
-          settingsSync.onSettings(String(m.category), (m.value ?? {}) as Record<string, unknown>);
+          settingsSync.onSettings(m.category, m.value);
           break;
         case 'sync-config':
-          settingsSync.onConfig((m.config ?? {}) as Record<string, boolean>);
+          settingsSync.onConfig(m.config);
           break;
         case 'command':
           applyCommand(String(m.action), m.args ?? null);
@@ -1271,6 +1283,28 @@ const syncRemoteRouting = () => {
         case 'art-request':
           void answerArt(m.rid, m.coverArt, m.size);
           break;
+      }
+    };
+
+    sock.onmessage = ev => {
+      const frame = readHubFrame(ev.data);
+      if (!frame) return;
+      // Device lists and playback states are rendered by the player bar, so they are reduced to
+      // their documented shape before they reach the store (see hubMessages.ts).
+      const m: HubMsg = {
+        ...frame,
+        t: frame.t as string,
+        state: readHubRemoteState(frame.state),
+        devices: 'devices' in frame ? readHubDevices(frame.devices) : undefined,
+        args: typeof frame.args === 'object' && frame.args !== null && !Array.isArray(frame.args)
+          ? frame.args as Record<string, unknown>
+          : null,
+      };
+      // One message this client cannot handle must not end the handling of every later one.
+      try {
+        onFrame(m);
+      } catch (e) {
+        console.error('[psysonic-hub] dropped a message', e);
       }
     };
 
