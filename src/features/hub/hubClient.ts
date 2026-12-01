@@ -1,34 +1,13 @@
 import {
   usePlayerStore,
-  flushPlayQueuePosition,
-  flushQueueSyncToServer,
-  setQueueServerWriteGate,
-  isPlayQueueSyncEnabled,
-  applyMappedQueue,
-  applyMappedQueueProjection,
-  fingerprintFromLocalQueue,
-  fingerprintFromServer,
-  playQueueFingerprintsEqual,
-  applyServerPlayQueue,
-  setIdlePullEngineGate,
-  clearQueueNaturallyEnded,
-  clearQueuePushFailed,
-  resumeIdleQueuePull,
-  popQueueRedoSnapshot,
-  popQueueUndoSnapshot,
-  pushQueueRedoSnapshot,
-  pushQueueUndoSnapshot,
-  queueUndoSnapshotFromState,
   getQueueTracksView,
-  getCachedTrack,
-  resolveBatch,
-  subscribeQueueResolver,
-  queueIsMultiServer,
-  getIsAudioPaused,
-  setIsAudioPaused,
-  emitPlaybackProgress,
   subscribePlaybackProgress,
-  subscribePlaybackSeek,
+  remotePlayback,
+  getLocalPlaybackActions,
+  setPlaybackRouter,
+  ROUTED_TRANSPORT_ACTIONS,
+  ROUTED_QUEUE_ACTIONS,
+  type RoutedPlaybackAction,
 } from '@/features/playback';
 import { useAuthStore } from '@/store/authStore';
 import { hubDeviceKind } from './deviceKind';
@@ -39,7 +18,6 @@ import { canonicalQueueServerKey } from '@/lib/server/serverIndexKey';
 import { NAVIDROME_PUBLIC_SHARE_SERVER_ID } from '@/lib/share/navidromePublicSharePlayback';
 import type { QueueItemRef, Track } from '@/lib/media/trackTypes';
 import { profileIdFromQueueRef } from '@/lib/media/trackServerScope';
-import { audioSeek } from '@/lib/api/audio';
 import { trackFromRemoteState, useHubStore } from './hubStore';
 import type { HubDevice, HubRemoteState } from './hubStore';
 import { getHubRemote, remotePosition } from './useHubRemote';
@@ -205,13 +183,13 @@ async function handleYield(to: string, send: (m: unknown) => void) {
     if (p.isPlaying) p.pause(); // freezes our clock at the true pause position
     // Make the shared progress clock exact so the saved queue position is right too.
     emitMine(clockNow(), p.currentTrack?.duration ?? 0, 0);
-    if (!isPlayQueueSyncEnabled()) {
+    if (!remotePlayback.queueSyncEnabled()) {
       ok = false; reason = 'queue_sync_disabled'; // without queue sync the target cannot get our queue
     } else if (!queueWritesAllowed()) {
       // A held write reports success without saving anything (the queue here is not the shared
       // one yet), so the flush below would let the target load a queue that was never saved.
       ok = false; reason = 'queue_save_failed';
-    } else if (!(await flushPlayQueuePosition())) {
+    } else if (!(await remotePlayback.saveQueueNow())) {
       ok = false; reason = 'queue_save_failed';
     }
   } catch (e) {
@@ -231,28 +209,6 @@ let takingOver = 0;
 /** While true, the remote position is not pushed into the shared progress clock. */
 let holdProgress = false;
 
-/**
- * Like pullPlayQueueFromServer but WITHOUT pushing a queue-undo entry: a device
- * switch is not a user queue edit, so Ctrl+Z must not roll it back.
- */
-async function pullQueueForTakeover(serverId: string, positionFor?: { trackId: string; seconds: number }) {
-  if (!isPlayQueueSyncEnabled()) return 'noop' as const;
-  clearQueueNaturallyEnded();
-  const result = await applyServerPlayQueue(serverId, {
-    mode: 'manual',
-    preferServerPosition: true,
-    pushUndo: false,
-    positionFor,
-    // The takeover decides how the engine gets there (see handleTakeover): a second load started
-    // here would still be running when Play comes, and would start the track from the top.
-    prepareEngine: false,
-  });
-  if (result === 'applied' || result === 'noop') {
-    resumeIdleQueuePull();
-    clearQueuePushFailed(serverId);
-  }
-  return result;
-}
 
 /**
  * A queue that also holds another server's entries keeps its current entry through a pull, even
@@ -262,7 +218,7 @@ async function pullQueueForTakeover(serverId: string, positionFor?: { trackId: s
  * by the caller.
  */
 async function landOnHandedOverTrack(serverId: string, hubTrackId: string | null, atSeconds = 0) {
-  if (!queueIsMultiServer()) return; // a single-server pull already lands on the server's current track
+  if (!remotePlayback.queueSpansServers()) return; // a single-server pull already lands on the server's current track
   const owner = resolveServerIdForIndexKey(serverId) || serverId;
   const wanted = hubTrackId ?? (await getPlayQueueForServer(owner)).current ?? null;
   if (!wanted) return;
@@ -277,7 +233,7 @@ async function landOnHandedOverTrack(serverId: string, hubTrackId: string | null
     return;
   }
   // The engine is loaded by the takeover's resume (cold, at currentTime).
-  usePlayerStore.setState({ queueIndex: index, currentTrack: track, currentTime: atSeconds });
+  remotePlayback.moveCurrentWithoutLoading(index, track, atSeconds);
 }
 
 /** A handed-over track that starts more than this far before the hub's position is moved there. */
@@ -308,7 +264,7 @@ function catchUpOnceAudible(track: Track, atSeconds: number) {
       localPlayer().seek(Math.min(track.duration - 0.5, atSeconds) / track.duration);
     }
   });
-  const unsubSeek = subscribePlaybackSeek(() => { if (!done) finish(); });
+  const unsubSeek = remotePlayback.onSeek(() => { if (!done) finish(); });
   const timer = setTimeout(finish, CATCH_UP_WINDOW_MS);
 }
 
@@ -322,7 +278,7 @@ async function handleTakeover(
   const fail = (reason: string) => send({ t: 'takeover-failed', reason });
   const serverId = useAuthStore.getState().activeServerId;
   if (!serverId) return fail('queue_unavailable');
-  if (!isPlayQueueSyncEnabled()) return fail('queue_sync_disabled');
+  if (!remotePlayback.queueSyncEnabled()) return fail('queue_sync_disabled');
   // The hub already checked; check again here, so a handoff can never load another account's queue.
   if (useHubStore.getState().serverCheck && sourceKeys.length) {
     const mine = await currentServerKeys();
@@ -338,9 +294,9 @@ async function handleTakeover(
       : undefined;
     // Loaded paused while another device played (an idle pull does that), and with which track.
     dropEntriesOfMissingServers();
-    const engineLoaded = getIsAudioPaused();
+    const engineLoaded = remotePlayback.engineLoadedPaused();
     const loadedTrackId = usePlayerStore.getState().currentTrack?.id;
-    const result = await pullQueueForTakeover(serverId, positionFor);
+    const result = await remotePlayback.pullQueueForHandoff(serverId, positionFor);
     if (result !== 'applied' && result !== 'noop') return fail('queue_unavailable');
     queueBehind = false; // the shared queue is loaded here now
     await landOnHandedOverTrack(serverId, fresh ? null : hubState?.trackId ?? null, positionFor?.seconds ?? 0);
@@ -359,7 +315,7 @@ async function handleTakeover(
       const target = Math.max(0, Math.min(track.duration - 0.5, sec));
       handedOverAt = target;
       setClock(target, false);
-      usePlayerStore.setState({ currentTime: target, progress: target / track.duration });
+      remotePlayback.showPosition(target, track.duration);
     }
     // The pull did not touch the engine. If it already holds this track (loaded paused while
     // another device played, at the position saved back then), move it to the hand-over position
@@ -367,12 +323,12 @@ async function handleTakeover(
     // once, directly at currentTime (cold resume).
     if (engineLoaded && track && loadedTrackId === track.id) {
       try {
-        await audioSeek({ seconds: usePlayerStore.getState().currentTime });
+        await remotePlayback.seekEngine(usePlayerStore.getState().currentTime);
       } catch (e) {
         console.error('[psysonic-hub] seek before resume failed', e);
       }
     } else {
-      setIsAudioPaused(false);
+      remotePlayback.forgetPausedEngine();
     }
 
     markQueueApplied();
@@ -426,7 +382,7 @@ const setClock = (sec: number, playing = usePlayerStore.getState().isPlaying) =>
 function emitMine(sec: number, durationSec: number, buffered = 1) {
   emittingMine = true;
   try {
-    emitPlaybackProgress({ currentTime: sec, progress: durationSec > 0 ? sec / durationSec : 0, buffered });
+    remotePlayback.emitProgress(sec, durationSec > 0 ? sec / durationSec : 0, buffered);
   } finally {
     emittingMine = false;
   }
@@ -450,7 +406,7 @@ let queueCleared = false;
 /** Save this device's queue as the shared one and tell the others. Only the player (or, with none, anyone) may. */
 async function pushQueueAndSignal() {
   // On its own, this device's queue is its own business: saving it would overwrite the shared one.
-  if (watching() || takingOver || !queueWritesAllowed() || !isPlayQueueSyncEnabled() || useHubStore.getState().status !== 'connected') return;
+  if (watching() || takingOver || !queueWritesAllowed() || !remotePlayback.queueSyncEnabled() || useHubStore.getState().status !== 'connected') return;
   const p = usePlayerStore.getState();
   try {
     if (p.queueItems.length === 0) {
@@ -464,7 +420,7 @@ async function pushQueueAndSignal() {
       await savePlayQueue([], undefined, undefined, profileId);
       queueCleared = false;
     } else {
-      await flushQueueSyncToServer(p.queueItems, p.currentTrack, clockNow());
+      await remotePlayback.saveQueue(p.queueItems, p.currentTrack, clockNow());
     }
     hubSender?.({ t: 'queue-changed' });
   } catch (e) {
@@ -487,7 +443,7 @@ function dropEntriesOfMissingServers() {
   if (keep.length === s.queueItems.length) return;
   const current = s.queueItems[s.queueIndex];
   const index = current ? keep.indexOf(current) : -1;
-  usePlayerStore.setState({ queueItems: keep, queueIndex: Math.max(0, index) });
+  remotePlayback.keepQueueItems(keep, index);
   markQueueApplied();
 }
 
@@ -497,7 +453,7 @@ function dropEntriesOfMissingServers() {
  * @returns true when the local queue now matches the shared one (loaded, already equal, or none shared).
  */
 async function refreshQueueFromServer(emptyClears = false): Promise<boolean> {
-  if (!isPlayQueueSyncEnabled()) return true; // nothing is shared, so nothing to catch up with
+  if (!remotePlayback.queueSyncEnabled()) return true; // nothing is shared, so nothing to catch up with
   if (forceLocal) return false;
   const serverId = useAuthStore.getState().activeServerId;
   if (!serverId) return false;
@@ -515,7 +471,7 @@ async function refreshQueueFromServer(emptyClears = false): Promise<boolean> {
     // Tracks and current track only: the playing device saves a new position with every push, and
     // re-applying an unchanged queue for that would make a fresh queue array each time.
     if (q.songs.length > 0
-        && !playQueueFingerprintsEqual(fingerprintFromServer(q), fingerprintFromLocalQueue(), Infinity)) {
+        && !remotePlayback.queueMatchesServer(q)) {
       const mapped = q.songs.map(song => ({ ...songToTrack(song), serverId: profileId }));
       // The store notifies its subscribers inside setState, before markQueueApplied below runs:
       // without forceLocal the queue taken from the server would count as a user edit and be
@@ -524,7 +480,7 @@ async function refreshQueueFromServer(emptyClears = false): Promise<boolean> {
       try {
         // No engine load here: a load still running when a takeover comes would replace the engine
         // mid-handoff. The takeover loads the engine itself.
-        applyMappedQueueProjection(mapped, q, profileId, false, false);
+        remotePlayback.adoptServerQueue(mapped, q, profileId);
       } finally {
         forceLocal = false;
       }
@@ -532,7 +488,7 @@ async function refreshQueueFromServer(emptyClears = false): Promise<boolean> {
     } else if (q.songs.length === 0 && emptyClears && usePlayerStore.getState().queueItems.length > 0) {
       forceLocal = true;
       try {
-        usePlayerStore.setState({ queueItems: [], queueIndex: 0 });
+        remotePlayback.emptyQueue();
       } finally {
         forceLocal = false;
       }
@@ -584,18 +540,14 @@ interface HubMsg {
   fresh?: boolean;
   [key: string]: unknown;
 }
-const ACTIONS = ['togglePlay', 'resume', 'pause', 'next', 'previous', 'seek', 'setVolume', 'playTrack',
-  'toggleShuffleMode', 'toggleRepeat'] as const;
+/** Transport actions go to the playing device while another one plays (see getHubRemote). */
+const isTransportAction = (a: string) => (ROUTED_TRANSPORT_ACTIONS as readonly string[]).includes(a);
 /** Queue edits: sent to the player whenever another device plays (see queueOwnedElsewhere). */
-const QUEUE_ACTIONS = ['enqueue', 'enqueueAt', 'playNext', 'enqueueRadio', 'removeTrack', 'removeQueueItems',
-  'moveQueueItems', 'reorderQueue', 'clearQueue', 'clearQueueExceptCurrent', 'pruneUpcomingToCurrent',
-  'shuffleQueue', 'shuffleUpcomingQueue', 'undoLastQueueEdit', 'redoLastQueueEdit'] as const;
-let originals: Record<string, Action> | null = null;
+const isQueueAction = (a: string) => (ROUTED_QUEUE_ACTIONS as readonly string[]).includes(a);
 
-/** The real local player (bypasses the remote-mode routing). */
+/** The real local player: its own actions, never routed to another device. */
 function localPlayer() {
-  const p = usePlayerStore.getState();
-  return originals ? ({ ...p, ...originals } as typeof p) : p;
+  return { ...usePlayerStore.getState(), ...getLocalPlaybackActions() };
 }
 
 /** Optimistic update so the bar reacts instantly; the remote's real state corrects it. */
@@ -631,7 +583,7 @@ async function remotePlayTrack(track: Track, queue?: Track[]) {
     let tracks = queue && queue.length ? queue : current;
     if (!tracks.some(t => t.id === track.id)) tracks = [track];
     // Silent: replaces the local queue and parks on `track` at 0:00 without audio.
-    applyMappedQueue(tracks, { current: track.id, position: 0, songs: [] }, serverId, true, 0);
+    remotePlayback.replaceQueueSilently(tracks, track.id, serverId);
     markQueueApplied();
     queueBehind = false; // the queue picked here is meant to replace the shared one
     emitMine(0, track.duration ?? 0, 0);
@@ -639,7 +591,7 @@ async function remotePlayTrack(track: Track, queue?: Track[]) {
     handingOver = true;
     let saved: boolean;
     try {
-      saved = await flushPlayQueuePosition();
+      saved = await remotePlayback.saveQueueNow();
     } finally {
       handingOver = false;
     }
@@ -722,9 +674,9 @@ async function tracksForIds(ids: string[]): Promise<Track[]> {
   // The resolver cache holds a few hundred tracks: read each slice right after it resolves.
   for (let i = 0; i < ids.length; i += 200) {
     const refs = ids.slice(i, i + 200).map(trackId => ({ serverId: refServer, trackId }));
-    await resolveBatch(refs);
+    await remotePlayback.resolveTracks(refs);
     for (const ref of refs) {
-      const t = getCachedTrack(ref);
+      const t = remotePlayback.trackFor(ref);
       if (t) tracks.push({ ...t, serverId: profileId });
     }
   }
@@ -740,29 +692,6 @@ async function applyQueueAdd(add: QueueAdd) {
   else p.enqueue(tracks, true);
 }
 
-/**
- * Undo / redo asked for by a remote: restore the QUEUE only. The normal undo can also restart the
- * engine on a snapshot's older song; a remote's Ctrl+Z must not change what is playing here, so the
- * playing track stays in the restored queue.
- */
-function queueHistoryKeepingTrack(dir: 'undo' | 'redo') {
-  const prior = usePlayerStore.getState();
-  const snap = dir === 'undo' ? popQueueUndoSnapshot() : popQueueRedoSnapshot();
-  if (!snap) return;
-  const putBack = () => (dir === 'undo' ? pushQueueUndoSnapshot(snap) : pushQueueRedoSnapshot(snap));
-  const playingRef = prior.queueItems[prior.queueIndex];
-  const tid = prior.currentTrack?.id;
-  let items = [...snap.queueItems];
-  let idx = tid ? items.findIndex(r => r.trackId === tid) : -1;
-  if (tid && idx < 0) {
-    if (!playingRef || playingRef.trackId !== tid) { putBack(); return; }
-    items = [playingRef, ...items];
-    idx = 0;
-  }
-  const current = queueUndoSnapshotFromState(prior);
-  if (dir === 'undo') pushQueueRedoSnapshot(current); else pushQueueUndoSnapshot(current);
-  usePlayerStore.setState({ queueItems: items, queueIndex: Math.max(0, idx) });
-}
 
 function removeQueuePositions(args: Record<string, unknown> | null) {
   const positions = readPositions(args);
@@ -801,10 +730,7 @@ function sendVolumeThrottled(vol: number) {
 }
 
 function installRemoteRouting(): () => void {
-  const st = usePlayerStore.getState() as unknown as Record<string, Action>;
-  const saved: Record<string, Action> = {};
-  for (const name of [...ACTIONS, ...QUEUE_ACTIONS]) saved[name] = st[name];
-  originals = saved;
+  const saved = getLocalPlaybackActions() as unknown as Record<string, Action>;
 
   /** Show a move or removal here at once; the player's saved queue confirms or corrects it. */
   const showHere = (name: string, args: unknown[]) => {
@@ -905,16 +831,18 @@ function installRemoteRouting(): () => void {
     },
   };
 
-  const wrapped: Record<string, Action> = {};
-  for (const name of ACTIONS) {
-    wrapped[name] = (...args: unknown[]) =>
-      getHubRemote() && !forceLocal ? callAction(remoteImpl[name], args) : callAction(saved[name], args);
-  }
-  for (const name of QUEUE_ACTIONS) {
-    wrapped[name] = (...args: unknown[]) =>
-      queueOwnedElsewhere() && !forceLocal ? callAction(queueImpl[name], args) : callAction(saved[name], args);
-  }
-  usePlayerStore.setState(wrapped as never);
+  const removeRouter = setPlaybackRouter({
+    route(action: RoutedPlaybackAction, args: readonly unknown[]) {
+      if (forceLocal) return null;
+      if (isTransportAction(action) && getHubRemote()) {
+        return { value: callAction(remoteImpl[action], [...args]) };
+      }
+      if (isQueueAction(action) && queueOwnedElsewhere()) {
+        return { value: callAction(queueImpl[action], [...args]) };
+      }
+      return null;
+    },
+  });
 
   // Drive the real clock/waveform from the remote's position while in remote mode.
   let wasRemote = false;
@@ -935,8 +863,7 @@ function installRemoteRouting(): () => void {
     clearTimeout(volumeTimer);
     volumeTimer = undefined;
     volumePending = null;
-    usePlayerStore.setState(saved as never);
-    originals = null;
+    removeRouter();
   };
 }
 
@@ -991,8 +918,8 @@ function applyCommand(action: string, args: Record<string, unknown> | null) {
     case 'clearQueue': return inOrderEdit(() => p.clearQueue());
     case 'clearQueueExceptCurrent': return inOrderEdit(() => p.clearQueueExceptCurrent());
     case 'pruneUpcoming': return inOrderEdit(() => p.pruneUpcomingToCurrent());
-    case 'undoQueue': return inOrderEdit(() => queueHistoryKeepingTrack('undo'));
-    case 'redoQueue': return inOrderEdit(() => queueHistoryKeepingTrack('redo'));
+    case 'undoQueue': return inOrderEdit(() => { remotePlayback.restoreQueueHistoryKeepingTrack('undo'); });
+    case 'redoQueue': return inOrderEdit(() => { remotePlayback.restoreQueueHistoryKeepingTrack('redo'); });
     case 'playItem': return void playLibraryItem(args);
     case 'play': return p.resume();
     case 'pause': return p.pause();
@@ -1273,7 +1200,7 @@ const syncRemoteRouting = () => {
           if (tid && getHubRemote()) {
             const ps = usePlayerStore.getState();
             const idx = ps.queueItems.findIndex(r => r.trackId === tid);
-            if (idx >= 0 && idx !== ps.queueIndex) usePlayerStore.setState({ queueIndex: idx });
+            if (idx >= 0) remotePlayback.highlightQueueIndex(idx);
           }
           break;
         }
@@ -1461,7 +1388,7 @@ const syncRemoteRouting = () => {
     }
   });
   // Seeks announce themselves (exact target), so no guessing from position jumps.
-  const unsubSeek = subscribePlaybackSeek(sec => {
+  const unsubSeek = remotePlayback.onSeek(sec => {
     setClock(sec);
     tickGuardUntil = Date.now() + 800;
     clearTimeout(seekTimer);
@@ -1471,7 +1398,7 @@ const syncRemoteRouting = () => {
   // While another device played, this one stayed quiet about its queue (it only mirrored). Once it is
   // no longer mirroring (it took over, or the other device stopped), its own queue is the real one again.
   // A restored queue starts with placeholders for tracks not looked up yet; resend once they resolve.
-  const unsubResolver = subscribeQueueResolver(scheduleQueue);
+  const unsubResolver = remotePlayback.onTracksResolved(scheduleQueue);
 
   let wasMirroring = !!getHubRemote();
   // A device that started playing while another was the player could not save its queue until the
@@ -1503,11 +1430,11 @@ const syncRemoteRouting = () => {
     }, 300);
   });
 
-  const removeQueueGate = setQueueServerWriteGate(queueWritesAllowed);
+  const removeQueueGate = remotePlayback.holdQueueSaves(queueWritesAllowed);
   // Under hub control a background pull still picks up queues saved outside the hub, but it must not
   // load the engine: a load that lands during a takeover replaces the engine mid-handoff (it once
   // moved on to the next track). The takeover loads the engine itself.
-  const removeIdlePullGate = setIdlePullEngineGate(() => {
+  const removeIdlePullGate = remotePlayback.holdIdlePullEngineLoads(() => {
     const { enabled, joined, status } = useHubStore.getState();
     return !(enabled && joined && status === 'connected');
   });

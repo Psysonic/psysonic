@@ -23,6 +23,7 @@ import { useHubStore } from './hubStore';
 import { preparePausedRestoreOnStartup } from '@/features/playback/store/pausedRestorePrepare';
 import { emitPlaybackProgress } from '@/features/playback/store/playbackProgress';
 import { getIsAudioPaused, setIsAudioPaused } from '@/features/playback/store/engineState';
+import { getLocalPlaybackActions } from '@/features/playback/store/playbackRouting';
 
 class FakeSocket {
   static OPEN = 1;
@@ -84,9 +85,10 @@ describe('hub takeover on a device whose queue still holds another server', () =
       queueIndex: 0,
       currentTrack: track('old', 'gone'),
       isPlaying: false,
-      resume,
-      seek,
     });
+    // The hub drives the player's own actions, which no router can take over.
+    vi.spyOn(getLocalPlaybackActions(), 'resume').mockImplementation((...args) => resume(...args));
+    vi.spyOn(getLocalPlaybackActions(), 'seek').mockImplementation((...args) => seek(...args));
     useHubStore.setState({ enabled: true, url: 'http://hub.local:5533', token: 'tok', deviceId: 'phone-me', joined: true });
     stop = startHubClient();
     latest().open();
@@ -96,6 +98,7 @@ describe('hub takeover on a device whose queue still holds another server', () =
   });
   afterEach(() => {
     stop();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });

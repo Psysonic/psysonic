@@ -28,6 +28,7 @@ import { createTransportLightActions } from '@/features/playback/store/transport
 import { createUiStateActions } from '@/features/playback/store/uiStateActions';
 import { createUndoRedoActions } from '@/features/playback/store/undoRedoActions';
 import { setShuffleOriginalOrder } from '@/features/playback/store/shuffleModeActions';
+import { withPlaybackRouting } from '@/features/playback/store/playbackRouting';
 import { readShuffleModeSnapshot } from '@/features/playback/store/shuffleModeStorage';
 import { navidromeCanonicalBootstrapIsActive } from '@/lib/server/navidromeCanonicalCheckpointStatus';
 
@@ -57,7 +58,8 @@ export const usePlayerStore = create<PlayerState>()(
   persist(
     (set, get) => {
 
-      return {
+      // The routed actions can be taken over by a registered router (see playbackRouting.ts).
+      return withPlaybackRouting({
       currentTrack: null,
       resolvedStreamFormat: null,
       streamFormatGenerationFloor: 0,
@@ -119,7 +121,7 @@ export const usePlayerStore = create<PlayerState>()(
       next: (manual = true) => runNext(set, get, manual),
       seek: (progress) => runSeek(set, get, progress),
       updateReplayGainForCurrentTrack: () => runUpdateReplayGainForCurrentTrack(set, get),
-    };
+    });
     },
     {
       name: 'psysonic-player',
