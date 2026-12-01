@@ -42,14 +42,16 @@ export { playListFromPosition } from './utils/playback/playListFromPosition';
 export { skipToNextAlbum, skipToPreviousAlbum } from './store/albumSkip';
 export { albumSkipTooltip } from './utils/albumSkipTooltip';
 export { usePlayQueueSyncSettingsStore } from './store/playQueueSyncSettingsStore';
-export { flushPlayQueuePosition, flushQueueSyncToServer, setQueueServerWriteGate } from './store/queueSync';
-export { isPlayQueueSyncEnabled } from './store/playQueueSyncSettingsStore';
-export { applyMappedQueue, applyMappedQueueProjection, fingerprintFromLocalQueue, fingerprintFromServer, playQueueFingerprintsEqual, applyServerPlayQueue, setIdlePullEngineGate } from './store/applyServerPlayQueue';
-export { clearQueueNaturallyEnded, clearQueuePushFailed, resumeIdleQueuePull } from './store/queuePlaybackIdle';
-export { popQueueRedoSnapshot, popQueueUndoSnapshot, pushQueueRedoSnapshot, pushQueueUndoSnapshot, queueUndoSnapshotFromState } from './store/queueUndo';
+// For features that play on or control another device (the hub client): the routing hook for
+// player actions and the one interface into the queue sync and engine state. Nothing else of
+// playback's internals is exported for them.
+export {
+  ROUTED_QUEUE_ACTIONS,
+  ROUTED_TRANSPORT_ACTIONS,
+  setPlaybackRouter,
+  type PlaybackRouter,
+  type RoutedPlaybackAction,
+} from './store/playbackRouting';
+export { getLocalPlaybackActions, remotePlayback, type RemotePlayback } from './remotePlaybackPort';
 export { getQueueTracksView } from './store/queueTrackView';
-export { getCachedTrack, resolveBatch, subscribeQueueResolver } from './store/queueTrackResolver';
-export { queueIsMultiServer } from './utils/playback/playbackServer';
-export { getIsAudioPaused, setIsAudioPaused } from './store/engineState';
-export { emitPlaybackProgress, subscribePlaybackSeek } from './store/playbackProgress';
 export { usePlayerBarAnchoredPopover } from './hooks/usePlayerBarAnchoredPopover';

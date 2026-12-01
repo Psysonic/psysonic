@@ -116,6 +116,32 @@ describe('hub client: a remote sends its queue edits to the player', () => {
   });
   afterEach(() => stop());
 
+  it('the transport buttons control the player, not this device', async () => {
+    const player = usePlayerStore.getState();
+    player.togglePlay();
+    player.next();
+    player.previous();
+    player.setVolume(0.35);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(commands().map(m => [m.to, m.action])).toEqual([
+      ['living', 'toggle'],
+      ['living', 'next'],
+      ['living', 'prev'],
+      ['living', 'volume'],
+    ]);
+    // Nothing played or changed here: the buttons only sent commands.
+    expect(usePlayerStore.getState().isPlaying).toBe(false);
+    expect(usePlayerStore.getState().currentTrack?.id).toBe('a');
+    expect(useHubStore.getState().remoteState?.playing).toBe(false);
+  });
+
+  it('a track end here moves nothing on the player', async () => {
+    usePlayerStore.getState().next(false);
+    await flush();
+    expect(commands()).toEqual([]);
+  });
+
   it('adding tracks sends them to the player and saves nothing here', async () => {
     usePlayerStore.getState().enqueue([track('d'), track('e')]);
     usePlayerStore.getState().playNext([track('f')]);
