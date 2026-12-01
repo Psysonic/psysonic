@@ -5,7 +5,6 @@ import { coverPeekQueued } from './peekQueue';
 import { getDiskSrcForGrid, hasDiskSrcForTier, seedGridDiskSrcCache } from './diskSrcLookup';
 import {
   forgetDiskSrcPrefix,
-  getDiskSrcCacheGeneration,
   subscribeDiskSrcCache,
 } from './diskSrcCache';
 import { subscribeCoverDiskReady } from './diskHandoff';
@@ -88,9 +87,12 @@ export function useCoverArt(
     [ref, tier],
   );
 
-  useSyncExternalStore(subscribeDiskSrcCache, getDiskSrcCacheGeneration);
-
-  const cachedSrc = readCachedSrc();
+  // The snapshot is this cover's own src, not the cache-wide generation: every
+  // seeded cover notifies all subscribers, and a generation snapshot re-rendered
+  // every cover on screen (track rows, queue thumbs, grid cards) each time one
+  // more cover arrived. With the src as snapshot, React re-renders only the
+  // covers whose picture actually changed.
+  const cachedSrc = useSyncExternalStore(subscribeDiskSrcCache, readCachedSrc);
 
   const applyDiskPath = useCallback((path: string) => {
     if (!ref) return;
