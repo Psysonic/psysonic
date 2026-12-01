@@ -31,6 +31,7 @@ import {
   coverTrafficSetBenchmarkHold,
 } from '@/cover/coverTraffic';
 import { benchmarkMoodDetailReady, benchmarkRouteMatchesLocation, resolveBenchmarkRoutes } from './benchmarkRoutes';
+import { BENCHMARK_DETAIL_SELECTOR, benchmarkDetailReady, benchmarkDetailTarget } from '@/lib/perf/benchmarkDetail';
 import { runBenchmarkInteractions } from './benchmarkInteractions';
 import {
   benchmarkRouteTerminalSteps,
@@ -123,6 +124,9 @@ function semanticRouteReady(route: string): boolean {
     const sections = Object.values(useMainstageDiagnosticStore.getState().sections);
     return benchmarkSectionsReady(sections.map(section => section.status));
   }
+  if (benchmarkDetailTarget(route)) {
+    return benchmarkDetailReady(route, document.querySelector(BENCHMARK_DETAIL_SELECTOR));
+  }
   const terminalSteps = benchmarkRouteTerminalSteps(route);
   if (terminalSteps.length === 0) return true;
   const entries = route === '/albums'
@@ -149,6 +153,14 @@ function routeReadinessDetails(route: string): unknown {
     };
   }
   if (route === '/') return useMainstageDiagnosticStore.getState().sections;
+  if (benchmarkDetailTarget(route)) {
+    const root = document.querySelector(BENCHMARK_DETAIL_SELECTOR);
+    return {
+      kind: root?.getAttribute('data-benchmark-detail'),
+      id: root?.getAttribute('data-benchmark-detail-id'),
+      state: root?.getAttribute('data-benchmark-detail-state'),
+    };
+  }
   if (route === '/albums') return getAlbumBrowseTraceSnapshot().slice(-12);
   if (route === '/artists') return getArtistBrowseTraceSnapshot().slice(-12);
   if (route === '/tracks') return getTrackBrowseTraceSnapshot().slice(-12);

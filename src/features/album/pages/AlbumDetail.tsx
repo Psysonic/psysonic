@@ -57,6 +57,7 @@ import { resolveIndexKey } from '@/lib/server/serverIndexKey';
 import { sameQueueTrack, shuffleTracks, withQueueSource } from '@/features/playback';
 import { deriveEntitySourceScopes } from '@/lib/library/libraryBrowseScope';
 import { useResolvedTracklistBpm } from '@/lib/hooks/useResolvedTracklistBpm';
+import { benchmarkDetailAttrs } from '@/lib/perf/benchmarkDetail';
 
 const EMPTY_SONGS: SubsonicSong[] = [];
 
@@ -539,7 +540,7 @@ const handleShuffleAll = () => {
   }, [inSelectMode]);
 
   if (loading) return <div className="loading-center"><div className="spinner" /></div>;
-  if (!album) return <div className="empty-state">{t('albumDetail.notFound')}</div>;
+  if (!album) return <div className="empty-state" {...benchmarkDetailAttrs('album', id, true)}>{t('albumDetail.notFound')}</div>;
 
   const { album: info } = album;
   const songs = resolvedBpmSongs;
@@ -547,7 +548,7 @@ const handleShuffleAll = () => {
   const hasVariousArtists = songs.some(s => s.artist !== info.artist);
 
   return (
-    <div className="album-detail animate-fade-in">
+    <div className="album-detail animate-fade-in" {...benchmarkDetailAttrs('album', id, true)}>
       <AlbumHeader
         info={info}
         serverId={albumOwnerServerId}

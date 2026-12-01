@@ -35,6 +35,7 @@ import { runBulkEnqueue, runBulkPlayAll, runBulkShuffle } from '@/features/playb
 import { deriveLibraryBrowseScope } from '@/lib/library/libraryBrowseScope';
 import { useUnavailableServerIds } from '@/lib/network/serverReachability';
 import { resolveGenreHeaderCount } from './genreHeaderCount';
+import { benchmarkDetailAttrs } from '@/lib/perf/benchmarkDetail';
 
 export default function GenreDetail() {
   const { name } = useParams<{ name: string }>();
@@ -192,7 +193,7 @@ export default function GenreDetail() {
   const showPlayback = !loading && (displayAlbums.length > 0 || (albumCount ?? 0) > 0);
 
   return (
-    <div className={`content-body animate-fade-in mainstage-inpage-split${mainstageHeaderTight ? ' mainstage-inpage--header-tight' : ''}`}>
+    <div className={`content-body animate-fade-in mainstage-inpage-split${mainstageHeaderTight ? ' mainstage-inpage--header-tight' : ''}`} {...benchmarkDetailAttrs('genre', name, !(loading && albums.length === 0))}>
       <div className="mainstage-inpage-toolbar">
         <div className="page-sticky-header mainstage-inpage-toolbar-row">
           <button

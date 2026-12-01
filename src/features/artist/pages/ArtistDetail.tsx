@@ -50,6 +50,7 @@ import CustomSelect from '@/ui/CustomSelect';
 import { readDetailServerId } from '@/lib/navigation/detailServerScope';
 import { coverServerScopeForServerId } from '@/cover/serverScope';
 import { deriveEntitySourceScopes } from '@/lib/library/libraryBrowseScope';
+import { benchmarkDetailAttrs } from '@/lib/perf/benchmarkDetail';
 
 
 export default function ArtistDetail() {
@@ -283,7 +284,7 @@ export default function ArtistDetail() {
 
   if (!artist) {
     return (
-      <div className="content-body">
+      <div className="content-body" {...benchmarkDetailAttrs('artist', id, true)}>
         <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
           {t('artistDetail.notFound')}
         </div>
@@ -329,7 +330,7 @@ export default function ArtistDetail() {
   const sectionMt = (id: ArtistSectionId) => renderableSectionIds[0] === id ? '0' : '2rem';
 
   return (
-    <div className="content-body animate-fade-in">
+    <div className="content-body animate-fade-in" {...benchmarkDetailAttrs('artist', id, true)}>
       {/* Remount after an image upload: the purge revoked the blob URLs the hero
           still holds, and its full-res backdrop only re-ensures on mount. */}
       <ArtistDetailHero

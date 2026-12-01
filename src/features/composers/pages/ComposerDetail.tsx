@@ -26,6 +26,7 @@ import { ownedEntityKey } from '@/lib/util/ownedEntityKey';
 import { useLibraryIndexStore } from '@/store/libraryIndexStore';
 import { loadNetworkComposerAlbums } from '@/lib/library/composerBrowse';
 import { ShareMethodMenuButton } from '@/features/share';
+import { benchmarkDetailAttrs } from '@/lib/perf/benchmarkDetail';
 
 export default function ComposerDetail() {
   const { t } = useTranslation();
@@ -193,7 +194,7 @@ export default function ComposerDetail() {
   // a flaky Subsonic endpoint doesn't hide the works the user came here for.
   if (!artist && albums.length === 0) {
     return (
-      <div className="content-body">
+      <div className="content-body" {...benchmarkDetailAttrs('composer', id, true)}>
         <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
           {t('composerDetail.notFound')}
         </div>
@@ -211,7 +212,7 @@ export default function ComposerDetail() {
   );
 
   return (
-    <div className="content-body animate-fade-in">
+    <div className="content-body animate-fade-in" {...benchmarkDetailAttrs('composer', id, true)}>
       <button
         className="btn btn-ghost"
         onClick={() => navigate(-1)}
