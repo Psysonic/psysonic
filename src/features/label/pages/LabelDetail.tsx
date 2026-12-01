@@ -24,6 +24,7 @@ import OverlayScrollArea from '@/ui/OverlayScrollArea';
 import { VirtualCardGrid } from '@/ui/VirtualCardGrid';
 import { useLabelAlbumBrowse } from '../hooks/useLabelAlbumBrowse';
 import { useLabelDetailBrowse } from '../hooks/useLabelDetailBrowse';
+import { benchmarkDetailAttrs } from '@/lib/perf/benchmarkDetail';
 
 export default function LabelDetail() {
   const { name } = useParams<{ name: string }>();
@@ -133,7 +134,7 @@ export default function LabelDetail() {
   const headerCount = !loading && !hasMore && albums.length > 0 ? albums.length : albumCount;
 
   return (
-    <div className={`content-body animate-fade-in mainstage-inpage-split${mainstageHeaderTight ? ' mainstage-inpage--header-tight' : ''}`}>
+    <div className={`content-body animate-fade-in mainstage-inpage-split${mainstageHeaderTight ? ' mainstage-inpage--header-tight' : ''}`} {...benchmarkDetailAttrs('label', name, !(loading && albums.length === 0))}>
       <div className="mainstage-inpage-toolbar">
         <div className="page-sticky-header mainstage-inpage-toolbar-row">
           <button
