@@ -45,7 +45,6 @@ export function HubDevicePicker({ className, iconSize = 15 }: { className?: stri
 
       {open && createPortal(
         <div ref={popRef} className="player-playback-rate-popover" style={popStyle}>
-          <div className="hub-device-title">{t('player.hubPlayOn')}</div>
           <HubPlayOnList onPicked={() => setOpen(false)} />
         </div>,
         document.body,

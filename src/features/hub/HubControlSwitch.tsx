@@ -50,15 +50,10 @@ export function HubControlSwitch({ onDone }: { onDone?: () => void }) {
   }
 
   return (
-    <div className="hub-control">
-      <div className="hub-control__text">
-        <div className="hub-control__label">{t('player.hubControl')}</div>
-        <div className="hub-control__hint">{t(joined ? 'player.hubControlOnHint' : 'player.hubControlOffHint')}</div>
-      </div>
-      <label className="toggle-switch" aria-label={t('player.hubControl')}>
-        <input type="checkbox" checked={joined} onChange={e => toggle(e.target.checked)} />
-        <span className="toggle-track" />
-      </label>
-    </div>
+    <button type="button" className="hub-control-pill" aria-pressed={joined}
+      title={t(joined ? 'player.hubControlOnHint' : 'player.hubControlOffHint')}
+      onClick={() => toggle(!joined)}>
+      {t('player.hubControl')}
+    </button>
   );
 }

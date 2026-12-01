@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Check, Globe, Monitor, Smartphone } from 'lucide-react';
+import { Globe, Monitor, Smartphone } from 'lucide-react';
 import { useHubStore, type HubDevice, type HubRemoteState } from './hubStore';
-import { hubTransferTo } from './hubClient';
+import { hubSelectOutput, hubTransferTo } from './hubClient';
 import { deviceCompatible } from './compat';
 import { HubControlSwitch } from './HubControlSwitch';
 
@@ -36,6 +36,10 @@ export function HubPlayOnList({ onPicked, className }: { onPicked?: () => void; 
 
   return (
     <div className={className ? `hub-device-list ${className}` : 'hub-device-list'}>
+      <div className="hub-picker-header">
+        <span className="hub-device-title">{t('player.hubPlayOn')}</span>
+        <HubControlSwitch />
+      </div>
       {players.map(d => {
         const Icon = KIND_ICON[d.kind] ?? Monitor;
         const isActive = d.id === active?.id;
@@ -48,26 +52,27 @@ export function HubPlayOnList({ onPicked, className }: { onPicked?: () => void; 
               {d.name}{d.id === myId ? ` (${t('settings.hubThisDevice')})` : ''}
               {playing && <span className="hub-device-row__playing">{playing}</span>}
             </span>
-            {isActive && <Check size={14} />}
           </>
         );
-        const cls = `hub-device-row${isActive ? ' hub-device-row--active' : ''}`;
+        const cls = `hub-device-row${isActive || d.follower ? ' hub-device-row--active' : ''}`;
         // On its own (or not connected) this device can't move playback anywhere: the list is for looking only.
         if (!joined || !connected) return <div key={d.id} className={`${cls} hub-device-row--info`}>{body}</div>;
         return (
-          <button
-            key={d.id}
-            type="button"
-            className={cls}
-            disabled={blocked}
-            title={blocked ? t('player.hubDifferentServer') : undefined}
-            onClick={() => { if (!isActive) hubTransferTo(d.id); onPicked?.(); }}
-          >
-            {body}
-          </button>
+          <div key={d.id} className="hub-output">
+            <button type="button" className={cls} disabled={blocked}
+              title={blocked ? t('player.hubDifferentServer') : undefined}
+              onClick={() => { if (!isActive || players.some(device => device.follower)) hubTransferTo(d.id); onPicked?.(); }}>
+              {body}
+            </button>
+            {d.groupCapable && (
+              <label className="hub-output-check">
+                <input type="checkbox" aria-label={d.name} checked={isActive || !!d.follower}
+                  disabled={blocked} onChange={event => hubSelectOutput(d.id, event.target.checked)} />
+              </label>
+            )}
+          </div>
         );
       })}
-      <HubControlSwitch />
     </div>
   );
 }

@@ -49,7 +49,7 @@ import {
   subscribePlaybackProgress,
   subscribePlaybackSeek,
 } from '@/features/playback/store/playbackProgress';
-import { useHubStore } from './hubStore';
+import { trackFromRemoteState, useHubStore } from './hubStore';
 import type { HubDevice, HubRemoteState } from './hubStore';
 import { getHubRemote, remotePosition } from './useHubRemote';
 import { createSettingsSync } from './hubSettingsSync';
@@ -154,6 +154,10 @@ export function rejoinHub(choice: 'join' | 'playHere' = 'playHere'): void {
 }
 
 /** Ask the hub to move playback to another device (this one included). */
+export function hubSelectOutput(to: string, enabled: boolean) {
+  hubSender?.({ t: 'group-output', to, enabled });
+}
+
 export function hubTransferTo(deviceId: string) {
   hubSender?.({ t: 'transfer', to: deviceId });
 }
@@ -838,7 +842,7 @@ function installRemoteRouting(): () => void {
     },
     resume: () => { patchRemote({ playing: true }); hubCommand('play'); },
     pause: () => { patchRemote({ playing: false }); hubCommand('pause'); },
-    next: () => hubCommand('next'),
+    next: (manual = true) => { if (manual) hubCommand('next'); },
     previous: () => hubCommand('prev'),
     seek: (progress: number) => {
       const dur = getHubRemote()?.state.durationSec ?? 0;
@@ -1025,7 +1029,34 @@ const syncRemoteRouting = () => {
     if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
   };
   hubSender = send;
-  const sendState = () => send({ t: 'state', state: snapshot() });
+  let following = false;
+  function stopFollowing() {
+    if (following) localPlayer().pause();
+    following = false;
+  }
+  function follow(state: HubRemoteState) {
+    const player = localPlayer();
+    const track = trackFromRemoteState(state);
+    if (typeof state.volume === 'number' && state.volume !== player.volume) player.setVolume(state.volume);
+    if (!track || !state.playing) {
+      if (player.isPlaying) player.pause();
+      if (track && player.currentTrack?.id === track.id && track.duration > 0 && typeof state.positionSec === 'number'
+          && Math.abs(clockNow() - state.positionSec) > 0.35) player.seek(state.positionSec / track.duration);
+      return;
+    }
+    const position = state.positionSec ?? 0;
+    if (player.currentTrack?.id !== track.id) {
+      const index = player.queueItems.findIndex(item => item.trackId === track.id);
+      player.playTrack(track, undefined, undefined, undefined, index >= 0 ? index : undefined);
+      catchUpOnceAudible(track, position);
+    } else {
+      if (!player.isPlaying) player.resume();
+      if (track.duration > 0 && Math.abs(clockNow() - position) > 0.35) {
+        player.seek(Math.min(1, position / track.duration));
+      }
+    }
+  }
+  const sendState = () => { if (!following) send({ t: 'state', state: snapshot() }); };
   // Remotes show the queue of the playing device. A controller's local queue is only a mirror, so it stays quiet.
   // The last window sent, so a track resolving outside it (or the same data again) sends nothing.
   let lastQueueJson = '';
@@ -1109,6 +1140,7 @@ const syncRemoteRouting = () => {
   });
 
   const teardown = () => {
+    stopFollowing();
     clearTimeout(retryTimer);
     clearInterval(heartbeat);
     if (ws) {
@@ -1138,7 +1170,7 @@ const syncRemoteRouting = () => {
       void currentServerKeys().then(server => {
         if (ws !== sock) return; // replaced meanwhile (hub control switched off, settings changed)
         lastServerKeys = JSON.stringify(server);
-        send({ t: 'hello', v: PROTOCOL, token, deviceId, name: deviceName, kind: hubDeviceKind(), server });
+        send({ t: 'hello', v: PROTOCOL, token, deviceId, name: deviceName, kind: hubDeviceKind(), groupCapable: true, server });
       });
     };
 
@@ -1190,10 +1222,18 @@ const syncRemoteRouting = () => {
             if (usePlayerStore.getState().isPlaying) sendState();
           }, HEARTBEAT_MS);
           break;
+        case 'group-stop':
+          stopFollowing();
+          break;
+        case 'group-promote':
+          following = false;
+          break;
         case 'devices':
+          following = !!m.devices?.find(d => d.id === deviceId)?.follower;
           setRuntime({ devices: m.devices ?? [] });
           break;
         case 'state': {
+          if (following && m.state) follow(m.state);
           setRuntime({ remoteState: m.state ?? null, remoteStateAt: Date.now() });
           // Controller: keep the queue panel highlighting what the active device plays.
           const tid = m.state?.trackId;
@@ -1245,6 +1285,7 @@ const syncRemoteRouting = () => {
 
     sock.onclose = ev => {
       if (stopped || ws !== sock) return;
+      stopFollowing();
       clearInterval(heartbeat);
       if (ev.code === 4005) { gaveUp = true; setRuntime({ status: 'unauthorized', devices: [] }); return; }
       if (ev.code === 4004) { gaveUp = true; setRuntime({ status: 'incompatible', devices: [] }); return; }
@@ -1343,7 +1384,7 @@ const syncRemoteRouting = () => {
   });
   // Real engine ticks keep the clock honest (ignoring our own writes).
   const unsubProgress = subscribePlaybackProgress(next => {
-    if (emittingMine || getHubRemote()) return;
+    if (emittingMine || (!following && getHubRemote())) return;
     if (Date.now() < tickGuardUntil && Math.abs(next.currentTime - clock.sec) > 1.5) return; // stale pre-seek tick
     const wasLive = clock.live;
     const playing = usePlayerStore.getState().isPlaying;

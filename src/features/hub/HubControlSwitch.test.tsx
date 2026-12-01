@@ -8,7 +8,7 @@ import { useHubStore } from './hubStore';
 import { HubControlSwitch } from './HubControlSwitch';
 
 const living = { id: 'living', name: 'Living room', kind: 'desktop' as const, active: true };
-const toggle = () => screen.getByRole('checkbox', { name: i18n.t('player.hubControl') });
+const toggle = () => screen.getByRole('button', { name: i18n.t('player.hubControl') });
 
 describe('HubControlSwitch', () => {
   beforeEach(() => {
@@ -20,7 +20,7 @@ describe('HubControlSwitch', () => {
     renderWithProviders(<HubControlSwitch />);
     fireEvent.click(toggle());
     expect(useHubStore.getState().joined).toBe(false);
-    expect(screen.getByText(i18n.t('player.hubControlOffHint'))).toBeTruthy();
+    expect(screen.getByTitle(i18n.t('player.hubControlOffHint'))).toBeTruthy();
   });
 
   it('switching back on rejoins at once when only one side is playing', () => {

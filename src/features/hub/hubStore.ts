@@ -16,6 +16,8 @@ export interface HubDevice {
   name: string;
   kind: 'desktop' | 'phone' | 'web';
   active: boolean;
+  follower?: boolean;
+  groupCapable?: boolean;
   /** Hashes of the music server + account this device uses (see hubServerKeys.ts). */
   server?: string[];
 }

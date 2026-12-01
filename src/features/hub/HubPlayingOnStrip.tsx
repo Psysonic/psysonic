@@ -85,7 +85,6 @@ export function HubPlayingOnStrip({ anchor }: { anchor: RefObject<HTMLElement | 
       </button>
       {open && (
         <div ref={popRef} className="player-playback-rate-popover" style={popStyle}>
-          <div className="hub-device-title">{t('player.hubPlayOn')}</div>
           <HubPlayOnList onPicked={() => setOpen(false)} />
         </div>
       )}

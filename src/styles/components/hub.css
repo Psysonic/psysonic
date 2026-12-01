@@ -210,3 +210,68 @@
   border-radius: 999px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
+
+.hub-output { position: relative; min-width: 0; }
+.hub-output:has(.hub-output-check) > button { padding-inline-end: 42px; }
+.hub-output-check {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 36px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.hub-output-check input {
+  appearance: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--text-muted);
+  border-radius: 5px;
+  background: transparent;
+  cursor: inherit;
+}
+.hub-output-check input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.hub-output-check:has(input:checked)::after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 8px;
+  border: solid var(--bg-card);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+  pointer-events: none;
+}
+.hub-output-check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hub-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 5px;
+}
+.hub-control-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.hub-control-pill[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.hub-control-pill:focus-visible { outline: 2px solid var(--accent); }
