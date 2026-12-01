@@ -15,14 +15,56 @@ export const HUB_ALBUM_PAGE = 40;
 export const HUB_ARTIST_PAGE = 200;
 const ART_MAX_BYTES = 250_000;
 
-type AlbumSort = 'newest' | 'recent' | 'frequent' | 'random' | 'alphabeticalByName' | 'alphabeticalByArtist' | 'starred';
+/** Cover sizes a remote may ask for; anything else is brought into this range. */
+const ART_MIN_PX = 32;
+const ART_MAX_PX = 1000;
+const ART_DEFAULT_PX = 160;
+const MAX_ID_LENGTH = 200;
+const MAX_QUERY_LENGTH = 200;
+const MAX_OFFSET = 1_000_000;
+
+const ALBUM_SORTS = ['newest', 'recent', 'frequent', 'random', 'alphabeticalByName', 'alphabeticalByArtist', 'starred'] as const;
+type AlbumSort = typeof ALBUM_SORTS[number];
+const BROWSE_KINDS = ['albums', 'artists', 'search', 'album', 'artist', 'playlists', 'playlist'] as const;
+
+const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_ID_LENGTH;
 
 export interface HubBrowseRequest {
-  kind: 'albums' | 'artists' | 'search' | 'album' | 'artist' | 'playlists' | 'playlist';
+  kind: typeof BROWSE_KINDS[number];
   id?: string;
   query?: string;
   sort?: AlbumSort;
   offset?: number;
+}
+
+/**
+ * A browse request as a remote sent it, reduced to the fields and values this
+ * client answers; null when it names no known kind or lacks the id it needs.
+ */
+export function readHubBrowseRequest(raw: unknown): HubBrowseRequest | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const kind = BROWSE_KINDS.find(k => k === r.kind);
+  if (!kind) return null;
+  const needsId = kind === 'album' || kind === 'artist' || kind === 'playlist';
+  if (needsId && !isId(r.id)) return null;
+  const offset = Number.isInteger(r.offset) && (r.offset as number) >= 0 && (r.offset as number) <= MAX_OFFSET
+    ? r.offset as number
+    : 0;
+  return {
+    kind,
+    id: isId(r.id) ? r.id : undefined,
+    query: typeof r.query === 'string' ? r.query.slice(0, MAX_QUERY_LENGTH) : undefined,
+    sort: ALBUM_SORTS.find(s => s === r.sort),
+    offset,
+  };
+}
+
+/** The cover size to fetch for a remote: a whole number of pixels within the allowed range. */
+export function hubArtSize(size: unknown): number {
+  const n = typeof size === 'number' ? Math.round(size) : NaN;
+  if (!Number.isFinite(n) || n <= 0) return ART_DEFAULT_PX;
+  return Math.min(ART_MAX_PX, Math.max(ART_MIN_PX, n));
 }
 
 export interface HubLibraryItem {
@@ -103,7 +145,7 @@ export async function hubBrowse(req: HubBrowseRequest): Promise<HubBrowseResult>
 
 /** The tracks a remote's "play this album / playlist / song" refers to. */
 export async function hubPlayableTracks(kind: unknown, id: unknown): Promise<Track[]> {
-  if (typeof id !== 'string' || !id) return [];
+  if (!isId(id)) return [];
   // The server the lookup goes to: tracks keep it even if the user switches servers meanwhile.
   const serverId = activeServerProfileId();
   const toTrack = (song: SubsonicSong): Track => songToTrack({ ...song, serverId: song.serverId ?? serverId });
@@ -123,9 +165,10 @@ const toBase64 = (bytes: Uint8Array) => {
 };
 
 /** Artwork for a remote's library page, or null when there is none. */
-export async function hubArtwork(coverArt: string, size: number): Promise<{ mime: string; data: string } | null> {
+export async function hubArtwork(coverArt: unknown, size: unknown): Promise<{ mime: string; data: string } | null> {
+  if (!isId(coverArt)) return null;
   try {
-    const resp = await fetch(buildCoverArtUrl(coverArt, size));
+    const resp = await fetch(buildCoverArtUrl(coverArt, hubArtSize(size)));
     if (!resp.ok) return null;
     const blob = await resp.blob();
     if (blob.size > ART_MAX_BYTES || !/^image\/(jpeg|png|webp)$/.test(blob.type)) return null;

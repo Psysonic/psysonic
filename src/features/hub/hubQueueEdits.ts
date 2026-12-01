@@ -61,7 +61,7 @@ export function chunkPositions(
 export function readPositions(args: Record<string, unknown> | null): QueuePositions | null {
   const i = args?.i;
   const id = args?.id;
-  if (!Array.isArray(i) || !Array.isArray(id) || i.length !== id.length) return null;
+  if (!Array.isArray(i) || !Array.isArray(id) || i.length !== id.length || i.length > MAX_IDS_PER_COMMAND) return null;
   if (!i.every(n => Number.isInteger(n) && n >= 0) || !id.every(s => typeof s === 'string')) return null;
   return { i: i as number[], id: id as string[] };
 }
@@ -107,6 +107,13 @@ interface PendingAdd {
 /** Parts of an add that never complete are dropped after this long. */
 const ADD_TIMEOUT_MS = 15_000;
 const MAX_PARTS = 200;
+/**
+ * A sender fits one part into HUB_ARGS_BUDGET characters, and the shortest id
+ * costs three of them, so no honest part or position list is longer than this.
+ */
+export const MAX_IDS_PER_COMMAND = Math.ceil(HUB_ARGS_BUDGET / 3);
+/** Unfinished adds kept at once; a sender has one in flight, a few devices a handful. */
+const MAX_PENDING_ADDS = 16;
 
 /** Puts the parts of each add back together; `take` returns the whole add once its last part is in. */
 export function createAddCollector() {
@@ -122,11 +129,12 @@ export function createAddCollector() {
       if (!Number.isInteger(parts) || (parts as number) < 1 || (parts as number) > MAX_PARTS) return null;
       if (!Number.isInteger(part) || (part as number) < 0 || (part as number) >= (parts as number)) return null;
       if (mode !== 'end' && mode !== 'next' && mode !== 'at') return null;
-      if (!Array.isArray(ids) || !ids.every(s => typeof s === 'string')) return null;
+      if (!Array.isArray(ids) || ids.length > MAX_IDS_PER_COMMAND || !ids.every(s => typeof s === 'string')) return null;
       const at = Number.isInteger(args?.at) && (args?.at as number) >= 0 ? (args?.at as number) : 0;
 
       let entry = pending.get(batch);
       if (!entry) {
+        if (pending.size >= MAX_PENDING_ADDS) return null;
         entry = {
           mode, at,
           parts: new Array<string[] | undefined>(parts as number).fill(undefined),
