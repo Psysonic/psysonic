@@ -112,7 +112,10 @@ describe('hub setting parsers', () => {
     expect(parseHubSetting('gains', [...gains.slice(1), 40])).toBe(REJECT);
     expect(parseHubSetting('customPresets', [null])).toBe(REJECT);
     expect(parseHubSetting('customPresets', [{ name: '', gains }])).toBe(REJECT);
-    expect(parseHubSetting('customPresets', [{ name: 'x'.repeat(500), gains }])).toBe(REJECT);
+    expect(parseHubSetting('customPresets', [{ name: 'x'.repeat(5000), gains }])).toBe(REJECT);
+    // The app sets no limit on preset names, so a long one a user typed still syncs.
+    expect(parseHubSetting('customPresets', [{ name: 'x'.repeat(300), gains }])).not.toBe(REJECT);
+    expect(parseHubSetting('activePreset', 'x'.repeat(300))).not.toBe(REJECT);
     expect(parseHubSetting('activePreset', null)).toBeNull();
     expect(parseHubSetting('activePreset', 42)).toBe(REJECT);
   });

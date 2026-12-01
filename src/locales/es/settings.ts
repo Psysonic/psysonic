@@ -937,6 +937,7 @@ export const settings = {
   hubThisDevice: 'este dispositivo',
   hubRemote: 'Remoto',
   hubInsecureWarning: 'Esta conexión no está cifrada. Úsela solo en una red local de confianza. Utilice HTTPS/WSS para conectarse a través de Internet.',
+  hubEncryptedByDefaultHint: 'No se indicó http:// ni https://: esta dirección se contacta cifrada (HTTPS). Para un hub sin HTTPS, escribe http:// delante.',
   hubConnectionGroup: 'Conexión',
   hubDevicesGroup: 'Dispositivos conectados',
   hubSyncGroup: 'Sincronización de ajustes',

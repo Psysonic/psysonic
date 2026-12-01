@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { toHubWsUrl } from './hubClient';
+import { hubAddressEncryptedByDefault, toHubWsUrl } from './hubClient';
 import { isLocalHubHost } from './hubHost';
 
 describe('local hub hosts', () => {
@@ -19,7 +19,7 @@ describe('local hub hosts', () => {
 
   it('treats public addresses and names as not local', () => {
     for (const host of ['hub.example.com', '8.8.8.8', '172.32.0.1', '192.169.1.1', '100.128.0.1',
-      '[2001:db8::1]', 'local.example.com', '999.1.1.1', '']) {
+      '[2001:db8::1]', 'local.example.com', '999.1.1.1', '0.0.0.0', '[::ffff:c0a8:105]', 'box.tailnet.ts.net', '']) {
       expect(isLocalHubHost(host), host).toBe(false);
     }
   });
@@ -37,6 +37,28 @@ describe('hub address to socket address', () => {
     expect(toHubWsUrl('localhost:5533')).toBe('ws://localhost:5533/ws');
     expect(toHubWsUrl('nas:5533')).toBe('ws://nas:5533/ws');
     expect(toHubWsUrl('hub.local')).toBe('ws://hub.local/ws');
+  });
+
+  it('keeps a port that is the default of the other scheme', () => {
+    expect(toHubWsUrl('192.168.1.5:443')).toBe('ws://192.168.1.5:443/ws');
+    expect(toHubWsUrl('nas:443')).toBe('ws://nas:443/ws');
+    expect(toHubWsUrl('hub.example.com:80')).toBe('wss://hub.example.com:80/ws');
+  });
+
+  it('judges the host by what the address really points at', () => {
+    // The part before @ is a user name, not the host.
+    expect(toHubWsUrl('192.168.1.1@hub.example.com')).toBe('wss://192.168.1.1@hub.example.com/ws');
+    expect(toHubWsUrl('localhost.example.com')).toBe('wss://localhost.example.com/ws');
+  });
+
+  it('says when it chose encryption for an address without a scheme', () => {
+    expect(hubAddressEncryptedByDefault('hub.example.com:5533')).toBe(true);
+    expect(hubAddressEncryptedByDefault('box.tailnet.ts.net')).toBe(true);
+    expect(hubAddressEncryptedByDefault('192.168.1.50:5533')).toBe(false);
+    expect(hubAddressEncryptedByDefault('https://hub.example.com')).toBe(false);
+    expect(hubAddressEncryptedByDefault('http://hub.example.com')).toBe(false);
+    expect(hubAddressEncryptedByDefault('')).toBe(false);
+    expect(hubAddressEncryptedByDefault('not a host')).toBe(false);
   });
 
   it('keeps the scheme the user typed', () => {

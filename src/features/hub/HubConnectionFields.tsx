@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { SettingsField, SettingsSubCard } from '@/features/settings';
 import { useHubStore } from './hubStore';
-import { toHubWsUrl } from './hubClient';
+import { hubAddressEncryptedByDefault, toHubWsUrl } from './hubClient';
 import { HubConnectionTest } from './HubConnectionTest';
 
 /** Address, token and device name, with the connection test under them. */
@@ -15,6 +15,7 @@ export function HubConnectionFields() {
   const deviceName = useHubStore(s => s.deviceName);
   const [showToken, setShowToken] = useState(false);
   const insecureConnection = toHubWsUrl(url)?.startsWith('ws://') ?? false;
+  const encryptedByDefault = hubAddressEncryptedByDefault(url);
 
   return (
     <SettingsSubCard style={{ marginTop: 'var(--space-3)' }}>
@@ -30,6 +31,12 @@ export function HubConnectionFields() {
           spellCheck={false}
         />
       </SettingsField>
+
+      {encryptedByDefault && (
+        <div className="settings-hint settings-hint-info" role="note">
+          {t('settings.hubEncryptedByDefaultHint')}
+        </div>
+      )}
 
       {insecureConnection && (
         <div className="settings-privacy-notice" role="note">

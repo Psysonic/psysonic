@@ -940,6 +940,7 @@ export const settings = {
   hubThisDevice: 'denne enheten',
   hubRemote: 'Ekstern',
   hubInsecureWarning: 'Denne tilkoblingen er ukryptert. Bruk den bare på et pålitelig lokalt nettverk. Bruk HTTPS/WSS når du kobler til via internett.',
+  hubEncryptedByDefaultHint: 'Ingen http:// eller https:// oppgitt: denne adressen kontaktes kryptert (HTTPS). Skriv http:// foran for en hub uten HTTPS.',
   hubConnectionGroup: 'Tilkobling',
   hubDevicesGroup: 'Tilkoblede enheter',
   hubSyncGroup: 'Synkronisering av innstillinger',

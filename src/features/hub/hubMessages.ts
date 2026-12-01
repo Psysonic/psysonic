@@ -8,10 +8,14 @@ import type { HubDevice, HubRemoteState } from './hubStore';
  * message is reduced to the documented shape first and anything else is dropped.
  */
 
-/** Largest frame the client parses. The hub's own frames stay far below this. */
-export const MAX_HUB_FRAME_CHARS = 1_000_000;
+/**
+ * Largest frame the client parses. A hub's welcome carries every player's queue window and the
+ * stored settings, so this leaves room for a large household; beyond it a frame is dropped and logged.
+ */
+export const MAX_HUB_FRAME_CHARS = 4_000_000;
 
-const MAX_DEVICES = 64;
+/** The hub's own upper limit for connected devices (its MAX_DEVICES setting). */
+const MAX_DEVICES = 1000;
 const MAX_ID_LENGTH = 200;
 const MAX_TEXT_LENGTH = 512;
 const MAX_SERVER_KEYS = 8;

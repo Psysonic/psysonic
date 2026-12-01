@@ -936,6 +936,7 @@ export const settings = {
   hubThisDevice: '此设备',
   hubRemote: '远程',
   hubInsecureWarning: '此连接未加密。请仅在可信的本地网络中使用。通过互联网连接时，请使用 HTTPS/WSS。',
+  hubEncryptedByDefaultHint: '未填写 http:// 或 https://：将以加密方式（HTTPS）连接此地址。若 Hub 没有 HTTPS，请在前面加上 http://。',
   hubConnectionGroup: '连接',
   hubDevicesGroup: '已连接的设备',
   hubSyncGroup: '设置同步',

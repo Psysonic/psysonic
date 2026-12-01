@@ -63,7 +63,7 @@ import {
   type QueueAddMode,
 } from './hubQueueEdits';
 import { hubArtwork, hubBrowse, hubPlayableTracks, readHubBrowseRequest } from './hubLibrary';
-import { readHubDevices, readHubFrame, readHubRemoteState } from './hubMessages';
+import { MAX_HUB_FRAME_CHARS, readHubDevices, readHubFrame, readHubRemoteState } from './hubMessages';
 import { isLocalHubHost } from './hubHost';
 
 /**
@@ -75,7 +75,34 @@ import { isLocalHubHost } from './hubHost';
 const PROTOCOL = 1;
 const HEARTBEAT_MS = 5_000;
 const CATCH_UP_RETRY_MS = 5_000;
+/** Oldest playback state a takeover still extrapolates from. */
+const MAX_STATE_AGE_MS = 60_000;
 const BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
+
+/** True when the address names no scheme and so gets one chosen for it. */
+export const hubAddressHasScheme = (input: string): boolean => /^[a-z]+:\/\//i.test(input.trim());
+
+/**
+ * The address with a scheme: its own, or `http` for a host on the local network and `https` for
+ * any other. Parsed once per candidate, since re-labelling a parsed URL would lose a port that
+ * happens to be the first scheme's default (`nas:443`).
+ */
+function withHubScheme(raw: string): string {
+  if (hubAddressHasScheme(raw)) return raw;
+  const secure = `https://${raw}`;
+  return isLocalHubHost(new URL(secure).hostname) ? `http://${raw}` : secure;
+}
+
+/** A schemeless address that is not on the local network: it connects encrypted, which the user may not expect. */
+export function hubAddressEncryptedByDefault(input: string): boolean {
+  const raw = input.trim();
+  if (!raw || hubAddressHasScheme(raw)) return false;
+  try {
+    return !isLocalHubHost(new URL(`https://${raw}`).hostname);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * http(s)://host:port -> ws(s)://host:port/ws ; accepts ws(s):// as-is.
@@ -86,9 +113,7 @@ export function toHubWsUrl(input: string): string | null {
   const raw = input.trim();
   if (!raw) return null;
   try {
-    const hasScheme = /^[a-z]+:\/\//i.test(raw);
-    const u = new URL(hasScheme ? raw : `https://${raw}`);
-    if (!hasScheme && isLocalHubHost(u.hostname)) u.protocol = 'http:';
+    const u = new URL(withHubScheme(raw));
     if (u.protocol === 'http:') u.protocol = 'ws:';
     else if (u.protocol === 'https:') u.protocol = 'wss:';
     if (u.protocol !== 'ws:' && u.protocol !== 'wss:') return null;
@@ -372,7 +397,12 @@ const TRANSFER_FAILED: Record<string, string> = {
   device_cannot_play: 'That device cannot play audio.',
 };
 const reportTransferFailed = (reason: string) =>
-  showToast(TRANSFER_FAILED[reason] ?? 'The transfer did not go through.', 6000, 'error');
+  showToast(
+    (Object.prototype.hasOwnProperty.call(TRANSFER_FAILED, reason) ? TRANSFER_FAILED[reason] : undefined)
+      ?? 'The transfer did not go through.',
+    6000,
+    'error',
+  );
 
 // ---------------------------------------------------------------------------
 // Local playback clock. The position we REPORT must be the true local position.
@@ -1044,7 +1074,7 @@ const syncRemoteRouting = () => {
     if (!track || !state.playing) {
       if (player.isPlaying) player.pause();
       if (track && player.currentTrack?.id === track.id && track.duration > 0 && typeof state.positionSec === 'number'
-          && Math.abs(clockNow() - state.positionSec) > 0.35) player.seek(state.positionSec / track.duration);
+          && Math.abs(clockNow() - state.positionSec) > 0.35) player.seek(Math.min(1, state.positionSec / track.duration));
       return;
     }
     const position = state.positionSec ?? 0;
@@ -1268,9 +1298,12 @@ const syncRemoteRouting = () => {
           takingOver++;
           void handleTakeover(
             m.state ?? null,
-            Number(m.ageMs) || 0,
+            // Only added to the position of a playing device, which reports every few seconds.
+            typeof m.ageMs === 'number' && Number.isFinite(m.ageMs) ? Math.min(MAX_STATE_AGE_MS, Math.max(0, m.ageMs)) : 0,
             m.fresh === true,
-            Array.isArray(m.server) ? m.server.filter((k): k is string => typeof k === 'string') : [],
+            Array.isArray(m.server)
+              ? m.server.filter((k): k is string => typeof k === 'string' && k.length <= 128).slice(0, 8)
+              : [],
             send,
           ).finally(() => { takingOver--; });
           break;
@@ -1288,7 +1321,12 @@ const syncRemoteRouting = () => {
 
     sock.onmessage = ev => {
       const frame = readHubFrame(ev.data);
-      if (!frame) return;
+      if (!frame) {
+        if (typeof ev.data === 'string' && ev.data.length > MAX_HUB_FRAME_CHARS) {
+          console.error('[psysonic-hub] dropped an oversized message', ev.data.length);
+        }
+        return;
+      }
       // Device lists and playback states are rendered by the player bar, so they are reduced to
       // their documented shape before they reach the store (see hubMessages.ts).
       const m: HubMsg = {

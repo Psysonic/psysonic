@@ -937,6 +937,7 @@ export const settings = {
   hubThisDevice: 'това устройство',
   hubRemote: 'Отдалечено',
   hubInsecureWarning: 'Тази връзка не е криптирана. Използвайте я само в надеждна локална мрежа. Използвайте HTTPS/WSS при свързване през интернет.',
+  hubEncryptedByDefaultHint: 'Не е посочено http:// или https://: връзката с този адрес е криптирана (HTTPS). За хъб без HTTPS напишете http:// отпред.',
   hubConnectionGroup: 'Връзка',
   hubDevicesGroup: 'Свързани устройства',
   hubSyncGroup: 'Синхронизиране на настройките',

@@ -62,7 +62,7 @@ export function readPositions(args: Record<string, unknown> | null): QueuePositi
   const i = args?.i;
   const id = args?.id;
   if (!Array.isArray(i) || !Array.isArray(id) || i.length !== id.length || i.length > MAX_IDS_PER_COMMAND) return null;
-  if (!i.every(n => Number.isInteger(n) && n >= 0) || !id.every(s => typeof s === 'string')) return null;
+  if (!i.every(n => Number.isInteger(n) && n >= 0) || !id.every(s => typeof s === 'string' && s.length <= 200)) return null;
   return { i: i as number[], id: id as string[] };
 }
 
@@ -114,6 +114,12 @@ const MAX_PARTS = 200;
 export const MAX_IDS_PER_COMMAND = Math.ceil(HUB_ARGS_BUDGET / 3);
 /** Unfinished adds kept at once; a sender has one in flight, a few devices a handful. */
 const MAX_PENDING_ADDS = 16;
+/** Longest track id accepted in a command (the hub cuts ids at this length too). */
+const MAX_TRACK_ID_LENGTH = 200;
+/** Most tracks one add may bring; far above any album, playlist or selection a remote sends. */
+export const MAX_IDS_PER_ADD = 10_000;
+
+const isTrackId = (s: unknown): s is string => typeof s === 'string' && s.length > 0 && s.length <= MAX_TRACK_ID_LENGTH;
 
 /** Puts the parts of each add back together; `take` returns the whole add once its last part is in. */
 export function createAddCollector() {
@@ -129,7 +135,7 @@ export function createAddCollector() {
       if (!Number.isInteger(parts) || (parts as number) < 1 || (parts as number) > MAX_PARTS) return null;
       if (!Number.isInteger(part) || (part as number) < 0 || (part as number) >= (parts as number)) return null;
       if (mode !== 'end' && mode !== 'next' && mode !== 'at') return null;
-      if (!Array.isArray(ids) || ids.length > MAX_IDS_PER_COMMAND || !ids.every(s => typeof s === 'string')) return null;
+      if (!Array.isArray(ids) || ids.length > MAX_IDS_PER_COMMAND || !ids.every(isTrackId)) return null;
       const at = Number.isInteger(args?.at) && (args?.at as number) >= 0 ? (args?.at as number) : 0;
 
       let entry = pending.get(batch);
@@ -144,6 +150,11 @@ export function createAddCollector() {
       }
       if (entry.parts.length !== parts) return null;
       entry.parts[part as number] = ids as string[];
+      if (entry.parts.reduce((n, p) => n + (p?.length ?? 0), 0) > MAX_IDS_PER_ADD) {
+        clearTimeout(entry.timer);
+        pending.delete(batch);
+        return null;
+      }
       if (entry.parts.some(p => p === undefined)) return null;
       clearTimeout(entry.timer);
       pending.delete(batch);

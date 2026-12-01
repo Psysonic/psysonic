@@ -937,6 +937,7 @@ export const settings = {
   hubThisDevice: 'ez az eszköz',
   hubRemote: 'Távoli',
   hubInsecureWarning: 'Ez a kapcsolat nincs titkosítva. Csak megbízható helyi hálózaton használja. Interneten keresztüli kapcsolathoz használjon HTTPS/WSS-t.',
+  hubEncryptedByDefaultHint: 'Nincs http:// vagy https:// megadva: ezt a címet titkosítva (HTTPS) éri el az alkalmazás. HTTPS nélküli hubhoz írd elé: http://.',
   hubConnectionGroup: 'Kapcsolat',
   hubDevicesGroup: 'Csatlakoztatott eszközök',
   hubSyncGroup: 'Beállítások szinkronizálása',

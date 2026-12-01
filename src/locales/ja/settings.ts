@@ -931,6 +931,7 @@ export const settings = {
   hubThisDevice: 'このデバイス',
   hubRemote: 'リモート',
   hubInsecureWarning: 'この接続は暗号化されていません。信頼できるローカルネットワークでのみ使用してください。インターネット経由で接続する場合はHTTPS/WSSを使用してください。',
+  hubEncryptedByDefaultHint: 'http:// も https:// も指定されていません。このアドレスには暗号化（HTTPS）で接続します。HTTPS のないハブの場合は先頭に http:// を付けてください。',
   hubConnectionGroup: '接続',
   hubDevicesGroup: '接続中のデバイス',
   hubSyncGroup: '設定の同期',

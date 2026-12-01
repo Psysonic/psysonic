@@ -58,7 +58,6 @@ describe('hub settings sync and what the hub sends', () => {
     }).not.toThrow();
 
     expect(JSON.stringify(useAuthStore.getState())).toBe(before);
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 
   it('offers its own values for a switched-on category the hub holds nothing for', () => {

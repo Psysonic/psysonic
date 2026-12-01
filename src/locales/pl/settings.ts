@@ -937,6 +937,7 @@ export const settings = {
   hubThisDevice: 'to urządzenie',
   hubRemote: 'Zdalne',
   hubInsecureWarning: 'To połączenie nie jest szyfrowane. Używaj go tylko w zaufanej sieci lokalnej. Do połączeń przez internet używaj HTTPS/WSS.',
+  hubEncryptedByDefaultHint: 'Nie podano http:// ani https://: ten adres jest wywoływany szyfrowanym połączeniem (HTTPS). Dla huba bez HTTPS wpisz na początku http://.',
   hubConnectionGroup: 'Połączenie',
   hubDevicesGroup: 'Połączone urządzenia',
   hubSyncGroup: 'Synchronizacja ustawień',

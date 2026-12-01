@@ -937,6 +937,7 @@ export const settings = {
   hubThisDevice: 'this device',
   hubRemote: 'Remote',
   hubInsecureWarning: 'This connection is unencrypted. Only use it on a trusted local network. Use HTTPS/WSS when connecting over the internet.',
+  hubEncryptedByDefaultHint: 'No http:// or https:// given: this address is contacted encrypted (HTTPS). For a hub without HTTPS, type http:// in front.',
   hubConnectionGroup: 'Connection',
   hubDevicesGroup: 'Connected devices',
   hubSyncGroup: 'Settings sync',

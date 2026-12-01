@@ -937,6 +937,7 @@ export const settings = {
   hubThisDevice: 'dieses Gerät',
   hubRemote: 'Entfernt',
   hubInsecureWarning: 'Diese Verbindung ist unverschlüsselt. Verwenden Sie sie nur in einem vertrauenswürdigen lokalen Netzwerk. Nutzen Sie HTTPS/WSS für Verbindungen über das Internet.',
+  hubEncryptedByDefaultHint: 'Kein http:// oder https:// angegeben: Diese Adresse wird verschlüsselt (HTTPS) angesprochen. Für einen Hub ohne HTTPS http:// davorschreiben.',
   hubConnectionGroup: 'Verbindung',
   hubDevicesGroup: 'Verbundene Geräte',
   hubSyncGroup: 'Einstellungen synchronisieren',

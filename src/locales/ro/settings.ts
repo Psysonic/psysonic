@@ -937,6 +937,7 @@ export const settings = {
   hubThisDevice: 'acest dispozitiv',
   hubRemote: 'La distanță',
   hubInsecureWarning: 'Această conexiune nu este criptată. Folosiți-o doar într-o rețea locală de încredere. Utilizați HTTPS/WSS pentru conexiunile prin internet.',
+  hubEncryptedByDefaultHint: 'Nu s-a indicat http:// sau https://: această adresă este contactată criptat (HTTPS). Pentru un hub fără HTTPS, scrie http:// în față.',
   hubConnectionGroup: 'Conexiune',
   hubDevicesGroup: 'Dispozitive conectate',
   hubSyncGroup: 'Sincronizarea setărilor',

@@ -34,8 +34,10 @@ describe('reading hub messages', () => {
   });
 
   it('caps the number of devices', () => {
-    const many = Array.from({ length: 500 }, (_, i) => ({ id: `d${i}`, name: 'x', kind: 'desktop', active: false }));
-    expect(readHubDevices(many).length).toBe(64);
+    const many = Array.from({ length: 1500 }, (_, i) => ({ id: `d${i}`, name: 'x', kind: 'desktop', active: false }));
+    expect(readHubDevices(many).length).toBe(1000);
+    // A household-sized list is kept whole, so a device far down the list still finds itself.
+    expect(readHubDevices(many.slice(0, 200)).length).toBe(200);
   });
 
   it('reads a playback state and drops fields of the wrong type', () => {

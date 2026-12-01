@@ -937,6 +937,7 @@ export const settings = {
   hubThisDevice: 'αυτή η συσκευή',
   hubRemote: 'Απομακρυσμένο',
   hubInsecureWarning: 'Αυτή η σύνδεση δεν είναι κρυπτογραφημένη. Χρησιμοποιήστε την μόνο σε αξιόπιστο τοπικό δίκτυο. Χρησιμοποιήστε HTTPS/WSS για συνδέσεις μέσω Internet.',
+  hubEncryptedByDefaultHint: 'Δεν δόθηκε http:// ή https://: η σύνδεση με αυτή τη διεύθυνση γίνεται κρυπτογραφημένα (HTTPS). Για hub χωρίς HTTPS, γράψε http:// μπροστά.',
   hubConnectionGroup: 'Σύνδεση',
   hubDevicesGroup: 'Συνδεδεμένες συσκευές',
   hubSyncGroup: 'Συγχρονισμός ρυθμίσεων',

@@ -960,6 +960,7 @@ export const settings = {
   hubThisDevice: 'это устройство',
   hubRemote: 'Удалённое',
   hubInsecureWarning: 'Это соединение не зашифровано. Используйте его только в доверенной локальной сети. Для подключения через интернет используйте HTTPS/WSS.',
+  hubEncryptedByDefaultHint: 'Не указано http:// или https://: к этому адресу приложение обращается по шифрованному соединению (HTTPS). Для хаба без HTTPS добавьте http:// в начале.',
   hubConnectionGroup: 'Подключение',
   hubDevicesGroup: 'Подключённые устройства',
   hubSyncGroup: 'Синхронизация настроек',

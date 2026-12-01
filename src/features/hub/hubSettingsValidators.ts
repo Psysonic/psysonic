@@ -44,7 +44,8 @@ const oneOf = <T extends string | number>() =>
     return v => (allowed.has(v) ? v : REJECT);
   };
 
-const MAX_NAME_LENGTH = 100;
+/** Preset and theme names: the app sets no limit of its own, so this only keeps out absurd values. */
+const MAX_NAME_LENGTH = 1000;
 const MAX_CUSTOM_PRESETS = 200;
 const MAX_BINDING_LENGTH = 64;
 
