@@ -12,17 +12,40 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 
 ## Highlights
 
+### Hub — play on your other devices
+
+- Connect Psysonic to a hub you host yourself (**psysonic-hub**, a small Docker container) and your devices see each other. Pick one under **Play on** in the player bar, the fullscreen player or the mini player, and playback moves there with the queue and the position.
+- The other devices become remotes: play, skip, seek, volume and queue edits go to the device that plays. The hub's web page works as a remote too.
+- Set it up under **Settings → Integrations → Realtime hub** with the hub's address and token; it is off by default. **Hub control** lets a device play on its own while still showing what the others play, and the hub can keep playback, lyrics, appearance, equalizer and key binding settings the same on every device.
+- An address typed without `http://` or `https://` connects encrypted unless it is on your local network. Your music server's credentials never leave the device.
+
 ### Track tables — resize and arrange columns
 
 - Drag a divider to resize just that column, double-click it to fit its contents, or drag a column header into a new position.
 - Right-click the header to show or hide columns, fit all columns or reset the layout. Wide tables gain a horizontal scrollbar, and their headers stay visible while scrolling down.
 - The same controls work throughout the app, including albums, playlists, favourites and search, with keyboard controls for sorting, moving and resizing columns.
 
-### New Releases — share your recent additions
+### Fullscreen player — Minimal Enhanced, and the artist photo on demand
 
-- The image button in **New Releases** saves albums added since a chosen date as PNG images in a compact, two-column catalog. **Ctrl+Shift+Alt+N** opens the same dialog.
-- Choose a light or dark style; the dialog shows the album count, number of images and destination. Text in the images follows your app language.
-- Hide the button under **Settings → Personalisation → New Releases**.
+- **Minimal Enhanced** joins Minimal, Immersive and Prism: cover, title, artist, rating and "Next" sit in one band in the middle of the screen with the visualizer beside them, and synced lyrics take the visualizer's place. Waveform and controls share one bar at the bottom.
+- **Settings → Appearance → Fullscreen player style** can now turn off the artist photo behind the player for every style; the background then follows your theme.
+
+### Scrobbling and Private mode in one menu
+
+- The scrobble button in the player bar opens one menu with your Last.fm (or other) account and its status, the **Private mode** switch, how much of the song you have heard with a mark where it scrobbles, and **Force scrobble**.
+- The top bar is lighter: the Private mode mask and the account indicator live in that menu now. The button shows the mask while Private mode is on and a red dot when the account needs to sign in again.
+- The scrobble button is always shown, so the **Manual force scrobble** setting is gone. Nothing is sent unless you click Force scrobble.
+
+### Missing artist info filled in from Last.fm
+
+- Navidrome 0.65 no longer fetches artist info from Last.fm by default, so many artist pages lost their bio. When your server has no bio or no similar artists, Psysonic can load them from Last.fm in your app language. Info your server has is never replaced, and nothing is written to your server.
+- Turn it on under **Settings → Integrations → Music Network → Fill in missing artist info**. It is on by default when a Last.fm account is connected, but no account is needed. Filled-in sections carry a small mark.
+- Links into the settings now open the right section and make the setting flash so it is easy to find.
+
+### Lyrics — text size and pronunciation first
+
+- **Settings → Lyrics → Lyrics size** scales lyrics in the panel and fullscreen player from 50% to 200%. **Ctrl/⌘ + plus or minus** changes it, **Ctrl/⌘ + 0** resets it, and the small percentage in the lyrics supports the mouse wheel.
+- **Pronunciation as the primary line** puts pronunciation or romaji first and larger, with the original text underneath.
 
 ### Choose which album year you see
 
@@ -34,14 +57,32 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 - Rich Presence shows the song's progress and updates when you seek. **Cover art source → Follow in-app sources** can show the external covers your server uses instead of the Psysonic icon, and failed cover lookups are retried sooner.
 - The member-list status shows the artist, and the profile card reads **Listening to Psysonic** with the title and artist below. Untouched templates switch automatically; templates you edited stay as they are.
 
+### Continue listening — remove what you are done with
+
+- Hover a card in **Continue listening** on Mainstage and click the **X** to remove that album or playlist, or use **Clear** to empty the row. The notice that follows has an **Undo** button.
+
 ### Back and forward from the header
 
 - Header arrows revisit pages, with **Alt+← / Alt+→** or **⌘[ / ⌘]** on macOS. Change the shortcuts under **Settings → Input**; existing assignments keep priority.
 - **Settings → Appearance → Show back / forward buttons in the header** can hide the arrows without disabling the shortcuts.
 
+### New Releases — share your recent additions
+
+- The image button in **New Releases** saves albums added since a chosen date as PNG images in a compact, two-column catalog. **Ctrl+Shift+Alt+N** opens the same dialog.
+- Choose a light or dark style; the dialog shows the album count, number of images and destination. Text in the images follows your app language.
+- Hide the button under **Settings → Personalisation → New Releases**.
+
+### Record label in the album header
+
+- The info line under an album's title ends with its record label; click it to see more albums from that label. Psysonic now reads the label from the album's songs, so most albums show one.
+
 ### Full Wave seekbar
 
-- **Settings → Appearance → Seekbar style** gains **Full Wave**: the played portion becomes a gently moving wave while the rest stays flat. Pulse Wave is unchanged.
+- **Settings → Appearance → Seekbar Style** gains **Full Wave**: the played portion becomes a gently moving wave while the rest stays flat. Pulse Wave is unchanged.
+
+### Song Info — channels and speaker layouts
+
+- Song Info shows the channel count your server reports. While the original file plays, supported FLAC, WAV and Vorbis files can show a verified speaker layout such as **5.1**.
 
 ### Choose Orbit reshuffling before you start
 
@@ -49,6 +90,8 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 
 ## Improved
 
+- Large album and playlist pages settle much faster: covers that finish loading no longer make every cover on screen redraw. A big playlist that took about 30 seconds now settles in about a second and a half.
+- The Playlists page no longer downloads every playlist's songs on each visit, so it opens faster.
 - The Italian translation has been rewritten from the English text. Wording has changed throughout; corrections from Italian speakers are welcome.
 
 ## Fixed
@@ -56,19 +99,26 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 ### Playback and audio
 
 - **Linux:** Native Hi-Res playback no longer runs at half speed with rhythmic gaps on affected PipeWire setups.
+- Seeking works again when your server sits behind a reverse proxy that compresses responses, such as Traefik with a global compression rule.
 - Repeated AutoDJ crossfades no longer leave the seekbar and synchronised lyrics ahead of the music or trigger the next transition too early.
 - Gapless playlists continue after tracks with trimmed encoder padding, including affected AAC/M4A files. Pausing after a gapless transition also keeps the mini player's progress bar at the correct position.
+- A song that cannot play shows its error once, in the “Couldn’t play” dialog, instead of stacking extra notifications.
 - A finished queue no longer flashes the seekbar or repeatedly reloads its last track.
+- **Linux:** With the visualizer's **Colours** set to **Album art**, it follows the cover again instead of the theme colour.
 
 ### Offline, Now Playing, and Navidrome
 
+- Album pages show track ratings set in other apps, such as a phone client or the Navidrome web UI.
+- Restoring a queue saved by another client no longer overwrites the Continue listening point of the album or playlist you were in.
 - Editing a smart playlist retains the album rules and refresh delay added in **Navidrome 0.64**. If an earlier edit dropped rules, check the playlist and add those rules again.
 - Song Info loads for downloaded and cached tracks when the server is reachable; it remains unavailable offline.
 - Artist pages use the server's Top Songs ranking with all libraries selected, instead of falling back to your own most-played tracks.
+- Servers other than Navidrome, such as MusicTagWeb, no longer get stuck behind a false migration notice.
 
 ### Themes and integrations
 
-- Servers behind header-auth gates such as Pangolin or Cloudflare Access can be paired with a local address again.
+- Songs with several artists scrobble to Last.fm, Libre.fm, Rocksky, GNU FM and Maloja's Audioscrobbler API under the main artist. Songs loved earlier under such a combined name show as not loved, and older scrobbles keep the combined name.
+- Servers behind header-auth gates such as Pangolin or Cloudflare Access can be paired with a local address again, including a local address behind a reverse proxy that is strict about CORS.
 - Server setup rejects incorrect Bandcamp credentials instead of saving an unusable connection. Login and server forms also warn about leading or trailing password spaces without changing the password.
 
 ### Browse and library
@@ -87,4 +137,5 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 
 ## Under the hood
 
-- Theme imports, backups and network redirects gain security fixes.
+- Theme imports, backups, network redirects, the in-app updater and the page router gain security fixes.
+- The Mainstage banner pauses while it is out of view, so scrolling does less background work.
