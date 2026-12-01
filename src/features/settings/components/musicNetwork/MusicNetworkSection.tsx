@@ -21,6 +21,8 @@ import { EnrichmentPrimarySelect } from '@/features/settings/components/musicNet
 import { ConnectProviderForm } from '@/features/settings/components/musicNetwork/ConnectProviderForm';
 import { MalojaProxyWarning } from '@/features/settings/components/musicNetwork/MalojaProxyWarning';
 import { SettingsField, SettingsValue } from '@/features/settings/components/SettingsSubCard';
+import { SettingsToggle } from '@/features/settings/components/SettingsToggle';
+import { useArtistInfoFillEnabled, useArtistInfoFillStore } from '@/features/artist';
 import {
   SCROBBLE_THRESHOLD_PERCENT_MAX,
   SCROBBLE_THRESHOLD_PERCENT_MIN,
@@ -38,6 +40,8 @@ export function MusicNetworkSection() {
   const { accounts, enrichmentPrimaryId, scrobblingMasterEnabled, scrobbleQueue } = useMusicNetworkState();
   const scrobbleThresholdPercent = useAuthStore(s => s.scrobbleThresholdPercent);
   const setScrobbleThresholdPercent = useAuthStore(s => s.setScrobbleThresholdPercent);
+  const artistInfoFillEnabled = useArtistInfoFillEnabled();
+  const setArtistInfoFillEnabled = useArtistInfoFillStore(s => s.setEnabled);
   const [primaryProfile, setPrimaryProfile] = useState<UserProfile | null>(null);
 
   // Profile stats (scrobbles / member-since) for the enrichment primary.
@@ -130,6 +134,15 @@ export function MusicNetworkSection() {
           primaryId={enrichmentPrimaryId}
           onChange={setPrimary}
         />
+
+        <SettingsGroup>
+          <SettingsToggle
+            label={t('musicNetwork.artistInfoFill.toggle')}
+            desc={t('musicNetwork.artistInfoFill.toggleDesc')}
+            checked={artistInfoFillEnabled}
+            onChange={setArtistInfoFillEnabled}
+          />
+        </SettingsGroup>
 
         {accounts.length > 0 && (
           <SettingsGroup>

@@ -9,8 +9,11 @@ vi.mock('@/music-network', () => ({
   getMusicNetworkRuntime: () => ({ getSimilarArtists }),
 }));
 vi.mock('@/lib/api/subsonicSearch');
+const loadFilledSimilarArtistNames = vi.hoisted(() => vi.fn());
+vi.mock('@/features/artist/utils/lastfmArtistInfoFill', () => ({ loadFilledSimilarArtistNames }));
 
 import { search, searchForServer } from '@/lib/api/subsonicSearch';
+import { useArtistInfoFillStore } from '@/features/artist/store/artistInfoFillStore';
 import {
   useArtistSimilarArtists,
   type ArtistSimilarArtistsResult,
@@ -30,7 +33,9 @@ describe('useArtistSimilarArtists', () => {
       enrichmentPrimaryId: 'lastfm',
       audiomuseNavidromeByServer: {},
     });
+    useArtistInfoFillStore.setState({ enabled: null, hintDismissed: false });
     getSimilarArtists.mockResolvedValue(['Other Artist']);
+    loadFilledSimilarArtistNames.mockResolvedValue(['Other Artist']);
     vi.mocked(searchForServer).mockResolvedValue({
       artists: [{ id: 'other-1', name: 'Other Artist', serverId: 'srv-b' }],
       albums: [],
@@ -159,7 +164,7 @@ describe('useArtistSimilarArtists', () => {
     const forSecond = seen.filter(entry => entry.artistId === 'artist-2');
     expect(forSecond.length).toBeGreaterThan(0);
     for (const { result } of forSecond) {
-      expect(result).toEqual({ similarArtists: [], similarLoading: true });
+      expect(result).toEqual({ similarArtists: [], similarLoading: true, similarFromFill: false });
     }
   });
 
@@ -216,5 +221,49 @@ describe('useArtistSimilarArtists', () => {
       { id: 'other-1', name: 'Other Artist', serverId: 'srv-b' },
     ]));
     expect(getSimilarArtists).toHaveBeenCalledTimes(1);
+  });
+
+  describe('Last.fm fill without a Music Network service', () => {
+    beforeEach(() => {
+      useAuthStore.setState({ enrichmentPrimaryId: null, musicNetworkAccounts: [] });
+    });
+
+    it('stays off until the user turns the fill on', async () => {
+      const { result } = renderHook(() => useArtistSimilarArtists(
+        { id: 'artist-1', name: 'Artist', serverId: 'srv-b' }, null, false, 'srv-b',
+      ));
+      expect(result.current).toEqual({ similarArtists: [], similarLoading: false, similarFromFill: false });
+      expect(loadFilledSimilarArtistNames).not.toHaveBeenCalled();
+    });
+
+    it('fills in from Last.fm when the server sent no similar artists', async () => {
+      useArtistInfoFillStore.setState({ enabled: true });
+      const { result } = renderHook(() => useArtistSimilarArtists(
+        { id: 'artist-1', name: 'Artist', serverId: 'srv-b' }, { similarArtist: [] } as SubsonicArtistInfo, false, 'srv-b',
+      ));
+      await waitFor(() => expect(result.current.similarArtists).toEqual([
+        { id: 'other-1', name: 'Other Artist', serverId: 'srv-b' },
+      ]));
+      expect(result.current.similarFromFill).toBe(true);
+      expect(getSimilarArtists).not.toHaveBeenCalled();
+    });
+
+    it('leaves the server list alone when the server has one', async () => {
+      useArtistInfoFillStore.setState({ enabled: true });
+      const info = { similarArtist: [{ id: 'x', name: 'X' }] } as SubsonicArtistInfo;
+      const { result } = renderHook(() => useArtistSimilarArtists(
+        { id: 'artist-1', name: 'Artist', serverId: 'srv-b' }, info, false, 'srv-b',
+      ));
+      expect(result.current.similarLoading).toBe(false);
+      expect(loadFilledSimilarArtistNames).not.toHaveBeenCalled();
+    });
+
+    it('waits for the server info before deciding', () => {
+      useArtistInfoFillStore.setState({ enabled: true });
+      renderHook(() => useArtistSimilarArtists(
+        { id: 'artist-1', name: 'Artist', serverId: 'srv-b' }, null, true, 'srv-b',
+      ));
+      expect(loadFilledSimilarArtistNames).not.toHaveBeenCalled();
+    });
   });
 });

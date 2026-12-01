@@ -3,12 +3,16 @@ import { getMusicNetworkRuntime } from '@/music-network';
 import { search, searchForServer } from '@/lib/api/subsonicSearch';
 import type { SubsonicArtist, SubsonicArtistInfo } from '@/lib/api/subsonicTypes';
 import { useAuthStore } from '@/store/authStore';
+import { useArtistInfoFillEnabled } from '@/features/artist/store/artistInfoFillStore';
+import { loadFilledSimilarArtistNames } from '@/features/artist/utils/lastfmArtistInfoFill';
 
 export interface ArtistSimilarArtistsResult {
   /** Library artists matched from the Music Network lookup; empty until it has settled. */
   similarArtists: SubsonicArtist[];
   /** True while the lookup for *this* artist is still due or running. */
   similarLoading: boolean;
+  /** The list came from the Last.fm fill, not from a Music Network service. */
+  similarFromFill: boolean;
 }
 
 /** One settled or running lookup, bound to the artist and server it was made for. */
@@ -41,10 +45,16 @@ export function useArtistSimilarArtists(
   );
   const musicLibraryFilterVersion = useAuthStore(s => s.musicLibraryFilterVersion);
   const enrichmentConfigured = useAuthStore(s => s.enrichmentPrimaryId !== null);
+  const fillEnabled = useArtistInfoFillEnabled();
 
   const serverSimilarCount = info?.similarArtist?.length ?? 0;
-  const lookupWanted = !!artist && enrichmentConfigured
-    && (!audiomuseNavidromeEnabled || (!artistInfoLoading && serverSimilarCount === 0));
+  const serverHasNone = !artistInfoLoading && serverSimilarCount === 0;
+  // Without a Music Network service, the Last.fm fill only steps in where the
+  // server sent no similar artists at all.
+  const fromFill = !enrichmentConfigured && fillEnabled;
+  const lookupWanted = !!artist && (enrichmentConfigured
+    ? (!audiomuseNavidromeEnabled || serverHasNone)
+    : (fromFill && serverHasNone));
 
   const [lookup, setLookup] = useState<NetworkLookup | null>(null);
 
@@ -55,7 +65,7 @@ export function useArtistSimilarArtists(
     // React Compiler set-state-in-effect rule: state set from an async result resolved in this effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLookup({ ...target, settled: false, artists: [] });
-    resolveNetworkSimilarArtists(artist, detailServerId)
+    resolveNetworkSimilarArtists(artist, detailServerId, fromFill)
       .catch(() => [] as SubsonicArtist[])
       .then(artists => {
         if (!cancelled) setLookup({ ...target, settled: true, artists });
@@ -64,23 +74,28 @@ export function useArtistSimilarArtists(
     // Keyed on artist?.id / artist?.name; depending on the `artist` object would
     // re-run on every render when its identity changes but its id/name do not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lookupWanted, artist?.id, artist?.name, musicLibraryFilterVersion, detailServerId]);
+  }, [lookupWanted, artist?.id, artist?.name, musicLibraryFilterVersion, detailServerId, fromFill]);
 
   const current = lookupWanted && artist
     && lookup?.artistId === artist.id && lookup.serverId === detailServerId
     ? lookup
     : null;
+  const similarArtists = current?.settled ? current.artists : [];
   return {
-    similarArtists: current?.settled ? current.artists : [],
+    similarArtists,
     similarLoading: lookupWanted && !current?.settled,
+    similarFromFill: fromFill && similarArtists.length > 0,
   };
 }
 
 async function resolveNetworkSimilarArtists(
   artist: SubsonicArtist,
   detailServerId: string | undefined,
+  fromFill: boolean,
 ): Promise<SubsonicArtist[]> {
-  const names = await getMusicNetworkRuntime().getSimilarArtists(artist.name);
+  const names = fromFill
+    ? await loadFilledSimilarArtistNames(artist.name)
+    : await getMusicNetworkRuntime().getSimilarArtists(artist.name);
   if (names.length === 0) return [];
   const results = await Promise.all(
     names.slice(0, 30).map(name =>
