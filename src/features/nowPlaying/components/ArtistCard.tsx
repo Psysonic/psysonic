@@ -28,6 +28,10 @@ interface ArtistCardProps {
   hideArtistName?: boolean;
   /** Suppress the similar-artists chip row — ArtistDetail has its own similar section. */
   hideSimilar?: boolean;
+  /** Shown beside the card title, e.g. the mark for a bio filled in from Last.fm. */
+  titleMark?: React.ReactNode;
+  /** Shown in place of the bio when the card has nothing else to show; keeps the card visible. */
+  emptyHint?: React.ReactNode;
 }
 
 function heroForEntry(
@@ -64,7 +68,7 @@ function entryHasContent(
 
 const ArtistCard = memo(function ArtistCard({
   artistName, artistId, artistInfo, serverId, artistTabs, onNavigate, coverFallback,
-  hideArtistName = false, hideSimilar = false,
+  hideArtistName = false, hideSimilar = false, titleMark, emptyHint,
 }: ArtistCardProps) {
   const { t } = useTranslation();
   const [bioExpanded, setBioExpanded] = useState(false);
@@ -104,12 +108,15 @@ const ArtistCard = memo(function ArtistCard({
     ? tabs.some(tab => entryHasContent(tab, hideSimilar, coverFallback))
     : entryHasContent({ id: artistId, name: artistName, artistInfo }, hideSimilar, coverFallback);
 
-  if (!visible) return null;
+  if (!visible && !emptyHint) return null;
 
   return (
     <div className="np-info-card np-dash-card">
       <div className="np-card-header">
-        <h3 className="np-card-title">{t('nowPlaying.aboutArtist')}</h3>
+        <h3 className="np-card-title" style={titleMark ? { display: 'flex', alignItems: 'center', gap: 8 } : undefined}>
+          {t('nowPlaying.aboutArtist')}
+          {titleMark}
+        </h3>
         {activeArtistId && onNavigate && (
           <button className="np-card-link" onClick={() => onNavigate(buildArtistDetailPath(
             activeArtistId,
@@ -149,6 +156,7 @@ const ArtistCard = memo(function ArtistCard({
         )}
         <div className="np-dash-artist-text">
           {!hideArtistName && !tabs && <div className="np-dash-artist-name">{activeArtistName}</div>}
+          {!bioHtml && emptyHint}
           {bioHtml && (
             <>
               <div

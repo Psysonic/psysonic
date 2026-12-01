@@ -47,7 +47,9 @@ export default function Settings() {
   const pageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const st = routeState as { openAddServerInvite?: ServerMagicPayload; tab?: Tab; focus?: string } | null;
+    const st = routeState as {
+      openAddServerInvite?: ServerMagicPayload; tab?: Tab; focus?: string; focusText?: string;
+    } | null;
     const inv = st?.openAddServerInvite;
     if (inv) {
       // React Compiler set-state-in-effect rule: local state synced with store/prop inputs when the effect’s dependencies change.
@@ -63,7 +65,8 @@ export default function Settings() {
     if (st?.tab) setActiveTab(st.tab);
     // A caller can name the sub-section it means, which lands on the same
     // scroll-and-flash path the settings search uses.
-    if (st?.focus) setPendingFocus({ title: st.focus });
+    // `focusText` additionally names a row inside it, which gets scrolled to and flashed.
+    if (st?.focus) setPendingFocus({ title: st.focus, text: st.focusText });
   }, [routeState, location.pathname, location.search, location.hash, navigate]);
 
   // Settings-Suche: Volltext ueber Ueberschriften, Zeilen und Hinweise jeder
@@ -133,7 +136,7 @@ export default function Settings() {
     target.classList.add(flashClass);
     const timer = window.setTimeout(() => {
       target.classList.remove(flashClass);
-    }, 1700);
+    }, 2300);
     setPendingFocus(null);
     return () => window.clearTimeout(timer);
   }, [pendingFocus, activeTab]);

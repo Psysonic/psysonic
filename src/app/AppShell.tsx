@@ -364,7 +364,10 @@ export function AppShell() {
           ? <FullscreenPlayerImmersive onClose={toggleFullscreen} />
           : fullscreenPlayerStyle === 'prism'
             ? <FullscreenPlayerPrism onClose={toggleFullscreen} />
-            : <FullscreenPlayer onClose={toggleFullscreen} />
+            : <FullscreenPlayer
+                onClose={toggleFullscreen}
+                layout={fullscreenPlayerStyle === 'minimalEnhanced' ? 'band' : 'classic'}
+              />
       )}
       <ContextMenu />
       <SongInfoModal />

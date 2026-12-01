@@ -18,6 +18,8 @@
 </table>
 <!-- psy-suite:end -->
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Psysonic/psysonic/main/.github/notices/lastfm-notice-dark.svg"><img src="https://raw.githubusercontent.com/Psysonic/psysonic/main/.github/notices/lastfm-notice-light.svg" width="880" alt="Navidrome 0.65, Last.fm and Psysonic. From December 1, Last.fm limits its free API to scrobbling. Navidrome 0.65 now gets artist info from Deezer and ListenBrainz instead, so some artist pages may look emptier than before. Scrobbling from Psysonic keeps working. What matters most to me is that your experience in Psysonic stays the same. With the next update, Psysonic can fill in missing artist info from Last.fm right in the app, without touching your server. Turn it on under Settings › Integrations."></picture></p>
+
 <div align="center">
 
   <img src="public/psysonic-inapp-logo.svg" alt="Psysonic Logo" width="320"/>

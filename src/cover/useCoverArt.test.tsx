@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 
 vi.mock('@tauri-apps/api/core', () => ({
   isTauri: () => true,
@@ -51,5 +51,42 @@ describe('useCoverArt — a smaller tier in memory', () => {
     await Promise.resolve();
     expect(coverPeekQueued).not.toHaveBeenCalled();
     expect(coverEnsureQueued).not.toHaveBeenCalled();
+  });
+});
+
+describe('useCoverArt — re-renders', () => {
+  beforeEach(() => {
+    clearAllDiskSrcCache();
+    vi.mocked(coverPeekQueued).mockClear();
+    vi.mocked(coverEnsureQueued).mockClear();
+  });
+
+  it('does not re-render when another cover arrives in the cache', async () => {
+    rememberGridDiskSrc(ref, 256, '/cache/pl-1/256.webp');
+    let renders = 0;
+    renderHook(() => {
+      renders += 1;
+      return useCoverArt(ref, 200, { surface: 'dense', ensurePriority: 'high' });
+    });
+    await Promise.resolve();
+    const before = renders;
+
+    act(() => {
+      for (let i = 0; i < 20; i++) {
+        const other = albumCoverRef(`other-${i}`, `other-${i}`);
+        rememberGridDiskSrc(other, 256, `/cache/other-${i}/256.webp`);
+      }
+    });
+
+    expect(renders).toBe(before);
+  });
+
+  it('re-renders when its own cover changes', async () => {
+    const own = albumCoverRef('own-1', 'own-1');
+    const { result } = renderHook(() => useCoverArt(own, 200, { surface: 'dense', ensurePriority: 'high' }));
+    act(() => {
+      rememberGridDiskSrc(own, 256, '/cache/own-1/256.webp');
+    });
+    await waitFor(() => expect(decodeURIComponent(result.current.src)).toContain('own-1/256.webp'));
   });
 });

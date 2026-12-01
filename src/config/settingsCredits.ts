@@ -495,6 +495,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Seekbar — Full Wave style with a calm wave over the played part (PR #1834)',
       'Track tables — resizable, movable columns with autofit, header menu and keyboard support (PR #1837)',
       'New albums — image export in a catalog layout with a New Releases button (PR #1844)',
+      'Fullscreen player — artist photo switch beside the style picker (PR #1898)',
     ],
   },
   {
@@ -542,6 +543,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Audio visualizer across Now Playing, radio and fullscreen player surfaces (PR #1375)',
       'Per-address Navidrome streaming quality with original-stream analysis and cache isolation (PR #1334)',
       'Theme that follows the palette your desktop publishes, live (PR #1507)',
+      'Fullscreen player — Minimal Enhanced style with the info band (PR #1895)',
     ],
   },
   {

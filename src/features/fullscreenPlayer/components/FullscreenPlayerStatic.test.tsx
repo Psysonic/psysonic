@@ -5,10 +5,16 @@ vi.mock('@/ui/CachedImage', async () => {
   const actual = await vi.importActual<typeof import('@/ui/CachedImage')>('@/ui/CachedImage');
   return { ...actual, useCachedUrl: vi.fn((url: string) => (url ? `mock://${url}` : '')) };
 });
+const viz = vi.hoisted(() => ({ enabled: true }));
 vi.mock('@/features/visualizer', () => ({
-  VisualizerPanel: ({ paused }: { paused?: boolean }) => (
-    <div role="region" aria-label="Visualizer" data-paused={paused ? 'true' : 'false'} />
-  ),
+  // Like the real panel, renders nothing while the fullscreen visualizer is off.
+  VisualizerPanel: ({ paused }: { paused?: boolean }) => (viz.enabled
+    ? <div role="region" aria-label="Visualizer" data-paused={paused ? 'true' : 'false'} />
+    : null),
+}));
+
+vi.mock('@/features/fullscreenPlayer/components/FsLyricsApple', () => ({
+  FsLyricsApple: () => <div role="region" aria-label="Lyrics" />,
 }));
 
 import FullscreenPlayerStatic from './FullscreenPlayerStatic';
@@ -21,6 +27,7 @@ import { onInvoke, registerDefaultCoverInvokeHandlers } from '@/test/mocks/tauri
 import { TRANSIENT_UI_OPEN_EVENT } from '@/lib/dom/transientUi';
 
 beforeEach(() => {
+  viz.enabled = true;
   resetAllStores();
   const id = useAuthStore.getState().addServer({
     name: 'T', url: 'https://x.test', username: 'u', password: 'p',
@@ -88,5 +95,56 @@ describe('FullscreenPlayerStatic', () => {
 
     expect(onTransientOpen).toHaveBeenCalledTimes(1);
     window.removeEventListener(TRANSIENT_UI_OPEN_EVENT, onTransientOpen);
+  });
+
+  /**
+   * Minimal keeps its bottom bar with the visualizer strip and opens the
+   * lyrics as an overlay. Minimal Enhanced (`layout="band"`) is opt-in and
+   * must not leak into it.
+   */
+  it('keeps the classic layout unless the band layout is asked for', () => {
+    usePlayerStore.setState({ currentTrack: makeTrack() });
+    const { container, getByLabelText } = renderWithProviders(<FullscreenPlayerStatic onClose={() => {}} />);
+
+    expect(container.querySelector('.fsp')).not.toHaveClass('fsp--band');
+    expect(container.querySelector('.fsp-stage')).toBeNull();
+    expect(container.querySelector('.fsp-foot .fsp-info-row .fsp-title')).not.toBeNull();
+
+    fireEvent.click(getByLabelText('Lyrics'));
+
+    expect(container.querySelector('.fsp-lyrics-overlay')).not.toBeNull();
+    expect(getByLabelText('Visualizer')).toBeInTheDocument();
+  });
+
+  it('puts the track info in the band and the lyrics in place of the visualizer', () => {
+    usePlayerStore.setState({ currentTrack: makeTrack() });
+    const { container, getByLabelText, queryByRole } = renderWithProviders(
+      <FullscreenPlayerStatic onClose={() => {}} layout="band" />,
+    );
+
+    expect(container.querySelector('.fsp')).toHaveClass('fsp--band');
+    expect(container.querySelector('.fsp-stage .fsp-center .fsp-title')).not.toBeNull();
+    expect(container.querySelector('.fsp-stage .fsp-side')).toContainElement(getByLabelText('Visualizer'));
+    // Waveform and controls share the dock below the band.
+    const foot = container.querySelector('.fsp-foot') as HTMLElement;
+    expect(foot.querySelector('.waveform-seek-container')).not.toBeNull();
+    expect(foot.querySelector('.fsp-controls')).not.toBeNull();
+    expect(foot.querySelector('.fsp-info-row')).toBeNull();
+
+    fireEvent.click(getByLabelText('Lyrics'));
+
+    expect(container.querySelector('.fsp-side .fsp-lyrics-panel')).not.toBeNull();
+    expect(container.querySelector('.fsp-lyrics-overlay')).toBeNull();
+    expect(queryByRole('region', { name: 'Visualizer' })).toBeNull();
+  });
+
+  /** The stylesheet collapses the band to one column when the side is empty. */
+  it('leaves the side column empty while the fullscreen visualizer is off', () => {
+    viz.enabled = false;
+    usePlayerStore.setState({ currentTrack: makeTrack() });
+    const { container } = renderWithProviders(<FullscreenPlayerStatic onClose={() => {}} layout="band" />);
+
+    const side = container.querySelector('.fsp-stage .fsp-side') as HTMLElement;
+    expect(side.childNodes).toHaveLength(0);
   });
 });

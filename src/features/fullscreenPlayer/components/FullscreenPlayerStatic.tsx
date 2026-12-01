@@ -32,6 +32,13 @@ import { useShowStarRatings } from '@/store/starRatings';
 
 interface Props {
   onClose: () => void;
+  /**
+   * `classic` is the Minimal style. `band` is Minimal Enhanced: cover and
+   * track info in a centred band with the visualizer or the lyrics beside
+   * them, and the waveform and controls in one dock below. Both share every
+   * piece of state; only the arrangement differs.
+   */
+  layout?: 'classic' | 'band';
 }
 
 /**
@@ -62,7 +69,8 @@ function FsBackground({ url }: { url: string }) {
   );
 }
 
-export default function FullscreenPlayerStatic({ onClose }: Props) {
+export default function FullscreenPlayerStatic({ onClose, layout = 'classic' }: Props) {
+  const band = layout === 'band';
   const { t } = useTranslation();
   const showStarRatings = useShowStarRatings();
   const navigatePlaybackLibrary = usePlaybackLibraryNavigate();
@@ -131,8 +139,10 @@ export default function FullscreenPlayerStatic({ onClose }: Props) {
   const controlsRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const footRef = useRef<HTMLDivElement>(null);
-  // The lyrics overlay ends above this cluster, whose height moves with the
-  // cover, the waveform, the visualizer strip and the "Next" line.
+  // Classic: the lyrics overlay ends above this cluster, whose height moves with
+  // the cover, the waveform, the visualizer strip and the "Next" line.
+  // Band: the info band, queue popover and visualizer overlay sit above the
+  // dock, whose height moves with the waveform and the control row.
   useFsElementHeightVar(rootRef, footRef, '--fsp-foot-h');
   const [queueOpen, setQueueOpen] = useState(false);
   const [lyricsOpen, setLyricsOpen] = useState(false);
@@ -156,9 +166,163 @@ export default function FullscreenPlayerStatic({ onClose }: Props) {
     queueSongRating(currentTrack.id, rating === stars ? 0 : stars, currentTrack.serverId);
   }, [currentTrack, rating]);
 
+  // Shared by both layouts; only where they sit differs.
+  const trackInfo = (
+    <>
+      {/* Big cover — bottom-aligned with the text, top pokes above the bar */}
+      <div className="fsp-cover">
+        {thumbUrl
+          ? <img className="fsp-cover-img" src={thumbUrl} alt="" draggable={false} />
+          : <div className="fsp-cover-img fsp-cover-img--empty" />}
+        <ExplicitCoverVeil explicit={isExplicit(currentTrack)} />
+      </div>
+      <div className="fsp-info-text">
+        <ExplicitTitle status={currentTrack?.explicitStatus}>
+          <p className="fsp-title">{currentTrack?.title ?? '—'}</p>
+        </ExplicitTitle>
+        {currentTrack ? (
+          <TrackArtistLinks
+            track={currentTrack}
+            onNavigate={to => {
+              onClose();
+              void navigatePlaybackLibrary(to);
+            }}
+            outerClassName="fsp-artist"
+            linkClassName="fsp-artist-link"
+            plainClassName="fsp-artist-plain"
+          />
+        ) : (
+          <p className="fsp-artist">—</p>
+        )}
+        {currentTrack && (
+          <div className="fsp-meta">
+            {metaParts.map((part, i) => (
+              <React.Fragment key={i}>
+                {i > 0 && <span className="fsp-meta-dot">·</span>}
+                <span>{part}</span>
+              </React.Fragment>
+            ))}
+            {showStarRatings && (
+              <span
+                className="fsp-stars"
+                role="radiogroup"
+                aria-label={t('albumDetail.ratingLabel')}
+                onMouseLeave={() => setHoverRating(0)}
+              >
+                {Array.from({ length: 5 }, (_, i) => {
+                  const n = i + 1;
+                  const filled = (hoverRating || rating) >= n;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      className="fsp-star-btn"
+                      role="radio"
+                      aria-checked={rating === n}
+                      aria-label={`${n}`}
+                      onMouseEnter={() => setHoverRating(n)}
+                      onClick={() => applyRating(n)}
+                    >
+                      <Star size={16} fill={filled ? 'currentColor' : 'none'} strokeWidth={1.5} />
+                    </button>
+                  );
+                })}
+              </span>
+            )}
+          </div>
+        )}
+        {nextTrack && (
+          <p className="fsp-next">{t('player.fsNext')}: {nextTrack.artist} – {nextTrack.title}</p>
+        )}
+      </div>
+    </>
+  );
+
+  const controls = (
+    <div
+      className="fsp-controls"
+      ref={controlsRef}
+      data-visualizer-transport="fullscreen"
+    >
+      <div className="fsp-transport">
+        <button className="fsp-btn" onClick={e => (e.altKey ? skipToPreviousAlbum() : previous())} aria-label={t('player.prev')} data-tooltip={albumSkipTooltip(t, 'prev')}>
+          <SkipBack size={20} />
+        </button>
+        <FsPlayBtn controlsAnchorRef={controlsRef} />
+        <button className="fsp-btn fsp-btn-sm" onClick={stop} aria-label={t('player.stop')} data-tooltip={t('player.stop')}>
+          <Square size={14} fill="currentColor" />
+        </button>
+        <button className="fsp-btn" onClick={e => (e.altKey ? skipToNextAlbum() : next())} aria-label={t('player.next')} data-tooltip={albumSkipTooltip(t, 'next')}>
+          <SkipForward size={20} />
+        </button>
+      </div>
+
+      <FsTimeReadout duration={duration} />
+
+      <div className="fsp-actions">
+        <FsVolume
+          className="fsp-volume"
+          buttonClassName="fsp-btn fsp-btn-sm"
+          sliderClassName="fsp-volume-slider"
+          iconSize={20}
+          showTooltip
+        />
+        <button
+          className="fsp-btn fsp-btn-sm"
+          onClick={() => {
+            prepareTransientUiOpen();
+            setQueueOpen(true);
+          }}
+          aria-label={t('queue.title')}
+          data-tooltip={t('queue.title')}
+        >
+          <ListMusic size={20} />
+        </button>
+        <button
+          className={`fsp-btn fsp-btn-sm${lyricsOpen ? ' active' : ''}`}
+          onClick={() => {
+            if (!lyricsOpen) prepareTransientUiOpen();
+            setLyricsOpen(v => !v);
+          }}
+          aria-label={t('player.lyrics')}
+          data-tooltip={t('player.lyrics')}
+        >
+          <MicVocal size={20} />
+        </button>
+        {currentTrack && (
+          <button
+            className={`fsp-btn fsp-btn-sm${isStarred ? ' active' : ''}`}
+            onClick={toggleStar}
+            aria-label={isStarred ? t('contextMenu.unfavorite') : t('contextMenu.favorite')}
+            data-tooltip={isStarred ? t('contextMenu.unfavorite') : t('contextMenu.favorite')}
+          >
+            <Heart size={20} fill={isStarred ? 'currentColor' : 'none'} />
+          </button>
+        )}
+        <ScrobbleActionButton
+          t={t}
+          className="fsp-btn fsp-btn-sm"
+          iconSize={20}
+        />
+        <button
+          className={`fsp-btn fsp-btn-sm${repeatMode !== 'off' ? ' active' : ''}`}
+          onClick={toggleRepeat}
+          aria-label={t('player.repeat')}
+          data-tooltip={`${t('player.repeat')}: ${repeatMode === 'off' ? t('player.repeatOff') : repeatMode === 'all' ? t('player.repeatAll') : t('player.repeatOne')}`}
+        >
+          {repeatMode === 'one' ? <Repeat1 size={20} /> : <Repeat size={20} />}
+        </button>
+        <button className="fsp-btn fsp-btn-sm" onClick={shuffleUpcomingQueue} aria-label={t('player.shuffle')} data-tooltip={t('player.shuffle')}>
+          <Shuffle size={20} />
+        </button>
+        <HubDevicePicker className="fsp-btn fsp-btn-sm" iconSize={20} />
+      </div>
+    </div>
+  );
+
   return (
     <div
-      className="fsp"
+      className={band ? 'fsp fsp--band' : 'fsp'}
       ref={rootRef}
       role="dialog"
       aria-modal="true"
@@ -187,175 +351,65 @@ export default function FullscreenPlayerStatic({ onClose }: Props) {
         <ChevronDown size={20} />
       </button>
 
-      {/* Bottom bar */}
-      <div className="fsp-foot" ref={footRef}>
-        <div className="fsp-info-row">
-          {/* Big cover — bottom-aligned with the text, top pokes above the bar */}
-          <div className="fsp-cover">
-            {thumbUrl
-              ? <img className="fsp-cover-img" src={thumbUrl} alt="" draggable={false} />
-              : <div className="fsp-cover-img fsp-cover-img--empty" />}
-            <ExplicitCoverVeil explicit={isExplicit(currentTrack)} />
-          </div>
-          <div className="fsp-info-text">
-            <ExplicitTitle status={currentTrack?.explicitStatus}>
-              <p className="fsp-title">{currentTrack?.title ?? '—'}</p>
-            </ExplicitTitle>
-            {currentTrack ? (
-              <TrackArtistLinks
-                track={currentTrack}
-                onNavigate={to => {
-                  onClose();
-                  void navigatePlaybackLibrary(to);
-                }}
-                outerClassName="fsp-artist"
-                linkClassName="fsp-artist-link"
-                plainClassName="fsp-artist-plain"
-              />
-            ) : (
-              <p className="fsp-artist">—</p>
-            )}
-            {currentTrack && (
-              <div className="fsp-meta">
-                {metaParts.map((part, i) => (
-                  <React.Fragment key={i}>
-                    {i > 0 && <span className="fsp-meta-dot">·</span>}
-                    <span>{part}</span>
-                  </React.Fragment>
-                ))}
-                {showStarRatings && (
-                  <span
-                    className="fsp-stars"
-                    role="radiogroup"
-                    aria-label={t('albumDetail.ratingLabel')}
-                    onMouseLeave={() => setHoverRating(0)}
-                  >
-                    {Array.from({ length: 5 }, (_, i) => {
-                      const n = i + 1;
-                      const filled = (hoverRating || rating) >= n;
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          className="fsp-star-btn"
-                          role="radio"
-                          aria-checked={rating === n}
-                          aria-label={`${n}`}
-                          onMouseEnter={() => setHoverRating(n)}
-                          onClick={() => applyRating(n)}
-                        >
-                          <Star size={16} fill={filled ? 'currentColor' : 'none'} strokeWidth={1.5} />
-                        </button>
-                      );
-                    })}
-                  </span>
-                )}
-              </div>
-            )}
-            {nextTrack && (
-              <p className="fsp-next">{t('player.fsNext')}: {nextTrack.artist} – {nextTrack.title}</p>
-            )}
-          </div>
-        </div>
-
-        {/* Visualizer strip, above the transport row. */}
-        <VisualizerPanel
-          surface="fullscreen"
-          className="fsp-visualizer"
-          paused={queueOpen}
-        />
-
-        <div
-          className="fsp-controls"
-          ref={controlsRef}
-          data-visualizer-transport="fullscreen"
-        >
-          <div className="fsp-transport">
-            <button className="fsp-btn" onClick={e => (e.altKey ? skipToPreviousAlbum() : previous())} aria-label={t('player.prev')} data-tooltip={albumSkipTooltip(t, 'prev')}>
-              <SkipBack size={20} />
-            </button>
-            <FsPlayBtn controlsAnchorRef={controlsRef} />
-            <button className="fsp-btn fsp-btn-sm" onClick={stop} aria-label={t('player.stop')} data-tooltip={t('player.stop')}>
-              <Square size={14} fill="currentColor" />
-            </button>
-            <button className="fsp-btn" onClick={e => (e.altKey ? skipToNextAlbum() : next())} aria-label={t('player.next')} data-tooltip={albumSkipTooltip(t, 'next')}>
-              <SkipForward size={20} />
-            </button>
+      {band ? (
+        <>
+          {/* Info band: track info on the left, visualizer or lyrics on the right. */}
+          <div className="fsp-stage">
+            <div className="fsp-center">{trackInfo}</div>
+            {/* Synced lyrics take the visualizer's place while they are on. */}
+            <div className="fsp-side">
+              {lyricsOpen ? (
+                <div className="fsp-card fsp-lyrics-panel">
+                  <FsLyricsApple currentTrack={currentTrack} />
+                </div>
+              ) : (
+                <VisualizerPanel
+                  surface="fullscreen"
+                  className="fsp-card fsp-visualizer"
+                  paused={queueOpen}
+                />
+              )}
+            </div>
           </div>
 
-          <FsTimeReadout duration={duration} />
+          {/* Dock: waveform seek above the control row, one surface. */}
+          <div className="fsp-foot" ref={footRef}>
+            <div className="fsp-seek" data-visualizer-overlay-exempt="fullscreen">
+              <WaveformSeek trackId={currentTrack?.id} />
+            </div>
+            {controls}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Bottom bar */}
+          <div className="fsp-foot" ref={footRef}>
+            <div className="fsp-info-row">
+              {trackInfo}
+            </div>
 
-          <div className="fsp-actions">
-            <FsVolume
-              className="fsp-volume"
-              buttonClassName="fsp-btn fsp-btn-sm"
-              sliderClassName="fsp-volume-slider"
-              iconSize={20}
-              showTooltip
+            {/* Visualizer strip, above the transport row. */}
+            <VisualizerPanel
+              surface="fullscreen"
+              className="fsp-visualizer"
+              paused={queueOpen}
             />
-            <button
-              className="fsp-btn fsp-btn-sm"
-              onClick={() => {
-                prepareTransientUiOpen();
-                setQueueOpen(true);
-              }}
-              aria-label={t('queue.title')}
-              data-tooltip={t('queue.title')}
-            >
-              <ListMusic size={20} />
-            </button>
-            <button
-              className={`fsp-btn fsp-btn-sm${lyricsOpen ? ' active' : ''}`}
-              onClick={() => {
-                if (!lyricsOpen) prepareTransientUiOpen();
-                setLyricsOpen(v => !v);
-              }}
-              aria-label={t('player.lyrics')}
-              data-tooltip={t('player.lyrics')}
-            >
-              <MicVocal size={20} />
-            </button>
-            {currentTrack && (
-              <button
-                className={`fsp-btn fsp-btn-sm${isStarred ? ' active' : ''}`}
-                onClick={toggleStar}
-                aria-label={isStarred ? t('contextMenu.unfavorite') : t('contextMenu.favorite')}
-                data-tooltip={isStarred ? t('contextMenu.unfavorite') : t('contextMenu.favorite')}
-              >
-                <Heart size={20} fill={isStarred ? 'currentColor' : 'none'} />
-              </button>
-            )}
-            <ScrobbleActionButton
-              t={t}
-              className="fsp-btn fsp-btn-sm"
-              iconSize={20}
-            />
-            <button
-              className={`fsp-btn fsp-btn-sm${repeatMode !== 'off' ? ' active' : ''}`}
-              onClick={toggleRepeat}
-              aria-label={t('player.repeat')}
-              data-tooltip={`${t('player.repeat')}: ${repeatMode === 'off' ? t('player.repeatOff') : repeatMode === 'all' ? t('player.repeatAll') : t('player.repeatOne')}`}
-            >
-              {repeatMode === 'one' ? <Repeat1 size={20} /> : <Repeat size={20} />}
-            </button>
-            <button className="fsp-btn fsp-btn-sm" onClick={shuffleUpcomingQueue} aria-label={t('player.shuffle')} data-tooltip={t('player.shuffle')}>
-              <Shuffle size={20} />
-            </button>
-            <HubDevicePicker className="fsp-btn fsp-btn-sm" iconSize={20} />
-          </div>
-        </div>
 
-        {/* True waveform seekbar (cucadmuh's idea) instead of the thin bar. */}
-        <div data-visualizer-overlay-exempt="fullscreen">
-          <WaveformSeek trackId={currentTrack?.id} />
-        </div>
-      </div>
+            {controls}
+
+            {/* True waveform seekbar (cucadmuh's idea) instead of the thin bar. */}
+            <div data-visualizer-overlay-exempt="fullscreen">
+              <WaveformSeek trackId={currentTrack?.id} />
+            </div>
+          </div>
+        </>
+      )}
 
       {queueOpen && <FsQueueModal onClose={() => setQueueOpen(false)} />}
 
       {/* Scrolling synced lyrics (reuses FsLyricsApple) in a semi-transparent
-          overlay over the upper area. */}
-      {lyricsOpen && (
+          overlay over the upper area; the band layout shows them beside the info. */}
+      {!band && lyricsOpen && (
         <div className="fsp-lyrics-overlay">
           <FsLyricsApple currentTrack={currentTrack} />
         </div>

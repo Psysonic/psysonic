@@ -26,6 +26,7 @@ export * from './hooks/useBrowseArtistTextSearch';
 export * from './hooks/useNavigateToArtist';
 export * from './store/artistAlbumSortStore';
 export * from './store/artistBrowseSessionStore';
+export * from './store/artistInfoFillStore';
 export * from './store/artistLayoutStore';
 export * from './utils/artistBrowseRoutePrefetch';
 export * from './utils/artistsHelpers';

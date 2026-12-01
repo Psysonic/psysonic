@@ -9,6 +9,10 @@ import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from 'react-i18next';
 import { useArtistLayoutStore, type ArtistSectionId } from '@/features/artist/store/artistLayoutStore';
+import { useArtistInfoFillEnabled, useArtistInfoFillStore } from '@/features/artist/store/artistInfoFillStore';
+import { useArtistBioFill } from '@/features/artist/hooks/useArtistBioFill';
+import ArtistInfoFillHint from '@/features/artist/components/ArtistInfoFillHint';
+import LastfmFillMark from '@/ui/LastfmFillMark';
 import {
   DEFAULT_ARTIST_ALBUM_ORDER,
   useArtistAlbumSortStore,
@@ -46,6 +50,7 @@ import CustomSelect from '@/ui/CustomSelect';
 import { readDetailServerId } from '@/lib/navigation/detailServerScope';
 import { coverServerScopeForServerId } from '@/cover/serverScope';
 import { deriveEntitySourceScopes } from '@/lib/library/libraryBrowseScope';
+import { benchmarkDetailAttrs } from '@/lib/perf/benchmarkDetail';
 
 
 export default function ArtistDetail() {
@@ -84,7 +89,7 @@ export default function ArtistDetail() {
   const [radioLoading, setRadioLoading] = useState(false);
   const [playAllLoading, setPlayAllLoading] = useState(false);
   const [openedLink, setOpenedLink] = useState<string | null>(null);
-  const { similarArtists, similarLoading } = useArtistSimilarArtists(
+  const { similarArtists, similarLoading, similarFromFill } = useArtistSimilarArtists(
     artist,
     info,
     artistInfoLoading,
@@ -92,6 +97,16 @@ export default function ArtistDetail() {
     // and its Music Network lookup searches that server for the matching artist rows.
     infoServerId ?? activeServerId,
   );
+  // Last.fm fill: only for a bio the server did not send, never in place of one.
+  const fillEnabled = useArtistInfoFillEnabled();
+  const fillHintDismissed = useArtistInfoFillStore(s => s.hintDismissed);
+  const filledBio = useArtistBioFill(artist?.name, info?.biography, artistInfoLoading, fillEnabled);
+  const bioInfo = useMemo(
+    () => (filledBio ? { ...(info ?? {}), biography: filledBio } : info),
+    [info, filledBio],
+  );
+  const showFillHint = !!artist && !fillEnabled && !fillHintDismissed
+    && !artistInfoLoading && !info?.biography?.trim();
   const [uploading, setUploading] = useState(false);
   const [similarCollapsed, setSimilarCollapsed] = useState(true);
   const [coverRevision, setCoverRevision] = useState(0);
@@ -269,7 +284,7 @@ export default function ArtistDetail() {
 
   if (!artist) {
     return (
-      <div className="content-body">
+      <div className="content-body" {...benchmarkDetailAttrs('artist', id, true)}>
         <div style={{ textAlign: 'center', padding: '4rem', color: 'var(--text-muted)' }}>
           {t('artistDetail.notFound')}
         </div>
@@ -290,7 +305,7 @@ export default function ArtistDetail() {
   // (`sectionConfig` is read at the top of the component — see comment there)
   const sectionHasData = (id: ArtistSectionId): boolean => {
     switch (id) {
-      case 'bio':       return !!info?.biography;
+      case 'bio':       return !!bioInfo?.biography || showFillHint;
       // The section holds both track tabs, so a missing ranking no longer means
       // there is nothing to show: the offline and local-index branches clear
       // `topSongs` while the full list still reads fine from the index. A
@@ -315,7 +330,7 @@ export default function ArtistDetail() {
   const sectionMt = (id: ArtistSectionId) => renderableSectionIds[0] === id ? '0' : '2rem';
 
   return (
-    <div className="content-body animate-fade-in">
+    <div className="content-body animate-fade-in" {...benchmarkDetailAttrs('artist', id, true)}>
       {/* Remount after an image upload: the purge revoked the blob URLs the hero
           still holds, and its full-res backdrop only re-ensures on mount. */}
       <ArtistDetailHero
@@ -363,9 +378,11 @@ export default function ArtistDetail() {
                 key={coverRevision}
                 artistName={artist.name}
                 artistId={id}
-                artistInfo={info}
+                artistInfo={bioInfo}
                 hideArtistName
                 hideSimilar
+                titleMark={filledBio ? <LastfmFillMark /> : undefined}
+                emptyHint={showFillHint ? <ArtistInfoFillHint /> : undefined}
                 coverFallback={coverId ? { src: artistCoverFallback.src, cacheKey: artistCoverFallback.cacheKey } : undefined}
               />
             </div>
@@ -405,6 +422,7 @@ export default function ArtistDetail() {
               similarCollapsed={similarCollapsed}
               setSimilarCollapsed={setSimilarCollapsed}
               serverId={activeServerId}
+              filledFromLastfm={showNetworkSimilar && similarFromFill}
             />
           );
 

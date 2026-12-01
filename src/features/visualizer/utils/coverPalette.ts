@@ -170,12 +170,20 @@ export function swatchesFromImage(img: CanvasImageSource): CoverSwatches | null 
   }
 }
 
-/** Load a blob URL and extract its swatches. */
-export function swatchesFromObjectUrl(url: string): Promise<CoverSwatches | null> {
+/**
+ * Load an image URL and extract its swatches. Pass `crossOrigin` for URLs that
+ * are not blob/data URLs (the on-disk `asset:` cover tiers) so the canvas read
+ * is not tainted; Tauri's asset protocol answers with a matching CORS header.
+ */
+export function swatchesFromObjectUrl(
+  url: string,
+  crossOrigin?: 'anonymous',
+): Promise<CoverSwatches | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(swatchesFromImage(img));
     img.onerror = () => resolve(null);
+    if (crossOrigin) img.crossOrigin = crossOrigin;
     img.src = url;
   });
 }

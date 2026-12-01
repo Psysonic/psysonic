@@ -400,14 +400,18 @@ span.settings-server-use-active-slot {
   color: var(--text-muted);
 }
 
+/* Three clear pulses, so the row that a search hit or a link points to is
+   easy to spot after the scroll. */
 @keyframes settings-search-flash {
-  0%   { background: transparent; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
-  20%  { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent); }
-  100% { background: transparent; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+  0%, 100% { background: transparent; box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+  50%      { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 75%, transparent); }
 }
 .settings-search-flash {
   border-radius: var(--radius-sm);
-  animation: settings-search-flash 1.6s ease-out;
+  animation: settings-search-flash 0.7s ease-in-out 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-search-flash { animation-iteration-count: 1; animation-duration: 1.6s; }
 }
 
 /* ── Mitwirkende: Card-Grid mit klappbaren Beitragslisten ────────────────── */

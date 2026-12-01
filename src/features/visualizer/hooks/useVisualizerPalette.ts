@@ -95,13 +95,22 @@ export function useVisualizerPalette(
         // Route through the cover cache (mem + IDB) rather than a raw fetch —
         // the cover is usually already cached by the player UI.
         const blob = await getCachedBlob(artUrl, artKey);
-        if (cancelled || !blob) return;
-        blobUrl = URL.createObjectURL(blob);
-        const swatches = await swatchesFromObjectUrl(blobUrl);
+        if (cancelled) return;
+        let swatches: CoverSwatches | null;
+        if (blob) {
+          blobUrl = URL.createObjectURL(blob);
+          swatches = await swatchesFromObjectUrl(blobUrl);
+        } else {
+          // On-disk cover tiers (`asset:` URLs) cannot be fetched into a blob on
+          // every webview (WebKitGTK refuses the custom scheme), but they load
+          // fine as a CORS image.
+          swatches = await swatchesFromObjectUrl(artUrl, 'anonymous');
+        }
         if (cancelled) return;
         // Cache the null too: a cover with no usable colour should fall back to
-        // the theme once, not re-decode on every render.
-        swatchCache.set(artKey, swatches);
+        // the theme once, not re-decode on every render. A null from the direct
+        // image path may just be a failed load, so that one is not remembered.
+        if (swatches || blob) swatchCache.set(artKey, swatches);
         bump(n => n + 1);
       } catch {
         /* fall back to the theme palette */
