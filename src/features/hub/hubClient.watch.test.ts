@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { resetAllStores } from '@/test/helpers/storeReset';
-import { startHubClient, watcherId } from './hubClient';
+import { startHubClient } from './hubClient';
+import { watcherId } from './hubSession';
 import { useHubStore } from './hubStore';
 
 vi.mock('./hubServerKeys', () => ({ currentServerKeys: () => Promise.resolve(['key']) }));

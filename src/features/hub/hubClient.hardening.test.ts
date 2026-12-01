@@ -24,7 +24,8 @@ import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { usePlayQueueSyncSettingsStore } from '@/features/playback/store/playQueueSyncSettingsStore';
 import { useAuthStore } from '@/store/authStore';
 import { resetAllStores } from '@/test/helpers/storeReset';
-import { rejoinHub, startHubClient } from './hubClient';
+import { startHubClient } from './hubClient';
+import { rejoinHub } from './hubSession';
 import { useHubStore } from './hubStore';
 
 class FakeSocket {

@@ -3,7 +3,7 @@ import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { resetAllStores } from '@/test/helpers/storeReset';
 import { useHubStore, type HubDevice } from './hubStore';
 import { rejoinConflict } from './hubRejoin';
-import { rejoinHub } from './hubClient';
+import { rejoinHub } from './hubSession';
 import { selectHubRemote } from './useHubRemote';
 
 const living: HubDevice = { id: 'living', name: 'Living room', kind: 'desktop', active: true };

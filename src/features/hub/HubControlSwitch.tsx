@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useHubStore, type HubDevice } from './hubStore';
 import { rejoinConflict } from './hubRejoin';
-import { isPlayingHere, rejoinHub } from './hubClient';
+import { isPlayingHere, rejoinHub } from './hubSession';
 
 /**
  * "Hub control" at the foot of the Play on menu: off, this device plays on its own; on again, it

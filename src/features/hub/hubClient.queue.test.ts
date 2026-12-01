@@ -26,7 +26,8 @@ import { usePlayQueueSyncSettingsStore } from '@/features/playback/store/playQue
 import { flushQueueSyncToServer } from '@/features/playback/store/queueSync';
 import { useAuthStore } from '@/store/authStore';
 import { resetAllStores } from '@/test/helpers/storeReset';
-import { rejoinHub, startHubClient } from './hubClient';
+import { startHubClient } from './hubClient';
+import { rejoinHub } from './hubSession';
 import { useHubStore } from './hubStore';
 
 /** A socket the test drives by hand; every instance is kept so reconnects can be seen. */

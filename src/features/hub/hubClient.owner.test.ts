@@ -40,6 +40,7 @@ import { preparePausedRestoreOnStartup } from '@/features/playback/store/pausedR
 import { startHubClient } from './hubClient';
 import { applyServerPlayQueue } from '@/features/playback/store/applyServerPlayQueue';
 import { useHubStore } from './hubStore';
+import { hubSession } from './hubSession';
 
 class FakeSocket {
   static OPEN = 1;
@@ -205,6 +206,37 @@ describe('hub client: a remote sends its queue edits to the player', () => {
     await vi.advanceTimersByTimeAsync(2_000);
     expect(queueIds()).toEqual(['x', 'y']);
     for (const call of savePlayQueueMock.mock.calls) expect(call[0]).toEqual(['x', 'y']);
+  });
+
+  it('while the hub applies something here, player actions stay on this device', async () => {
+    hubSession.forceLocal = true;
+    try {
+      usePlayerStore.getState().toggleRepeat();
+    } finally {
+      hubSession.forceLocal = false;
+    }
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(usePlayerStore.getState().repeatMode).toBe('all');
+    expect(commands()).toEqual([]);
+  });
+
+  it('a takeover counts as caught up: edits made here afterwards are saved and signalled', async () => {
+    // Rejoined, but the shared queue has not loaded here yet: every save is held.
+    hubSession.queueBehind = true;
+    latest().receive({
+      t: 'takeover', from: 'living', fresh: false, ageMs: 0, server: [],
+      state: { from: 'living', trackId: 'a', positionSec: 0, playing: false },
+    });
+    latest().receive({ t: 'devices', devices: [{ ...living, active: false }, { ...me, active: true }] });
+    await vi.advanceTimersByTimeAsync(2_000);
+    latest().sent.length = 0;
+
+    usePlayerStore.getState().enqueue([track('d')]);
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    expect(queueIds()).toEqual(['a', 'b', 'c', 'd']);
+    expect(signals()).toBeGreaterThan(0);
   });
 
   it('removing, clearing and undo go to the player as well', async () => {

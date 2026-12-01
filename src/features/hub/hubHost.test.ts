@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hubAddressEncryptedByDefault, toHubWsUrl } from './hubClient';
+import { hubAddressEncryptedByDefault, toHubWsUrl } from './hubAddress';
 import { isLocalHubHost } from './hubHost';
 
 describe('local hub hosts', () => {

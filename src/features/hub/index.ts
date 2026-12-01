@@ -5,6 +5,6 @@ export { HubDevicePicker } from './HubDevicePicker';
 export { HubPlayOnList } from './HubPlayOnList';
 export { HubPlayingOnStrip } from './HubPlayingOnStrip';
 export { useHubRemote, getHubRemote, trackFromRemoteState, remotePosition } from './useHubRemote';
-export { hubTransferTo } from './hubClient';
+export { hubTransferTo } from './hubSession';
 export { deviceCompatible } from './compat';
 export { useViewTrack, useViewPlaying, useViewVolume, useViewRepeat, useViewShuffle } from './usePlayerView';
