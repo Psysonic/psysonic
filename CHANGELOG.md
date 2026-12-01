@@ -322,6 +322,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * With **album colours** selected, the visualizer on Linux always used the theme colour instead of the cover's. It now picks up the colours of the album you are playing.
 
+### Security update for the page router
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1905](https://github.com/Psysonic/psysonic/pull/1905)**
+
+* Updated the page router library to pick up upstream security fixes. They concern server-side rendering features Psysonic does not use, so the app was not affected; navigation works as before.
+
 ## Changed
 
 ### Code rewritten ahead of the app store releases
