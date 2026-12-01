@@ -4,6 +4,7 @@ import {
   type HubSettingsCategory,
   type HubSettingsValue,
 } from './hubSettingsStores';
+import { asSettingsObject, hasOwn } from './hubSettingsValidators';
 
 /**
  * Settings sync through the hub, in opt-in categories. The hub decides which
@@ -16,13 +17,13 @@ type Json = HubSettingsValue;
 
 export interface SettingsSync {
   /** Fresh connection: the hub's stored values and which categories are switched on. */
-  onWelcome(settings: Record<string, Json>, config: Record<string, boolean>): void;
+  onWelcome(settings: unknown, config: unknown): void;
 
   /** The hub's category switches changed (toggled from the web page). */
-  onConfig(config: Record<string, boolean>): void;
+  onConfig(config: unknown): void;
 
   /** Another device changed a category. */
-  onSettings(category: string, value: Json): void;
+  onSettings(category: unknown, value: unknown): void;
 
   /** The local master switch changed. */
   refresh(): void;
@@ -35,15 +36,28 @@ export function createSettingsSync(deps: {
   isConnected: () => boolean;
   isEnabled: () => boolean;
 }): SettingsSync {
-  const hubValues: Record<string, Json> = {};
-  let config: Record<string, boolean> = {};
+  // Keyed by category id. Only ids of known categories are ever stored, so a
+  // hub cannot grow these or reach object internals through a crafted id.
+  const hubValues = new Map<string, Json>();
+  let config = new Map<string, boolean>();
+
+  /** The hub's category switches, reduced to known categories that are switched on. */
+  function readConfig(raw: unknown): Map<string, boolean> {
+    const cfg = asSettingsObject(raw);
+    const out = new Map<string, boolean>();
+    if (!cfg) return out;
+    for (const cat of HUB_SETTINGS_CATEGORIES) {
+      if (hasOwn(cfg, cat.id) && cfg[cat.id] === true) out.set(cat.id, true);
+    }
+    return out;
+  }
 
   const lastSynced = new Map<string, string>();
   const unsubs = new Map<string, () => void>();
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
   const active = (id: string) =>
-    deps.isEnabled() && deps.isConnected() && config[id] === true;
+    deps.isEnabled() && deps.isConnected() && config.get(id) === true;
 
   function pushIfChanged(cat: HubSettingsCategory, init = false) {
     if (!active(cat.id)) return;
@@ -97,7 +111,7 @@ export function createSettingsSync(deps: {
   }
 
   function reconcile(cat: HubSettingsCategory) {
-    const hv = hubValues[cat.id];
+    const hv = hubValues.get(cat.id);
 
     if (hv && Object.keys(hv).length > 0) {
       adopt(cat, hv); // the hub's copy wins on connect
@@ -127,34 +141,39 @@ export function createSettingsSync(deps: {
         unwatch(cat.id);
       }
 
-      for (const k of Object.keys(hubValues)) {
-        delete hubValues[k];
-      }
+      hubValues.clear();
 
-      Object.assign(hubValues, settings);
-      config = { ...cfg };
+      const stored = asSettingsObject(settings);
+      for (const cat of HUB_SETTINGS_CATEGORIES) {
+        const value = stored && hasOwn(stored, cat.id) ? asSettingsObject(stored[cat.id]) : null;
+        if (value) hubValues.set(cat.id, value);
+      }
+      config = readConfig(cfg);
 
       sync();
     },
 
     onConfig(cfg) {
-      config = { ...cfg };
+      config = readConfig(cfg);
 
-      for (const id of Object.keys(hubValues)) {
-        if (!config[id]) {
-          delete hubValues[id];
+      for (const id of [...hubValues.keys()]) {
+        if (!config.get(id)) {
+          hubValues.delete(id);
         }
       }
 
       sync();
     },
 
-    onSettings(category, value) {
-      hubValues[category] = value;
+    onSettings(category, raw) {
+      const cat = typeof category === 'string' ? findHubSettingsCategory(category) : undefined;
+      const value = asSettingsObject(raw);
 
-      const cat = findHubSettingsCategory(category);
+      if (!cat || !value) return;
 
-      if (cat && active(cat.id)) {
+      hubValues.set(cat.id, value);
+
+      if (active(cat.id)) {
         adopt(cat, value);
       }
     },

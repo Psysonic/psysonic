@@ -46,12 +46,12 @@ describe('hub settings stores', () => {
 
     try {
       const cat = category('loudness');
-      const value = { ...cat.read(), replayGainPreGainDb: -4, replayGainFallbackDb: -9 };
+      const value = { ...cat.read(), replayGainPreGainDb: 4, replayGainFallbackDb: -3 };
 
       cat.apply(value);
 
-      expect(setPreGain).toHaveBeenCalledWith(-4);
-      expect(setFallback).toHaveBeenCalledWith(-9);
+      expect(setPreGain).toHaveBeenCalledWith(4);
+      expect(setFallback).toHaveBeenCalledWith(-3);
       expect(cat.read()).toEqual(value);
     } finally {
       useAuthStore.setState({
@@ -77,6 +77,32 @@ describe('hub settings stores', () => {
     const before = cat.read();
 
     cat.apply({ crossfadeSecs: 'ten', gaplessEnabled: 'yes' });
+
+    expect(cat.read()).toEqual(before);
+  });
+
+  it('ignores a value outside the range or shape the app itself produces', () => {
+    const playback = category('playback');
+    const lyrics = category('lyrics');
+    const eq = category('eq');
+    const before = { playback: playback.read(), lyrics: lyrics.read(), eq: eq.read() };
+
+    playback.apply({ crossfadeSecs: 1e9, pauseResumeFadeSecs: -3, autodjOverlapCapMode: 'never' });
+    lyrics.apply({ lyricsSources: [null], lyricsWordHighlightMode: 'blink' });
+    eq.apply({ gains: ['x'], preGain: 500, customPresets: [{ nope: true }] });
+
+    expect(playback.read()).toEqual(before.playback);
+    expect(lyrics.read()).toEqual(before.lyrics);
+    expect(eq.read()).toEqual(before.eq);
+  });
+
+  it('ignores inherited names offered as key bindings', () => {
+    const cat = category('keybindings');
+    const before = cat.read();
+
+    cat.apply({ bindings: ['KeyQ'] });
+    cat.apply({ bindings: { toString: 'KeyQ', constructor: 'KeyW' } });
+    cat.apply({ bindings: { [Object.keys(before.bindings as object)[0]]: { key: 'KeyQ' } } });
 
     expect(cat.read()).toEqual(before);
   });

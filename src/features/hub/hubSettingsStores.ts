@@ -6,6 +6,7 @@ import { useEqStore } from '@/store/eqStore';
 import { useKeybindingsStore } from '@/store/keybindingsStore';
 import { audioSetEq } from '@/lib/api/audio';
 import { isBuiltinThemeId } from '@/lib/themes/startupThemeAppearance';
+import { hasOwn, parseHubBinding, parseHubSetting, REJECT } from './hubSettingsValidators';
 
 /**
  * Every settings store the hub settings sync touches, behind one adapter. Each
@@ -35,12 +36,6 @@ interface StoreLike {
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
-/** Same kind of value (null may stand in for a string, e.g. "no active preset"). */
-const sameKind = (v: unknown, cur: unknown) =>
-  v === null ||
-  cur === null ||
-  (typeof v === typeof cur && Array.isArray(v) === Array.isArray(cur));
 
 function keyed(
   id: string,
@@ -77,9 +72,10 @@ function keyed(
       for (const k of keys) {
         if (!(k in value) || !(k in s)) continue;
 
-        const v = value[k];
+        // Values come from the hub: only what this app could have produced itself is stored.
+        const v = parseHubSetting(k, value[k]);
 
-        if (!sameKind(v, s[k]) || same(v, s[k])) continue;
+        if (v === REJECT || same(v, s[k])) continue;
         if (opts.accept && !opts.accept(k, v)) continue;
 
         const setter = opts.setters?.[k];
@@ -299,7 +295,7 @@ export const HUB_SETTINGS_CATEGORIES: readonly HubSettingsCategory[] = [
         | Record<string, unknown>
         | undefined;
 
-      if (!incoming || typeof incoming !== 'object') return;
+      if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return;
 
       const cur = useKeybindingsStore.getState()
         .bindings as Record<string, string | null>;
@@ -307,9 +303,11 @@ export const HUB_SETTINGS_CATEGORIES: readonly HubSettingsCategory[] = [
       const next = { ...cur };
 
       for (const k of Object.keys(cur)) {
-        const v = incoming[k];
+        if (!hasOwn(incoming, k)) continue;
 
-        if (typeof v === 'string' || v === null) {
+        const v = parseHubBinding(incoming[k]);
+
+        if (v !== REJECT) {
           next[k] = v;
         }
       }
