@@ -497,6 +497,7 @@ const CONTRIBUTOR_ENTRIES = [
       'New albums — image export in a catalog layout with a New Releases button (PR #1844)',
       'Fullscreen player — artist photo switch beside the style picker (PR #1898)',
       'Artist pages — fill in missing bio and similar artists from Last.fm, in the app only (PR #1902)',
+      'Hub — device picker, Hub control switch and connection settings; input validation for hub messages (PR #1907)',
     ],
   },
   {
@@ -506,6 +507,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Long-press album Play to shuffle with hold progress animation (PR #888)',
       'WinGet release automation — GitHub Actions workflow that opens manifest PRs on each release (PR #1077)',
       'Dismissible Discord community banner (PR #1222)',
+      'Hub — play on your other devices and control them remotely through a self-hosted hub (PR #1907)',
     ],
   },
   {
@@ -545,6 +547,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Per-address Navidrome streaming quality with original-stream analysis and cache isolation (PR #1334)',
       'Theme that follows the palette your desktop publishes, live (PR #1507)',
       'Fullscreen player — Minimal Enhanced style with the info band (PR #1895)',
+      'Hub — client for the self-hosted hub: device handoff, shared queue and settings sync (PR #1907)',
     ],
   },
   {
