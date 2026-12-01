@@ -1,4 +1,3 @@
-import { useViewVolume } from '@/features/hub';
 import { useCallback, useEffect, useRef } from 'react';
 import { usePlayerStore } from '../store/playerStore';
 
@@ -8,8 +7,9 @@ import { usePlayerStore } from '../store/playerStore';
  * unmuting after the user dragged the slider to 0 (rather than clicking mute)
  * still restores a sensible level instead of a stale one.
  */
-export function useVolumeToggle() {
-  const volume = useViewVolume(); // the active device's volume while another device plays (hub)
+export function useVolumeToggle(displayVolume?: number) {
+  const localVolume = usePlayerStore(s => s.volume);
+  const volume = displayVolume ?? localVolume;
   const setVolume = usePlayerStore(s => s.setVolume);
 
   const lastNonZeroRef = useRef(volume > 0 ? volume : 1);

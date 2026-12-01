@@ -1,7 +1,7 @@
+import { usePlayerBarAnchoredPopover } from '@/features/playback';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { MonitorSpeaker } from 'lucide-react';
-import { usePlayerBarAnchoredPopover } from '@/features/playback/hooks/usePlayerBarAnchoredPopover';
 import { useHubStore } from './hubStore';
 import { HubPlayOnList } from './HubPlayOnList';
 

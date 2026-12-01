@@ -1,16 +1,9 @@
-import { usePlayerStore } from '@/features/playback/store/playerStore';
-import { useAuthStore } from '@/store/authStore';
-import { hubDeviceKind } from './deviceKind';
 import {
+  usePlayerStore,
   flushPlayQueuePosition,
   flushQueueSyncToServer,
   setQueueServerWriteGate,
-} from '@/features/playback/store/queueSync';
-import { isPlayQueueSyncEnabled } from '@/features/playback/store/playQueueSyncSettingsStore';
-import { getPlayQueueForServer, savePlayQueue } from '@/lib/api/subsonicPlayQueue';
-import { songToTrack } from '@/lib/media/songToTrack';
-import { resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
-import {
+  isPlayQueueSyncEnabled,
   applyMappedQueue,
   applyMappedQueueProjection,
   fingerprintFromLocalQueue,
@@ -18,37 +11,35 @@ import {
   playQueueFingerprintsEqual,
   applyServerPlayQueue,
   setIdlePullEngineGate,
-} from '@/features/playback/store/applyServerPlayQueue';
-import {
   clearQueueNaturallyEnded,
   clearQueuePushFailed,
   resumeIdleQueuePull,
-} from '@/features/playback/store/queuePlaybackIdle';
-import {
   popQueueRedoSnapshot,
   popQueueUndoSnapshot,
   pushQueueRedoSnapshot,
   pushQueueUndoSnapshot,
   queueUndoSnapshotFromState,
-} from '@/features/playback/store/queueUndo';
-import { getQueueTracksView } from '@/features/playback/store/queueTrackView';
-import {
+  getQueueTracksView,
   getCachedTrack,
   resolveBatch,
   subscribeQueueResolver,
-} from '@/features/playback/store/queueTrackResolver';
+  queueIsMultiServer,
+  getIsAudioPaused,
+  setIsAudioPaused,
+  emitPlaybackProgress,
+  subscribePlaybackProgress,
+  subscribePlaybackSeek,
+} from '@/features/playback';
+import { useAuthStore } from '@/store/authStore';
+import { hubDeviceKind } from './deviceKind';
+import { getPlayQueueForServer, savePlayQueue } from '@/lib/api/subsonicPlayQueue';
+import { songToTrack } from '@/lib/media/songToTrack';
+import { resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
 import { canonicalQueueServerKey } from '@/lib/server/serverIndexKey';
 import { NAVIDROME_PUBLIC_SHARE_SERVER_ID } from '@/lib/share/navidromePublicSharePlayback';
 import type { QueueItemRef, Track } from '@/lib/media/trackTypes';
 import { profileIdFromQueueRef } from '@/lib/media/trackServerScope';
-import { queueIsMultiServer } from '@/features/playback/utils/playback/playbackServer';
-import { getIsAudioPaused, setIsAudioPaused } from '@/features/playback/store/engineState';
 import { audioSeek } from '@/lib/api/audio';
-import {
-  emitPlaybackProgress,
-  subscribePlaybackProgress,
-  subscribePlaybackSeek,
-} from '@/features/playback/store/playbackProgress';
 import { trackFromRemoteState, useHubStore } from './hubStore';
 import type { HubDevice, HubRemoteState } from './hubStore';
 import { getHubRemote, remotePosition } from './useHubRemote';
