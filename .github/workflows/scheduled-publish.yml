@@ -1,0 +1,118 @@
+name: Scheduled Publish
+
+# Publishes a finished release draft shortly before 00:00 UTC, when
+# navidrome.org rebuilds its apps page and sorts by "Last Updated".
+#
+# Nothing is published unless a maintainer arms a draft first:
+#   Actions -> Scheduled Publish -> Run workflow, tag = app-vX.Y.Z, action = arm
+# Arming adds a hidden marker to the draft's notes; the nightly run publishes
+# every armed draft and removes the marker. `disarm` removes it again.
+#
+# A release published with the workflow token does not fire `release` events
+# for other workflows, so the follow-up jobs are started here explicitly.
+
+on:
+  schedule:
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Draft release tag: app-vX.Y.Z or app-vX.Y.Z-rc.N"
+        required: true
+        type: string
+      action:
+        description: "arm = publish tonight at 23:30 UTC, disarm = cancel, now = publish immediately"
+        required: true
+        default: arm
+        type: choice
+        options: [arm, disarm, now]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: scheduled-publish
+  cancel-in-progress: false
+
+env:
+  MARKER: "<!-- psysonic:publish-tonight -->"
+
+jobs:
+  arm:
+    if: github.event_name == 'workflow_dispatch' && inputs.action != 'now'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      ACTION: ${{ inputs.action }}
+    steps:
+      - name: Arm or disarm the draft
+        run: |
+          set -euo pipefail
+          draft=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          if [ "$draft" != "true" ]; then
+            echo "::error::$TAG is not a draft"
+            exit 1
+          fi
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          grep -vF "$MARKER" notes.md > clean.md || true
+          if [ "$ACTION" = "arm" ]; then
+            printf '\n%s\n' "$MARKER" >> clean.md
+            echo "::notice::$TAG is armed and will be published at 23:30 UTC."
+          else
+            echo "::notice::$TAG is disarmed."
+          fi
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file clean.md
+
+  publish:
+    if: github.event_name == 'schedule' || inputs.action == 'now'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Publish armed drafts
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tags="${{ inputs.tag }}"
+          else
+            tags=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" \
+              --jq ".[] | select(.draft and (.body // \"\" | contains(\"$MARKER\"))) | .tag_name")
+          fi
+          if [ -z "$tags" ]; then
+            echo "No armed draft - nothing to publish."
+            exit 0
+          fi
+          failed=0
+          for tag in $tags; do
+            echo "::group::$tag"
+            info=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,body)
+            if [ "$(jq -r .isDraft <<< "$info")" != "true" ]; then
+              echo "::warning::$tag is no longer a draft - skipped"; echo "::endgroup::"; continue
+            fi
+            prerelease=$(jq -r .isPrerelease <<< "$info")
+            # Stable releases must carry the Windows updater entry before they go out.
+            if [ "$prerelease" != "true" ]; then
+              if ! gh release download "$tag" -R "$GITHUB_REPOSITORY" -p latest.json -O latest.json --clobber \
+                || ! jq -e '.platforms["windows-x86_64"].signature // empty' latest.json > /dev/null; then
+                echo "::error::$tag: latest.json has no signed windows-x86_64 entry - not published (run Sign Windows updater first)"
+                failed=1; echo "::endgroup::"; continue
+              fi
+            fi
+            jq -r .body <<< "$info" | grep -vF "$MARKER" > notes.md || true
+            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes-file notes.md --draft=false
+            echo "::notice::$tag published."
+            # Follow-ups that normally start on the release event.
+            gh workflow run flatpak-release.yml -R "$GITHUB_REPOSITORY" -f release_tag="$tag" \
+              || echo "::warning::could not start Flatpak Publish for $tag"
+            if [ "$prerelease" != "true" ]; then
+              if gh workflow view aur-publish.yml -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+                gh workflow run aur-publish.yml -R "$GITHUB_REPOSITORY" -f tag="$tag" \
+                  || echo "::warning::could not start AUR Publish for $tag"
+              fi
+              echo "::notice::WinGet is not started automatically - submit it by hand as usual."
+            fi
+            echo "::endgroup::"
+          done
+          exit $failed
