@@ -496,6 +496,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Track tables — resizable, movable columns with autofit, header menu and keyboard support (PR #1837)',
       'New albums — image export in a catalog layout with a New Releases button (PR #1844)',
       'Fullscreen player — artist photo switch beside the style picker (PR #1898)',
+      'Artist pages — fill in missing bio and similar artists from Last.fm, in the app only (PR #1902)',
     ],
   },
   {
