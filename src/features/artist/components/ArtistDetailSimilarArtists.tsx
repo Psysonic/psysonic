@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { SubsonicArtist } from '@/lib/api/subsonicTypes';
 import { useIsMobile } from '@/lib/hooks/useIsMobile';
 import { buildArtistDetailPath } from '@/lib/navigation/detailServerScope';
+import LastfmFillMark from '@/ui/LastfmFillMark';
 
 interface Props {
   marginTop: string;
@@ -16,12 +17,14 @@ interface Props {
   similarCollapsed: boolean;
   setSimilarCollapsed: React.Dispatch<React.SetStateAction<boolean>>;
   serverId: string;
+  /** The shown list was filled in from Last.fm by Psysonic, not sent by the server. */
+  filledFromLastfm?: boolean;
 }
 
 export default function ArtistDetailSimilarArtists({
   marginTop, showServerSimilar, showNetworkSimilar,
   similarLoading, similarArtists, serverSimilarArtists,
-  similarCollapsed, setSimilarCollapsed, serverId,
+  similarCollapsed, setSimilarCollapsed, serverId, filledFromLastfm = false,
 }: Props) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -30,8 +33,9 @@ export default function ArtistDetailSimilarArtists({
   return (
     <Fragment>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop, marginBottom: '1rem' }}>
-        <h2 className="section-title" style={{ margin: 0 }}>
+        <h2 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
           {t('artistDetail.similarArtists')}
+          {filledFromLastfm && <LastfmFillMark />}
         </h2>
         {isMobile && (() => {
           const list = showServerSimilar ? serverSimilarArtists : similarArtists;
