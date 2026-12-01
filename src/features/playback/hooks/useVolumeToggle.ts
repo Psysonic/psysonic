@@ -7,8 +7,9 @@ import { usePlayerStore } from '../store/playerStore';
  * unmuting after the user dragged the slider to 0 (rather than clicking mute)
  * still restores a sensible level instead of a stale one.
  */
-export function useVolumeToggle() {
-  const volume = usePlayerStore(s => s.volume);
+export function useVolumeToggle(displayVolume?: number) {
+  const localVolume = usePlayerStore(s => s.volume);
+  const volume = displayVolume ?? localVolume;
   const setVolume = usePlayerStore(s => s.setVolume);
 
   const lastNonZeroRef = useRef(volume > 0 ? volume : 1);

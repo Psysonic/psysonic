@@ -1,3 +1,4 @@
+import { useViewVolume } from '@/features/hub';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Volume2, VolumeX } from 'lucide-react';
@@ -31,7 +32,8 @@ export const FsVolume = memo(function FsVolume({
   showTooltip = false,
 }: FsVolumeProps) {
   const { t } = useTranslation();
-  const { volume, setVolume, muted, toggleMute } = useVolumeToggle();
+  const displayVolume = useViewVolume();
+  const { volume, setVolume, muted, toggleMute } = useVolumeToggle(displayVolume);
   const label = muted ? t('player.unmute') : t('player.mute');
   return (
     <div className={className}>
