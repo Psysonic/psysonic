@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download } from 'lucide-react';
-import { importAnyBackupFromPath, pickBackupImportPath } from '@/features/settings/utils/backup';
+import { importAnyBackupFromPath, pickBackupImportPath } from '@/features/settings';
 import { showToast } from '@/lib/dom/toast';
 
 interface Props {

@@ -1,10 +1,10 @@
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/helpers/renderWithProviders';
-import { importAnyBackupFromPath, pickBackupImportPath } from '@/features/settings/utils/backup';
+import { importAnyBackupFromPath, pickBackupImportPath } from '@/features/settings';
 import { LoginRestoreBackup } from './LoginRestoreBackup';
 
-vi.mock('@/features/settings/utils/backup', () => ({
+vi.mock('@/features/settings', () => ({
   pickBackupImportPath: vi.fn(),
   importAnyBackupFromPath: vi.fn(),
 }));
