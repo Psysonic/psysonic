@@ -6,11 +6,29 @@ vi.mock('@/store/authStore', () => ({
   useAuthStore: { getState: () => ({ getActiveServer: () => active.server }) },
 }));
 
-import { currentServerKeys } from './hubServerKeys';
+import { useHubStore } from './hubStore';
+import { currentServerKeys, serverKey } from './hubServerKeys';
 
 describe('currentServerKeys', () => {
   beforeEach(() => {
     active.server = null;
+    useHubStore.setState({ token: 'test-token' });
+  });
+
+  // Test vector of the hub protocol (Psysonic/psysonic-hub, docs/PROTOCOL.md, "Server keys"):
+  // every device of one hub must compute exactly this key.
+  it('matches the test vector of the hub protocol', async () => {
+    useHubStore.setState({ token: '0123456789abcdef0123456789abcdef0123456789abcdef' });
+    active.server = { url: 'https://Music.Example.com:4533/navidrome/', username: ' Alice ' };
+    expect(await currentServerKeys()).toEqual(['aeb898a40daab0329dcebcc2a3d0fbb27614e59b05750dc805232be20a5ae3d7']);
+  });
+
+  it('salts the key with the hub token', async () => {
+    const a = await serverKey('https://music.example.test', 'listener', 'token-a');
+    const b = await serverKey('https://music.example.test', 'listener', 'token-b');
+    expect(a).toMatch(/^[0-9a-f]{64}$/);
+    expect(b).not.toEqual(a);
+    expect(await serverKey('https://music.example.test', 'listener', ' token-a ')).toEqual(a);
   });
 
   it('returns nothing without an active server', async () => {
