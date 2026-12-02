@@ -1,5 +1,4 @@
 export const login = {
-  subtitle: 'A Navidrome asztali lejátszód',
   serverName: 'Szerver neve (opcionális)',
   serverNamePlaceholder: 'Az én Navidrome-om',
   serverUrl: 'Szerver URL',
@@ -20,4 +19,7 @@ export const login = {
   orMagicString: 'Vagy varázsszöveg',
   magicStringPlaceholder: 'Illessz be egy megosztási szöveget (psysonic1-…)',
   magicStringInvalid: 'Érvénytelen vagy olvashatatlan varázsszöveg.',
+  anotherComputer: 'Másik gépen is használod a Psysonicot?',
+  restoreBackup: 'Visszaállítás biztonsági mentésből',
+  restoringBackup: 'Biztonsági mentés visszaállítása…',
 };

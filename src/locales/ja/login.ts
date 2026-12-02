@@ -1,5 +1,4 @@
 export const login = {
-  subtitle: 'Navidrome デスクトッププレイヤー',
   serverName: 'サーバー名 (任意)',
   serverNamePlaceholder: 'My Navidrome',
   serverUrl: 'サーバー URL',
@@ -20,4 +19,7 @@ export const login = {
   orMagicString: 'またはマジック文字列',
   magicStringPlaceholder: '共有文字列を貼り付け (psysonic1-…)',
   magicStringInvalid: '無効または読み取れないマジック文字列です。',
+  anotherComputer: '別のコンピューターで Psysonic を使っていますか？',
+  restoreBackup: 'バックアップから復元',
+  restoringBackup: 'バックアップを復元中…',
 };
