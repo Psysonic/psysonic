@@ -498,6 +498,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Fullscreen player — artist photo switch beside the style picker (PR #1898)',
       'Artist pages — fill in missing bio and similar artists from Last.fm, in the app only (PR #1902)',
       'Hub — device picker, Hub control switch and connection settings; input validation for hub messages (PR #1907)',
+      'Hub — installation guide in the settings and help; salted server keys (PR #1916)',
     ],
   },
   {

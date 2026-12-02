@@ -1,15 +1,33 @@
 import { useAuthStore } from '@/store/authStore';
+import { useHubStore } from './hubStore';
 
 /**
  * Opaque identifiers for "which music server + account is this device using".
  * The hub compares them to refuse handing playback to a device that would load a different
- * queue. Only hashes leave the device: never the address, the user name or the password.
- * Two hashes (main and alternate address) so a device that reaches the same server over
+ * queue. Only keys leave the device: never the address, the user name or the password.
+ * One key per address (main and alternate) so a device that reaches the same server over
  * its LAN address still matches one that uses the public address.
+ *
+ * The format is fixed by the hub: docs/PROTOCOL.md, "Server keys", in Psysonic/psysonic-hub.
+ * PBKDF2-HMAC-SHA256 over `normalizedUrl + "\n" + user`, salted with the hub token
+ * (one value per hub, shared by all its devices), 100 000 iterations, 32 bytes, hex.
  */
-async function sha256(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+const SALT_PREFIX = 'psysonic-hub-server-key:';
+const ITERATIONS = 100_000;
+
+/** The slow hash runs once per token + address + user; later calls take the cached key. */
+const cache = new Map<string, Promise<string>>();
+const CACHE_LIMIT = 16;
+
+async function pbkdf2Hex(secret: string, salt: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: ITERATIONS },
+    key,
+    256,
+  );
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 function normalizeUrl(raw: string): string {
@@ -21,14 +39,29 @@ function normalizeUrl(raw: string): string {
   }
 }
 
+/** The server key of one address + user name for the hub with this token. */
+export function serverKey(url: string, username: string, token: string): Promise<string> {
+  // Subsonic servers match user names without regard to case, so "Name" and "name" are one account.
+  const secret = `${normalizeUrl(url)}\n${username.trim().toLowerCase()}`;
+  const salt = `${SALT_PREFIX}${token.trim()}`;
+  const id = `${salt}\u0000${secret}`;
+  let key = cache.get(id);
+  if (!key) {
+    if (cache.size >= CACHE_LIMIT) cache.clear();
+    key = pbkdf2Hex(secret, salt);
+    cache.set(id, key);
+    key.catch(() => cache.delete(id));
+  }
+  return key;
+}
+
 export async function currentServerKeys(): Promise<string[]> {
   try {
     const server = useAuthStore.getState().getActiveServer();
     if (!server) return [];
-    // Subsonic servers match user names without regard to case, so "Name" and "name" are one account.
-    const user = (server.username ?? '').trim().toLowerCase();
+    const token = useHubStore.getState().token;
     const urls = [server.url, server.alternateUrl].filter((u): u is string => !!u && !!u.trim());
-    return await Promise.all(urls.map(u => sha256(`${normalizeUrl(u)}\n${user}`)));
+    return await Promise.all(urls.map(u => serverKey(u, server.username ?? '', token)));
   } catch {
     return []; // unknown: the hub treats that as compatible
   }
