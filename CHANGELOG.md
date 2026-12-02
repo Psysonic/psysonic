@@ -148,7 +148,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### A new login screen, with restore from backup
 
-**By [@Psychotoxical](https://github.com/Psychotoxical), suggested by [@ImAsra](https://github.com/ImAsra)**
+**By [@Psychotoxical](https://github.com/Psychotoxical), suggested by [@ImAsra](https://github.com/ImAsra), PR [#1917](https://github.com/Psysonic/psysonic/pull/1917)**
 
 * The login screen shows the current app icon, the Psysonic wordmark and the slogan **Unleash Your Music**.
 * **Restore from backup** below the form brings your settings, servers and library over from another computer before you log in. If servers are already saved, Psysonic asks before replacing them.

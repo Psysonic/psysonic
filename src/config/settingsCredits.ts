@@ -500,7 +500,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Hub — device picker, Hub control switch and connection settings; input validation for hub messages (PR #1907)',
       'Update window — copy button for the Flatpak, AUR and WinGet commands (PR #1914)',
       'Hub — installation guide in the settings and help; salted server keys (PR #1916)',
-      'Login — current icon, wordmark and slogan; restore from backup before the first login',
+      'Login — current icon, wordmark and slogan; restore from backup before the first login (PR #1917)',
     ],
   },
   {
