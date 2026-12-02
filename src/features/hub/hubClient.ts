@@ -12,7 +12,7 @@ import { getHubRemote } from './useHubRemote';
 import { createSettingsSync } from './hubSettingsSync';
 import { buildCoverArtUrl } from '@/lib/api/subsonicStreamUrl';
 import { currentServerKeys } from './hubServerKeys';
-import { hubQueueWindow } from './hubQueue';
+import { hubQueueWindow, type HubQueue } from './hubQueue';
 import { hubArtwork, hubBrowse, readHubBrowseRequest } from './hubLibrary';
 import { MAX_HUB_FRAME_CHARS, readHubDevices, readHubFrame, readHubRemoteState } from './hubMessages';
 import { toHubWsUrl } from './hubAddress';
@@ -221,7 +221,7 @@ const syncRemoteRouting = () => {
     const { enabled, url, token, deviceId, deviceName } = useHubStore.getState();
     const wsUrl = toHubWsUrl(url);
     if (stopped || !enabled || !wsUrl || !token) {
-      setRuntime({ status: 'off', devices: [], remoteState: null });
+      setRuntime({ status: 'off', devices: [], remoteState: null, remoteQueues: {} });
       return;
     }
     setRuntime({ status: 'connecting' });
@@ -268,6 +268,7 @@ const syncRemoteRouting = () => {
             status: 'connected',
             devices: m.devices ?? [],
             serverCheck: m.serverCheck !== false,
+            remoteQueues: (m.queues ?? {}) as Record<string, HubQueue>,
             remoteState: m.state && m.state.from !== deviceId ? m.state : null,
             remoteStateAt: Date.now(),
           });
@@ -289,10 +290,16 @@ const syncRemoteRouting = () => {
         case 'group-promote':
           following = false;
           break;
-        case 'devices':
+        case 'devices': {
+          const devices: HubDevice[] = m.devices ?? [];
+          const queues = useHubStore.getState().remoteQueues;
+          const remoteQueues = Object.fromEntries(
+            devices.flatMap(device => queues[device.id] ? [[device.id, queues[device.id]]] : []),
+          );
           following = !!m.devices?.find(d => d.id === deviceId)?.follower;
-          setRuntime({ devices: m.devices ?? [] });
+          setRuntime({ devices, remoteQueues });
           break;
+        }
         case 'state': {
           if (following && m.state) follow(m.state);
           setRuntime({ remoteState: m.state ?? null, remoteStateAt: Date.now() });
@@ -302,6 +309,13 @@ const syncRemoteRouting = () => {
             const ps = usePlayerStore.getState();
             const idx = ps.queueItems.findIndex(r => r.trackId === tid);
             if (idx >= 0) remotePlayback.highlightQueueIndex(idx);
+          }
+          break;
+        }
+        case 'queue': {
+          const queue = m.queue as HubQueue | undefined;
+          if (typeof m.from === 'string' && m.from !== deviceId && Array.isArray(queue?.tracks)) {
+            setRuntime({ remoteQueues: { ...useHubStore.getState().remoteQueues, [m.from]: queue } });
           }
           break;
         }

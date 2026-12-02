@@ -1,3 +1,4 @@
+import type { HubQueue } from './hubQueue';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Track } from '@/lib/media/trackTypes';
@@ -18,6 +19,7 @@ export interface HubDevice {
   active: boolean;
   follower?: boolean;
   groupCapable?: boolean;
+  castFrom?: string;
   /** Hashes of the music server + account this device uses (see hubServerKeys.ts). */
   server?: string[];
 }
@@ -86,7 +88,8 @@ interface HubStore {
   remoteStateAt: number;
   /** remoteState as a Track; keeps its identity while the track itself is unchanged. */
   remoteTrack: Track | null;
-  setRuntime: (p: Partial<Pick<HubStore, 'status' | 'devices' | 'serverCheck' | 'remoteState' | 'remoteStateAt'>>) => void;
+  remoteQueues: Record<string, HubQueue>;
+  setRuntime: (p: Partial<Pick<HubStore, 'status' | 'devices' | 'serverCheck' | 'remoteState' | 'remoteStateAt' | 'remoteQueues'>>) => void;
 }
 
 const newDeviceId = () =>
@@ -114,6 +117,7 @@ export const useHubStore = create<HubStore>()(
       remoteState: null,
       remoteStateAt: 0,
       remoteTrack: null,
+      remoteQueues: {},
       setRuntime: p => set(s => {
         if (!('remoteState' in p)) return p;
         const t = p.remoteState ? trackFromRemoteState(p.remoteState) : null;

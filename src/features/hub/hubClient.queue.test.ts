@@ -109,6 +109,21 @@ describe('hub client and the shared queue', () => {
     vi.useRealTimers();
   });
 
+  it('keeps live remote queue snapshots without replacing the local playback queue', async () => {
+    rejoinHub('join');
+    await flush();
+    latest().open();
+    const before = { index: 0, offset: 0, total: 1, tracks: [song('old')] };
+    latest().receive({ t: 'welcome', devices: [living, me], queues: { living: before } });
+    expect(useHubStore.getState().remoteQueues.living).toEqual(before);
+    const after = { index: 21, offset: 20, total: 23, tracks: [song('before'), song('current'), song('next')] };
+    latest().receive({ t: 'queue', from: 'living', queue: after });
+    expect(useHubStore.getState().remoteQueues.living).toEqual(after);
+    expect(queueIds()).toEqual(['mine']);
+    latest().receive({ t: 'devices', devices: [me] });
+    expect(useHubStore.getState().remoteQueues).toEqual({});
+  });
+
   it('on its own, this device never saves its queue to the music server', async () => {
     await flushQueueSyncToServer(usePlayerStore.getState().queueItems, track('mine'), 12);
 

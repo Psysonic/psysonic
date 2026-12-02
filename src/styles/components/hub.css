@@ -275,3 +275,17 @@
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .hub-control-pill:focus-visible { outline: 2px solid var(--accent); }
+
+.hub-cast-source {
+  display: none;
+  position: absolute;
+  inset-inline: 3px;
+  inset-block-end: 0;
+  background: var(--bg-card);
+  color: var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  font-size: 11px;
+  pointer-events: none;
+}
+.hub-device-row:is(:active, :hover, :focus-visible) .hub-cast-source { display: block; }

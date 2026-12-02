@@ -60,6 +60,7 @@ function readDevice(raw: unknown): HubDevice | null {
     active: raw.active === true,
     follower: flag(raw.follower),
     groupCapable: flag(raw.groupCapable),
+    castFrom: text(raw.castFrom),
     server,
   });
 }
