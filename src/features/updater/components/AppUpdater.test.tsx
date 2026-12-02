@@ -1,9 +1,11 @@
-import { screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/helpers/renderWithProviders';
 
 const open = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/plugin-shell', () => ({ open }));
+const copyTextToClipboard = vi.hoisted(() => vi.fn(async (_text: string) => true));
+vi.mock('@/lib/server/serverMagicString', () => ({ copyTextToClipboard }));
 vi.mock('@/features/updater/hooks/useAppUpdater', () => ({
   useAppUpdater: () => ({
     release: {
@@ -45,5 +47,16 @@ describe('AppUpdater Flatpak instructions', () => {
     expect(screen.getByText('Run this command, then restart Psysonic:')).toBeInTheDocument();
     expect(screen.getByText('flatpak update --user io.github.psysonic.psysonic//rc')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open on GitHub' })).toBeInTheDocument();
+  });
+
+  it('copies the command with one click and says so', async () => {
+    renderWithProviders(<AppUpdater />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy command' }));
+    });
+
+    expect(copyTextToClipboard).toHaveBeenCalledWith('flatpak update --user io.github.psysonic.psysonic//rc');
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
   });
 });

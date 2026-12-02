@@ -7,6 +7,7 @@ import { formatBytes } from '@/lib/format/formatBytes';
 import { useAppUpdater } from '@/features/updater/hooks/useAppUpdater';
 import Modal from '@/ui/Modal';
 import Changelog from '@/features/updater/components/Changelog';
+import UpdaterCommand from '@/features/updater/components/UpdaterCommand';
 
 export default function AppUpdater() {
   const { t } = useTranslation();
@@ -127,8 +128,8 @@ export default function AppUpdater() {
         {showAurHint ? (
           <div className="update-modal-aur">
             <div className="update-modal-aur-title">{t('common.updaterAurHint')}</div>
-            <code className="update-modal-aur-cmd">yay -S psysonic-bin</code>
-            <code className="update-modal-aur-cmd update-modal-aur-alt">sudo pacman -Syu psysonic-bin</code>
+            <UpdaterCommand className="update-modal-aur-cmd" command="yay -S psysonic-bin" />
+            <UpdaterCommand className="update-modal-aur-cmd update-modal-aur-alt" command="sudo pacman -Syu psysonic-bin" />
           </div>
         ) : useTauriUpdater ? (
           <>
@@ -161,7 +162,7 @@ export default function AppUpdater() {
             {dlState === 'idle' && showWingetHint && (
               <div className="update-modal-winget">
                 <div className="update-modal-winget-title">{t('common.updaterWingetHint')}</div>
-                <code className="update-modal-winget-cmd">winget upgrade Psysonic</code>
+                <UpdaterCommand className="update-modal-winget-cmd" command="winget upgrade Psysonic" />
               </div>
             )}
             {dlState === 'downloading' && (
@@ -203,7 +204,7 @@ export default function AppUpdater() {
         ) : isFlatpakBuild ? (
           <div className="update-modal-aur">
             <div className="update-modal-aur-title">{t('common.updaterFlatpakHint')}</div>
-            <code className="update-modal-aur-cmd">{flatpakUpdateCommand}</code>
+            <UpdaterCommand className="update-modal-aur-cmd" command={flatpakUpdateCommand} />
             <button
               className="app-updater-btn-primary"
               onClick={() => open(`https://github.com/Psysonic/psysonic/releases/tag/${release.tag}`)}
@@ -222,7 +223,7 @@ export default function AppUpdater() {
             {dlState === 'idle' && showWingetHint && (
               <div className="update-modal-winget">
                 <div className="update-modal-winget-title">{t('common.updaterWingetHint')}</div>
-                <code className="update-modal-winget-cmd">winget upgrade Psysonic</code>
+                <UpdaterCommand className="update-modal-winget-cmd" command="winget upgrade Psysonic" />
               </div>
             )}
             {dlState === 'downloading' && (

@@ -55,6 +55,8 @@ export const common = {
   updaterAurHint: 'Zainstaluj aktualizację przez AUR:',
   updaterWingetHint: 'Lub zaktualizuj przez WinGet:',
   updaterFlatpakHint: 'Uruchom to polecenie, a następnie uruchom ponownie Psysonic:',
+  updaterCopyCommand: 'Kopiuj polecenie',
+  updaterCommandCopied: 'Skopiowano',
   updaterErrorMsg: 'Pobieranie nie powiodło się',
   updaterWinReady: 'Aktualizacja jest pobierana, weryfikowana i instalowana w tle — bez ręcznej instalacji. Psysonic zamknie się i uruchomi ponownie samoczynnie.',
   updaterWinInstallingTitle: 'Instalowanie aktualizacji',

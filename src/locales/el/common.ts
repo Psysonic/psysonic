@@ -55,6 +55,8 @@ export const common = {
   updaterAurHint: 'Εγκατάσταση της ενημέρωσης μέσω AUR:',
   updaterWingetHint: 'Ή ενημερώστε μέσω WinGet:',
   updaterFlatpakHint: 'Τρέξτε αυτήν την εντολή και μετά επανεκκινήστε το Psysonic:',
+  updaterCopyCommand: 'Αντιγραφή εντολής',
+  updaterCommandCopied: 'Αντιγράφηκε',
   updaterErrorMsg: 'Η λήψη απέτυχε',
   updaterWinReady: 'Γίνεται λήψη, επαλήθευση και εγκατάσταση της ενημέρωσης στο παρασκήνιο — δεν χρειάζεται ενέργεια από το χρήστη. Το Psysonic κλείνει και ανοίγει αυτόματα.',
   updaterWinInstallingTitle: 'Εγκατάσταση ενημέρωσης',
