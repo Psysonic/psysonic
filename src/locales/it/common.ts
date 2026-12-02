@@ -55,6 +55,8 @@ export const common = {
   updaterAurHint: 'Installa l’aggiornamento tramite AUR:',
   updaterWingetHint: 'Oppure aggiorna tramite WinGet:',
   updaterFlatpakHint: 'Esegui questo comando, poi riavvia Psysonic:',
+  updaterCopyCommand: 'Copia comando',
+  updaterCommandCopied: 'Copiato',
   updaterErrorMsg: 'Download non riuscito',
   updaterWinReady: 'L’aggiornamento viene scaricato, verificato e installato in background, senza configurazione manuale. Psysonic si chiude e si riapre da solo.',
   updaterWinInstallingTitle: 'Installazione dell’aggiornamento',
