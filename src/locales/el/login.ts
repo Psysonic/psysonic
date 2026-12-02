@@ -1,5 +1,4 @@
 export const login = {
-  subtitle: 'Το δικό σου πρόγραμμα αναπαραγωγής για διακομιστές Navidrome',
   serverName: 'Όνομα Διακομιστή (προαιρετικό)',
   serverNamePlaceholder: 'Ο Navidrome μου',
   serverUrl: 'URL Διακομιστή',
@@ -20,4 +19,7 @@ export const login = {
   orMagicString: 'Ή μαγική συμβολοσειρά',
   magicStringPlaceholder: 'Επικόλληση ενός συνδέσμου κοινοποίησης (psysonic1-…)',
   magicStringInvalid: 'Άκυρη ή αδύνατη ανάγνωση μαγικής συμβολοσειράς.',
+  anotherComputer: 'Χρησιμοποιείτε το Psysonic σε άλλον υπολογιστή;',
+  restoreBackup: 'Επαναφορά από αντίγραφο ασφαλείας',
+  restoringBackup: 'Επαναφορά αντιγράφου ασφαλείας…',
 };

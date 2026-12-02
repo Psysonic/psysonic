@@ -192,3 +192,21 @@ describe('Login — password with a space at the edge', () => {
     });
   });
 });
+
+describe('Login — branding', () => {
+  it('names the page Psysonic and shows the slogan', async () => {
+    const Login = (await import('@/features/auth/pages/Login')).default;
+    renderWithProviders(<Login />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Psysonic' })).toBeInTheDocument();
+    expect(screen.getByText('Unleash Your Music')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Restore from backup' })).toBeInTheDocument();
+  });
+
+  it('keeps the slogan out of the translations, so it stays English everywhere', async () => {
+    const { SUPPORTED_LANGUAGE_CODES } = await import('@/lib/i18n');
+    for (const code of SUPPORTED_LANGUAGE_CODES) {
+      const { login } = await import(`../../../locales/${code}/login.ts`);
+      expect(login, code).not.toHaveProperty('subtitle');
+    }
+  });
+});

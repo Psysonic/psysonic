@@ -146,6 +146,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * The update window shows the command to run for Flatpak, the AUR and WinGet. Each command now has a copy button at the end of its line; a check mark confirms the copy.
 
+### A new login screen, with restore from backup
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), suggested by [@ImAsra](https://github.com/ImAsra)**
+
+* The login screen shows the current app icon, the Psysonic wordmark and the slogan **Unleash Your Music**.
+* **Restore from backup** below the form brings your settings, servers and library over from another computer before you log in. If servers are already saved, Psysonic asks before replacing them.
+
 ## Fixed
 
 ### Smart playlists keep Navidrome 0.64 rules when edited

@@ -1,5 +1,4 @@
 export const login = {
-  subtitle: 'Вашият Navidrome настолен плеър',
   serverName: 'Име на сървър (по избор)',
   serverNamePlaceholder: 'Моят Navidrome',
   serverUrl: 'URL на сървъра',
@@ -20,4 +19,7 @@ export const login = {
   orMagicString: 'Или магически код',
   magicStringPlaceholder: 'Поставете код за споделяне (psysonic1-…)',
   magicStringInvalid: 'Невалиден или нечетлив магически код.',
+  anotherComputer: 'Използвате Psysonic на друг компютър?',
+  restoreBackup: 'Възстановяване от резервно копие',
+  restoringBackup: 'Възстановяване на резервното копие…',
 };

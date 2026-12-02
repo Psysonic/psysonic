@@ -1,5 +1,4 @@
 export const login = {
-  subtitle: 'Jouw Navidrome-desktopspeler',
   serverName: 'Servernaam (optioneel)',
   serverNamePlaceholder: 'Mijn Navidrome',
   serverUrl: 'Server-URL',
@@ -20,4 +19,7 @@ export const login = {
   orMagicString: 'Of magic string',
   magicStringPlaceholder: 'Plak een deelstring (psysonic1-…)',
   magicStringInvalid: 'Ongeldige of onleesbare magic string.',
+  anotherComputer: 'Gebruik je Psysonic op een andere computer?',
+  restoreBackup: 'Herstellen uit back-up',
+  restoringBackup: 'Back-up wordt hersteld…',
 };

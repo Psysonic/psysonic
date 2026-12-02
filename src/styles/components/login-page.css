@@ -32,7 +32,7 @@
 .login-logo {
   display: flex;
   justify-content: center;
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-3);
 }
 
 .login-lang-picker {
@@ -63,14 +63,16 @@
 }
 
 .login-title {
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 800;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+}
+
+.login-wordmark {
+  display: block;
+  width: 300px;
+  max-width: 100%;
+  height: auto;
 }
 
 .login-subtitle {
@@ -171,3 +173,17 @@
   background: var(--border);
 }
 
+
+.login-restore {
+  margin-top: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.login-restore-btn {
+  width: 100%;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0.7rem;
+}
