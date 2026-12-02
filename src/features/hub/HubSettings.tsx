@@ -1,10 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { Monitor, Radio, RefreshCw, Wifi } from 'lucide-react';
+import { open as openUrl } from '@tauri-apps/plugin-shell';
+import { ExternalLink, Monitor, Radio, RefreshCw, Wifi } from 'lucide-react';
 import { SettingsGroup, SettingsSubSection, SettingsToggle } from '@/features/settings';
 import { useHubStore } from './hubStore';
 import { HubConnectionFields } from './HubConnectionFields';
 import { HubDeviceList } from './HubDeviceList';
 import { HubStatusBadge } from './HubStatusBadge';
+
+/** Installation guide of the hub (a separate Docker container, not part of the app). */
+export const HUB_INSTALL_GUIDE_URL = 'https://github.com/Psysonic/psysonic-hub#quick-start';
 
 /** Settings → Integrations → Realtime hub: connection, connected devices, and settings sync. */
 export function HubSettings() {
@@ -28,6 +32,16 @@ export function HubSettings() {
             checked={enabled}
             onChange={set.setEnabled}
           />
+          <div className="settings-hint settings-hint-info settings-hint-action">
+            <span>{t('settings.hubInstallHint')}</span>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary"
+              onClick={() => { void openUrl(HUB_INSTALL_GUIDE_URL); }}
+            >
+              <ExternalLink size={12} aria-hidden="true" /> {t('settings.hubInstallGuide')}
+            </button>
+          </div>
           {enabled && <HubConnectionFields />}
         </SettingsGroup>
 

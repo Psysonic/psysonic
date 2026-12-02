@@ -14,7 +14,7 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 
 ### Hub — play on your other devices
 
-- Connect Psysonic to a hub you host yourself (**psysonic-hub**, a small Docker container) and your devices see each other. Pick one under **Play on** in the player bar, the fullscreen player or the mini player, and playback moves there with the queue and the position.
+- Connect Psysonic to a hub you host yourself ([Psysonic Hub](https://github.com/Psysonic/psysonic-hub#quick-start), a small Docker container you install separately on your own server or NAS) and your devices see each other. Pick one under **Play on** in the player bar, the fullscreen player or the mini player, and playback moves there with the queue and the position.
 - The other devices become remotes: play, skip, seek, volume and queue edits go to the device that plays. The hub's web page works as a remote too.
 - Set it up under **Settings → Integrations → Realtime hub** with the hub's address and token; it is off by default. **Hub control** lets a device play on its own while still showing what the others play, and the hub can keep playback, lyrics, appearance, equalizer and key binding settings the same on every device.
 - An address typed without `http://` or `https://` connects encrypted unless it is on your local network. Your music server's credentials never leave the device.
