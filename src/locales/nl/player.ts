@@ -100,6 +100,7 @@ export const player = {
   hubPlayOn: 'Afspelen op',
   hubPlayingOn: 'Speelt af op {{name}}',
   hubDifferentServer: 'Gebruikt een andere muziekserver of account',
+  hubCastingFrom: 'Gecast vanaf {{name}}',
   hubTransferServerMismatch: 'Dat apparaat gebruikt een andere muziekserver of account, waardoor het afspelen niet daarheen kan worden overgezet.',
   hubTransferTimeout: 'Het apparaat dat afspeelt reageerde niet op tijd. De overdracht is geannuleerd.',
   hubTransferQueueSaveFailed: 'Het apparaat dat afspeelt kon de wachtrij niet opslaan. De overdracht is geannuleerd.',

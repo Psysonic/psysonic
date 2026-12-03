@@ -1,3 +1,4 @@
+import type { Track } from '@/lib/media/trackTypes';
 import { useDeferredValue, useMemo, useSyncExternalStore } from 'react';
 import { AlignCenterVertical, ChevronDown, ListMusic, ListOrdered } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,7 @@ import {
 interface Props {
   queue: QueueItemRef[];
   queueIndex: number;
+  trackMetadata?: Track[];
   activePlaylist: { id: string; name: string } | null;
   isNowPlayingCollapsed: boolean;
   setIsNowPlayingCollapsed: (v: boolean) => void;
@@ -29,7 +31,7 @@ interface Props {
 }
 
 export function QueueHeader({
-  queue, queueIndex, activePlaylist, isNowPlayingCollapsed,
+  queue, queueIndex, trackMetadata, activePlaylist, isNowPlayingCollapsed,
   setIsNowPlayingCollapsed, durationMode, setDurationMode,
   queueDisplayMode, setQueueDisplayMode, t,
 }: Props) {
@@ -59,18 +61,18 @@ export function QueueHeader({
   const { totalSecs, cumSecs } = useMemo(() => {
     const cum = new Float64Array(queue.length + 1);
     for (let i = 0; i < queue.length; i += 1) {
-      cum[i + 1] = cum[i] + (resolveQueueTrack(queue[i]).duration || 0);
+      cum[i + 1] = cum[i] + ((trackMetadata?.[i] ?? resolveQueueTrack(queue[i])).duration || 0);
     }
     return { totalSecs: cum[queue.length], cumSecs: cum };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queue, deferredVersion]);
+  }, [queue, deferredVersion, trackMetadata]);
   // Tracks strictly after the current index — O(1) per skip.
   const futureTracksDuration = Math.max(
     0,
     totalSecs - cumSecs[Math.min(queueIndex + 1, queue.length)],
   );
 
-  const currentDuration = queue[queueIndex] ? resolveQueueTrack(queue[queueIndex]).duration : 0;
+  const currentDuration = queue[queueIndex] ? (trackMetadata?.[queueIndex] ?? resolveQueueTrack(queue[queueIndex])).duration : 0;
   const remainingSecs = Math.max(0, (currentDuration ?? 0) - currentTime + futureTracksDuration);
 
   let dur: string | null = null;

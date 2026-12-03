@@ -5,7 +5,7 @@ import type { TFunction } from 'i18next';
 import OverlayScrollArea from '@/ui/OverlayScrollArea';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { useLuckyMixStore } from '@/features/randomMix';
-import type { QueueItemRef } from '@/lib/media/trackTypes';
+import type { QueueItemRef, Track } from '@/lib/media/trackTypes';
 import type { PlayerState } from '@/features/playback/store/playerStoreTypes';
 import type { QueueDisplayMode } from '@/store/authStoreTypes';
 import { useAuthStore } from '@/store/authStore';
@@ -44,6 +44,7 @@ type StartDrag = (
 
 interface Props {
   queue: QueueItemRef[];
+  remoteTracks?: Track[];
   /** Timeline virtual rows; when set, `queue` is ignored for rendering. */
   timelineRows?: TimelineDisplayRow[];
   /** Canonical queue for history-row play / context-menu index lookup. */
@@ -69,7 +70,7 @@ interface Props {
 const INITIAL_RECT = { width: 0, height: 600 };
 
 export function QueueList({
-  queue, timelineRows, canonicalQueue, queueIndex, displayBaseIndex, queueDisplayMode, emptyLabel,
+  queue, remoteTracks, timelineRows, canonicalQueue, queueIndex, displayBaseIndex, queueDisplayMode, emptyLabel,
   contextMenu, playTrack, activeTab, queueListRef,
   suppressNextAutoScrollRef, isQueueDrag, psyDragFromIdxRef, externalDropTarget,
   startDrag, orbitAttributionLabel, luckyRolling, t,
@@ -89,10 +90,10 @@ export function QueueList({
 
   const removeQueueItems = usePlayerStore(s => s.removeQueueItems);
   const selectableRefs = useMemo(
-    () => (usingTimeline && timelineRows
+    () => remoteTracks ? [] : (usingTimeline && timelineRows
       ? timelineRows.flatMap(row => (row.kind === 'upcoming' ? [row.ref] : []))
       : queue.filter((_, idx) => displayBaseIndex + idx !== queueIndex)),
-    [usingTimeline, timelineRows, queue, displayBaseIndex, queueIndex],
+    [remoteTracks, usingTimeline, timelineRows, queue, displayBaseIndex, queueIndex],
   );
   const removeSelected = useCallback((refs: QueueItemRef[]) => {
     // Keep the list where the user was working instead of re-pinning it.
@@ -132,12 +133,13 @@ export function QueueList({
   const lastVisible = virtualItems.length > 0 ? virtualItems[virtualItems.length - 1]!.index : 0;
   useEffect(() => {
     if (rowCount === 0) return;
+    if (remoteTracks) return;
     const refs = collectQueueResolveRefs({ usingTimeline, timelineRows, queue, firstVisible, lastVisible });
     if (refs.length > 0) void resolveBatch(refs);
   // Keyed on the visible range + mode; the resolver dedups against cache/in-flight,
   // so re-running on scroll is cheap. Queue-content changes are covered by the bridge.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firstVisible, lastVisible, rowCount, usingTimeline]);
+  }, [firstVisible, lastVisible, rowCount, usingTimeline, remoteTracks]);
 
   useEffect(() => {
     if (suppressNextAutoScrollRef.current) {
@@ -221,7 +223,7 @@ export function QueueList({
         {...(absIdx != null ? { 'data-queue-idx': absIdx } : {})}
         className={`queue-item${showCovers ? ' queue-item--with-cover' : ''} ${isPlaying ? 'active' : ''} ${contextMenu.isOpen && contextMenu.type === (isHistory || absIdx == null ? 'song' : 'queue-item') && (isHistory || absIdx == null ? contextMenu.item === track : contextMenu.queueIndex === absIdx) ? 'context-active' : ''}${!isHistory && base && selection.isSelected(base) ? ' bulk-selected' : ''}`}
         onClick={(e) => {
-          if (selection.handleRowClick(isHistory ? undefined : base, e)) return;
+          if (!remoteTracks && selection.handleRowClick(isHistory ? undefined : base, e)) return;
           if (isHistory) {
             playHistoryRow(base?.serverId ?? track.serverId ?? '', track.id);
             return;
@@ -232,6 +234,7 @@ export function QueueList({
         }}
         onContextMenu={(e) => {
           e.preventDefault();
+          if (remoteTracks) return;
           if (isHistory) {
             const timelineFromHereRefs = timelineRows
               ? buildTimelineQueueFromHistory(timelineRows, localIndex)
@@ -255,7 +258,7 @@ export function QueueList({
           usePlayerStore.getState().openContextMenu(e.clientX, e.clientY, track, 'queue-item', absIdx);
         }}
         onMouseDown={(e) => {
-          if (isHistory || absIdx == null) return;
+          if (remoteTracks || isHistory || absIdx == null) return;
           dragPress.arm(e, {
             onStart: (me) => {
               const block = base ? selection.dragBlock(base) : null;
@@ -368,13 +371,13 @@ export function QueueList({
             const base = row.kind === 'history'
               ? { serverId: row.ref.serverId, trackId: row.ref.trackId }
               : row.ref;
-            const track = resolveQueueTrack(base);
             const absIdx = row.kind === 'history'
               ? findQueueItemRefIndex(
                 canonicalQueue ?? usePlayerStore.getState().queueItems,
                 row.ref,
               )
               : row.queueIndex;
+            const track = (absIdx == null ? undefined : remoteTracks?.[absIdx]) ?? resolveQueueTrack(base);
             const isPlaying = row.kind === 'current';
             const isPast = row.kind === 'history';
             const prevRow = idx > 0 ? timelineRows[idx - 1] : null;
@@ -451,7 +454,7 @@ export function QueueList({
 
           const absIdx = displayBaseIndex + idx;
           const base = queue[idx];
-          const track = resolveQueueTrack(base);
+          const track = remoteTracks?.[absIdx] ?? resolveQueueTrack(base);
           const isPlaying = absIdx === queueIndex;
           // Playlist mode shows the whole queue; rows before the current track are behind the play position.
           const isPast = queueIndex >= 0 && absIdx < queueIndex;

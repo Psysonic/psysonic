@@ -46,6 +46,7 @@ vi.mock('@/lib/dnd/DragDropContext', async (importOriginal) => ({
   useDragDrop: () => ({ isDragging: false, payload: null, startDrag: startDragMock }),
 }));
 
+import { useHubStore } from '@/features/hub';
 import QueuePanel from '@/features/queue/components/QueuePanel';
 import { act, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithProviders } from '@/test/helpers/renderWithProviders';
@@ -95,6 +96,32 @@ describe('QueuePanel — render surface', () => {
     useAuthStore.getState().setQueueDisplayMode('playlist');
   });
   afterEach(() => offsetSpy.mockRestore());
+
+  it('renders live Cast tracks in the standard queue rows', async () => {
+    seedQueue([makeTrack({ id: 'local', title: 'Local song' })]);
+    const original = useHubStore.getState();
+    useHubStore.setState({
+      joined: true,
+      status: 'connected',
+      devices: [{ id: 'cast', name: 'Speaker', kind: 'phone', active: true, castFrom: 'Phone' }],
+      remoteQueues: {
+        cast: { index: 20, offset: 20, total: 22, tracks: [
+          { id: 'cast-current', title: 'Cast song', artist: 'Cast artist', durationSec: 120 },
+          { id: 'cast-next', title: 'Cast next', durationSec: 180 },
+        ] },
+      },
+    });
+    try {
+      const { container, queryByText } = renderWithProviders(<QueuePanel />);
+      expect(container.querySelector('.queue-header')).toBeInTheDocument();
+      await waitFor(() => expect(container.querySelector('.queue-item.active')).toHaveTextContent('Cast song'));
+      expect(container.querySelector('[data-queue-idx="1"]')).toHaveTextContent('Cast next');
+      expect(queryByText('Local song')).toBeNull();
+      expect(usePlayerStore.getState().currentTrack?.id).toBe('local');
+    } finally {
+      act(() => useHubStore.setState(original));
+    }
+  });
 
   it('renders an empty-queue affordance when the queue is empty', () => {
     const { container } = renderWithProviders(<QueuePanel />);

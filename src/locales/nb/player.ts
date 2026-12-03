@@ -100,6 +100,7 @@ export const player = {
   hubPlayOn: 'Spill av på',
   hubPlayingOn: 'Spiller av på {{name}}',
   hubDifferentServer: 'Bruker en annen musikkserver eller konto',
+  hubCastingFrom: 'Castes fra {{name}}',
   hubTransferServerMismatch: 'Denne enheten bruker en annen musikkserver eller konto, så avspillingen kan ikke overføres dit.',
   hubTransferTimeout: 'Enheten som spiller av, svarte ikke i tide. Overføringen ble avbrutt.',
   hubTransferQueueSaveFailed: 'Enheten som spiller av, kunne ikke lagre køen sin. Overføringen ble avbrutt.',

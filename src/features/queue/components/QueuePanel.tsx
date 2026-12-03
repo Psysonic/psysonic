@@ -1,3 +1,4 @@
+import { hubCommand, useHubStore, type HubQueue } from '@/features/hub';
 import { Play } from 'lucide-react';
 import { updatePlaylist } from '@/lib/api/subsonicPlaylists';
 import { resolvePlaylist, resolveMediaServerId } from '@/features/offline';
@@ -36,6 +37,11 @@ import { isActivePublicShareQueue } from '@/lib/share/navidromePublicSharePlayba
 
 export default function QueuePanel() {
   const orbitRole = useOrbitStore(s => s.role);
+  const remoteQueue = useHubStore(s => {
+    if (!s.joined || s.status !== 'connected') return undefined;
+    const remote = s.devices.find(device => device.active && device.id !== s.deviceId && device.kind !== 'web');
+    return remote ? s.remoteQueues[remote.id] : undefined;
+  });
   if (orbitRole === 'guest') {
     return (
       <aside className="queue-panel queue-panel--orbit-guest">
@@ -43,10 +49,10 @@ export default function QueuePanel() {
       </aside>
     );
   }
-  return <QueuePanelHostOrSolo />;
+  return <QueuePanelHostOrSolo remoteQueue={remoteQueue} />;
 }
 
-function QueuePanelHostOrSolo() {
+function QueuePanelHostOrSolo({ remoteQueue }: { remoteQueue?: HubQueue }) {
   const { t } = useTranslation();
   const navigatePlaybackLibrary = usePlaybackLibraryNavigate();
   const orbitRole = useOrbitStore(s => s.role);
@@ -76,14 +82,22 @@ function QueuePanelHostOrSolo() {
   // Thin-state: the queue is the canonical `QueueItemRef[]`; rows resolve their
   // Track from the resolver. List, header, toolbar and id/length reads (save /
   // share / playlist) all read off the refs.
-  const queueItems = usePlayerStore(s => s.queueItems);
+  const localQueue = usePlayerStore(s => s.queueItems);
+  const remoteTracks = useMemo(() => remoteQueue?.tracks.map((track): Track => ({
+    ...track, title: track.title ?? track.id, artist: track.artist ?? '', album: track.album ?? '',
+    albumId: track.albumId ?? '', duration: track.durationSec ?? 0,
+  })), [remoteQueue]);
+  const remoteRefs = useMemo(() => remoteTracks?.map(track => ({ trackId: track.id, serverId: '' })), [remoteTracks]);
+  const queueItems = remoteRefs ?? localQueue;
   const servers = useAuthStore(s => s.servers);
   const activeServerId = useAuthStore(s => s.activeServerId);
   const queueServerId = usePlayerStore(s => s.queueServerId);
   const navidromePublicSharePageUrl = usePlayerStore(s => s.navidromePublicSharePageUrl);
   const publicShareQueueActive = isActivePublicShareQueue(queueServerId, queueItems);
-  const queueIndex = usePlayerStore(s => s.queueIndex);
-  const currentTrack = usePlayerStore(s => s.currentTrack);
+  const localIndex = usePlayerStore(s => s.queueIndex);
+  const localTrack = usePlayerStore(s => s.currentTrack);
+  const queueIndex = remoteQueue ? remoteQueue.index - remoteQueue.offset : localIndex;
+  const currentTrack = remoteQueue ? remoteTracks?.[queueIndex] ?? null : localTrack;
   const userRatingOverrides = usePlayerStore(s => s.userRatingOverrides);
   const isQueueVisible = usePlayerStore(s => s.isQueueVisible);
   const playTrack = usePlayerStore(s => s.playTrack);
@@ -133,11 +147,11 @@ function QueuePanelHostOrSolo() {
   const timelineRows = useMemo(() => {
     if (queueDisplayMode !== 'timeline') return undefined;
     return buildTimelineDisplayRows({
-      historyRefs: timelineHistoryRefs,
+      historyRefs: remoteQueue ? [] : timelineHistoryRefs,
       queueItems,
       queueIndex,
     });
-  }, [queueDisplayMode, timelineHistoryRefs, queueItems, queueIndex]);
+  }, [queueDisplayMode, timelineHistoryRefs, queueItems, queueIndex, remoteQueue]);
   const toolbarButtons = useQueueToolbarStore(s => s.buttons);
   const durationMode = useAuthStore(s => s.queueDurationDisplayMode);
   const setDurationMode = useAuthStore(s => s.setQueueDurationDisplayMode);
@@ -168,7 +182,7 @@ function QueuePanelHostOrSolo() {
     startDrag,
   } = useQueuePanelDrag({
     asideRef,
-    isQueueVisible,
+    isQueueVisible: isQueueVisible && !remoteQueue,
     moveQueueItems,
     enqueueAt,
     removeTrack,
@@ -268,7 +282,7 @@ function QueuePanelHostOrSolo() {
       ref={asideRef}
       className={`queue-panel${isQueueDrag ? ' queue-drop-active' : ''}`}
       onMouseMove={e => {
-        if (!isQueueDrag || !queueListRef.current) return;
+        if (remoteQueue || !isQueueDrag || !queueListRef.current) return;
         const items = queueListRef.current.querySelectorAll<HTMLElement>('[data-queue-idx]');
         let found = false;
         for (let i = 0; i < items.length; i++) {
@@ -301,7 +315,8 @@ function QueuePanelHostOrSolo() {
       <QueueHeader
         queue={queueItems}
         queueIndex={queueIndex}
-        activePlaylist={activePlaylist}
+        trackMetadata={remoteTracks}
+        activePlaylist={remoteQueue ? null : activePlaylist}
         isNowPlayingCollapsed={isNowPlayingCollapsed}
         setIsNowPlayingCollapsed={setIsNowPlayingCollapsed}
         durationMode={durationMode}
@@ -317,7 +332,7 @@ function QueuePanelHostOrSolo() {
           userRatingOverrides={userRatingOverrides}
           orbitAttributionLabel={orbitAttributionLabel}
           navigate={navigatePlaybackLibrary}
-          playbackSource={playbackSource}
+          playbackSource={remoteQueue ? null : playbackSource}
           normalizationEngine={normalizationEngine}
           normalizationEngineLive={normalizationEngineLive}
           normalizationNowDb={normalizationNowDb}
@@ -357,7 +372,7 @@ function QueuePanelHostOrSolo() {
       )}
 
       {activeTab === 'queue' ? (<>
-        {!isNowPlayingCollapsed && toolbarButtons.some(b => b.visible && b.id !== 'separator') && (
+        {!remoteQueue && !isNowPlayingCollapsed && toolbarButtons.some(b => b.visible && b.id !== 'separator') && (
           <QueueToolbar
             activePlaylist={activePlaylist}
             saveState={saveState}
@@ -395,7 +410,10 @@ function QueuePanelHostOrSolo() {
         queueDisplayMode={queueDisplayMode}
         emptyLabel={queueEmptyLabel}
         contextMenu={contextMenu}
-        playTrack={playTrack}
+        remoteTracks={remoteTracks}
+        playTrack={remoteQueue ? (track, _queue, _manual, _confirmed, index) => {
+          if (index !== undefined) hubCommand('playIndex', { index: index + remoteQueue.offset, trackId: track.id });
+        } : playTrack}
         activeTab={activeTab}
         queueListRef={queueListRef}
         suppressNextAutoScrollRef={suppressNextAutoScrollRef}
