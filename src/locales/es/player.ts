@@ -100,6 +100,7 @@ export const player = {
   hubPlayOn: 'Reproducir en',
   hubPlayingOn: 'Reproduciendo en {{name}}',
   hubDifferentServer: 'Utiliza un servidor de música o una cuenta diferentes',
+  hubCastingFrom: 'Transmitiendo desde {{name}}',
   hubTransferServerMismatch: 'Ese dispositivo utiliza un servidor de música o una cuenta diferentes, por lo que no se puede transferir la reproducción.',
   hubTransferTimeout: 'El dispositivo que estaba reproduciendo no respondió a tiempo. Se canceló la transferencia.',
   hubTransferQueueSaveFailed: 'El dispositivo que estaba reproduciendo no pudo guardar su cola. Se canceló la transferencia.',

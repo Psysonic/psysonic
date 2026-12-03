@@ -100,6 +100,7 @@ export const player = {
   hubPlayOn: 'Lejátszás ezen:',
   hubPlayingOn: 'Lejátszás itt: {{name}}',
   hubDifferentServer: 'Másik zenei szervert vagy fiókot használ',
+  hubCastingFrom: 'Küldés innen: {{name}}',
   hubTransferServerMismatch: 'Ez az eszköz másik zenei szervert vagy fiókot használ, ezért a lejátszás nem vihető át rá.',
   hubTransferTimeout: 'A lejátszó eszköz nem válaszolt időben. Az átvitel megszakítva.',
   hubTransferQueueSaveFailed: 'A lejátszó eszköz nem tudta menteni a várólistáját. Az átvitel megszakítva.',

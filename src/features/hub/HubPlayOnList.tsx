@@ -48,7 +48,7 @@ export function HubPlayOnList({ onPicked, className }: { onPicked?: () => void; 
         const body = (
           <>
             <Icon size={16} />
-            {isActive && d.castFrom && <span className="hub-cast-source">Casting from {d.castFrom}</span>}
+            {isActive && d.castFrom && <span className="hub-cast-source">{t('player.hubCastingFrom', { name: d.castFrom })}</span>}
             <span className="hub-device-row__name">
               {d.name}{d.id === myId ? ` (${t('settings.hubThisDevice')})` : ''}
               {playing && <span className="hub-device-row__playing">{playing}</span>}
@@ -61,7 +61,7 @@ export function HubPlayOnList({ onPicked, className }: { onPicked?: () => void; 
         return (
           <div key={d.id} className="hub-output">
             <button type="button" className={cls} disabled={blocked}
-              title={blocked ? t('player.hubDifferentServer') : isActive && d.castFrom ? `Casting from ${d.castFrom}` : undefined}
+              title={blocked ? t('player.hubDifferentServer') : isActive && d.castFrom ? t('player.hubCastingFrom', { name: d.castFrom }) : undefined}
               onClick={() => { if (!isActive || players.some(device => device.follower)) hubTransferTo(d.id); onPicked?.(); }}>
               {body}
             </button>

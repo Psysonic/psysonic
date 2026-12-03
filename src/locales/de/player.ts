@@ -100,6 +100,7 @@ export const player = {
   hubPlayOn: 'Abspielen auf',
   hubPlayingOn: 'Wiedergabe auf {{name}}',
   hubDifferentServer: 'Verwendet einen anderen Musikserver oder ein anderes Konto',
+  hubCastingFrom: 'Gestreamt von {{name}}',
   hubTransferServerMismatch: 'Dieses Gerät verwendet einen anderen Musikserver oder ein anderes Konto. Die Wiedergabe kann daher nicht übertragen werden.',
   hubTransferTimeout: 'Das abspielende Gerät hat nicht rechtzeitig geantwortet. Die Übertragung wurde abgebrochen.',
   hubTransferQueueSaveFailed: 'Das abspielende Gerät konnte seine Warteschlange nicht speichern. Die Übertragung wurde abgebrochen.',
