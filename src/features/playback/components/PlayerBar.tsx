@@ -34,7 +34,7 @@ import { PlayerOverflowMenu } from '@/features/playback/components/playerBar/Pla
 import { ScrobbleActionButton } from '@/features/playback/components/playerBar/ScrobbleStatus';
 import { useFloatingPlayerBar } from '@/features/playback/hooks/useFloatingPlayerBar';
 import { useUtilityOverflowMenu } from '@/features/playback/hooks/useUtilityOverflowMenu';
-import { HubDevicePicker, HubPlayingOnStrip, useHubRemote } from '@/features/hub';
+import { HubDevicePicker, HubPlayingOnStrip, hubRemoteVolumeFixed, useHubRemote } from '@/features/hub';
 import {
   usePlayerBarLayoutStore,
   type PlayerBarLayoutItemId,
@@ -92,6 +92,7 @@ export default function PlayerBar() {
   const currentTrack = hubRemote?.track ?? localTrack;
   const isPlaying = hubRemote ? hubRemote.state.playing === true : localPlaying;
   const volume = hubRemote && typeof hubRemote.state.volume === 'number' ? hubRemote.state.volume : localVolume;
+  const volumeFixed = hubRemoteVolumeFixed(hubRemote);
   const repeatMode = hubRemote?.state.repeat ?? localRepeat;
   const shuffleMode = hubRemote?.state.shuffle ?? localShuffle;
   const enrichmentPrimaryId = useAuthStore(s => s.enrichmentPrimaryId);
@@ -332,6 +333,7 @@ export default function PlayerBar() {
             handleVolumeWheel={handleVolumeWheel}
             volumeStyle={volumeStyle}
             inputId="player-volume"
+            volumeFixed={volumeFixed}
             t={t}
           />
         </>
@@ -353,6 +355,7 @@ export default function PlayerBar() {
           handleVolume={handleVolume}
           handleVolumeWheel={handleVolumeWheel}
           volumeStyle={volumeStyle}
+          volumeFixed={volumeFixed}
           t={t}
         />
       )}

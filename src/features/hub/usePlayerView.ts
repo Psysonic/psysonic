@@ -1,5 +1,5 @@
 import { usePlayerStore } from '@/features/playback';
-import { useHubRemote } from './useHubRemote';
+import { hubRemoteVolumeFixed, useHubRemote } from './useHubRemote';
 
 /**
  * "What should this screen show?" hooks. While another device is the active player
@@ -23,6 +23,11 @@ export function useViewVolume() {
   const remote = useHubRemote();
   const local = usePlayerStore(s => s.volume);
   return remote && typeof remote.state.volume === 'number' ? remote.state.volume : local;
+}
+
+/** True while the active remote player sets its volume on the device itself (phones and TVs). */
+export function useViewVolumeFixed() {
+  return hubRemoteVolumeFixed(useHubRemote());
 }
 
 export function useViewRepeat() {

@@ -1,4 +1,4 @@
-import { useViewVolume } from '@/features/hub';
+import { useViewVolume, useViewVolumeFixed } from '@/features/hub';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Volume2, VolumeX } from 'lucide-react';
@@ -33,12 +33,16 @@ export const FsVolume = memo(function FsVolume({
 }: FsVolumeProps) {
   const { t } = useTranslation();
   const displayVolume = useViewVolume();
+  // A phone or TV playing through the hub sets its volume with its own buttons.
+  const fixed = useViewVolumeFixed();
   const { volume, setVolume, muted, toggleMute } = useVolumeToggle(displayVolume);
   const label = muted ? t('player.unmute') : t('player.mute');
+  const containerClass = fixed ? `${className ?? ''} fs-volume--fixed`.trim() : className;
   return (
-    <div className={className}>
+    <div className={containerClass}>
       <button
         className={buttonClassName}
+        disabled={fixed}
         aria-label={label}
         data-tooltip={showTooltip ? label : undefined}
         onClick={toggleMute}
@@ -55,7 +59,12 @@ export const FsVolume = memo(function FsVolume({
         onChange={e => setVolume(parseFloat(e.target.value))}
         aria-label={t('player.volume')}
         aria-valuetext={`${Math.round(volume * 100)}%`}
+        aria-describedby={fixed ? 'fs-volume-fixed-hint' : undefined}
+        disabled={fixed}
       />
+      {fixed && (
+        <span id="fs-volume-fixed-hint" className="fs-volume-fixed-hint">{t('player.hubVolumeOnDevice')}</span>
+      )}
     </div>
   );
 });

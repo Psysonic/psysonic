@@ -29,6 +29,12 @@ export function selectHubRemote(s: Snap): HubRemote | null {
 
 export const getHubRemote = () => selectHubRemote(useHubStore.getState());
 
+/**
+ * The active remote player sets its volume with its own buttons (phones and TVs, `fixedVolume`):
+ * the hub drops volume commands to it, so no screen offers a usable volume slider for it.
+ */
+export const hubRemoteVolumeFixed = (remote: HubRemote | null): boolean => remote?.device.fixedVolume === true;
+
 /** Position of the remote track right now, extrapolated while it is playing. */
 export function remotePosition(state: HubRemoteState, stateAt: number, now = Date.now()): number {
   const base = (state.positionSec ?? 0) + (state.playing ? (now - stateAt) / 1000 : 0);

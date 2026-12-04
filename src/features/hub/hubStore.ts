@@ -15,11 +15,13 @@ export type HubStatus =
 export interface HubDevice {
   id: string;
   name: string;
-  kind: 'desktop' | 'phone' | 'web';
+  kind: 'desktop' | 'phone' | 'tv' | 'web';
   active: boolean;
   follower?: boolean;
   groupCapable?: boolean;
   castFrom?: string;
+  /** Phones and TVs set their volume with their own buttons; the hub drops volume commands to them. */
+  fixedVolume?: boolean;
   /** Hashes of the music server + account this device uses (see hubServerKeys.ts). */
   server?: string[];
 }

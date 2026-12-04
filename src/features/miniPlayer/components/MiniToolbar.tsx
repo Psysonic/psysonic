@@ -7,6 +7,15 @@ import type { MiniSyncPayload } from '@/features/miniPlayer/utils/miniPlayerBrid
 import { getTransitionMode } from '@/features/playback/utils/playback/playbackTransition';
 import { MiniDevicePicker } from '@/features/miniPlayer/components/MiniDevicePicker';
 
+/** The note is wider than the slider the popover is placed for: widen it around the same centre. */
+const FIXED_POP_WIDTH = 150;
+function fixedPopStyle(style: React.CSSProperties): React.CSSProperties {
+  const left = typeof style.left === 'number' ? style.left : 6;
+  const width = typeof style.width === 'number' ? style.width : FIXED_POP_WIDTH;
+  const centred = left + width / 2 - FIXED_POP_WIDTH / 2;
+  return { ...style, width: FIXED_POP_WIDTH, left: Math.max(6, Math.min(centred, window.innerWidth - FIXED_POP_WIDTH - 6)) };
+}
+
 interface Props {
   state: MiniSyncPayload;
   volume: number;
@@ -34,6 +43,11 @@ export function MiniToolbar({
   queueOpen, toggleQueue, t,
 }: Props) {
   const mode = getTransitionMode(state);
+  // A phone or TV playing through the hub sets its volume with its own buttons.
+  const volumeFixed = state.volumeFixed === true;
+  const volumeTooltip = volumeFixed
+    ? t('player.hubVolumeOnDevice')
+    : volume === 0 ? t('player.volume') : `${t('player.volume')} ${Math.round(volume * 100)}%`;
 
   return (
     <div className="mini-player__toolbar" data-tauri-drag-region="false">
@@ -43,14 +57,28 @@ export function MiniToolbar({
           type="button"
           className={`mini-player__tool${volumeOpen ? ' mini-player__tool--active' : ''}`}
           onClick={() => setVolumeOpen(v => !v)}
-          onContextMenu={(e) => { e.preventDefault(); toggleMute(); }}
+          onContextMenu={(e) => { e.preventDefault(); if (!volumeFixed) toggleMute(); }}
           data-tauri-drag-region="false"
-          data-tooltip={volume === 0 ? t('player.volume') : `${t('player.volume')} ${Math.round(volume * 100)}%`}
+          data-tooltip={volumeTooltip}
           aria-label={t('player.volume')}
+          aria-description={volumeFixed ? t('player.hubVolumeOnDevice') : undefined}
+          aria-expanded={volumeOpen}
         >
           {volume === 0 ? <VolumeX size={13} /> : <Volume2 size={13} />}
         </button>
-        {volumeOpen && createPortal(
+        {volumeOpen && volumeFixed && createPortal(
+          <div
+            ref={volumePopRef}
+            className="mini-player__volume-popover mini-player__volume-popover--fixed"
+            style={fixedPopStyle(volumePopStyle)}
+            data-tauri-drag-region="false"
+            role="status"
+          >
+            {t('player.hubVolumeOnDevice')}
+          </div>,
+          document.body,
+        )}
+        {volumeOpen && !volumeFixed && createPortal(
           <div
             ref={volumePopRef}
             className="mini-player__volume-popover"

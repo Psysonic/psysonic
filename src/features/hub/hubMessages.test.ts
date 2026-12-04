@@ -11,6 +11,16 @@ describe('reading hub messages', () => {
     expect(readHubDevices(devices)).toEqual(devices);
   });
 
+  it('keeps TVs and the volume lock of phones and TVs', () => {
+    const devices = [
+      { id: 'tv', name: 'Living room TV', kind: 'tv', active: true, fixedVolume: true },
+      { id: 'cast', name: 'Kitchen speaker', kind: 'phone', active: false, castFrom: 'Phone' },
+    ];
+    expect(readHubDevices(devices)).toEqual(devices);
+    expect(readHubDevices([{ id: 'x', kind: 'phone', active: false, fixedVolume: 'yes' }]))
+      .toEqual([{ id: 'x', name: '', kind: 'phone', active: false }]);
+  });
+
   it('gives an empty list for anything that is not an array', () => {
     expect(readHubDevices('devices')).toEqual([]);
     expect(readHubDevices({ length: 1, 0: {} })).toEqual([]);

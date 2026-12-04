@@ -1,12 +1,11 @@
 import { createPortal } from 'react-dom';
 import { emit } from '@tauri-apps/api/event';
 import { useTranslation } from 'react-i18next';
-import { Check, Globe, Monitor, MonitorSpeaker, Smartphone } from 'lucide-react';
+import { Check, MonitorSpeaker } from 'lucide-react';
 import { useMiniAnchoredPopover } from '@/features/miniPlayer/hooks/useMiniAnchoredPopover';
-import { deviceCompatible } from '@/features/hub';
+import { deviceCompatible, HubDeviceIcon } from '@/features/hub';
 import type { MiniHubInfo } from '@/features/miniPlayer/utils/miniPlayerBridge';
 
-const KIND_ICON = { desktop: Monitor, phone: Smartphone, web: Globe } as const;
 
 /**
  * "Play on…" button for the mini player. The mini runs in its own window, so the
@@ -43,7 +42,6 @@ export function MiniDevicePicker({ hub }: { hub: MiniHubInfo }) {
         >
           <div className="hub-device-title">{t('player.hubPlayOn')}</div>
           {players.map(d => {
-            const Icon = KIND_ICON[d.kind as keyof typeof KIND_ICON] ?? Monitor;
             const blocked = !d.active && !deviceCompatible(source, d, hub.serverCheck);
             return (
               <button
@@ -58,7 +56,7 @@ export function MiniDevicePicker({ hub }: { hub: MiniHubInfo }) {
                   setOpen(false);
                 }}
               >
-                <Icon size={14} />
+                <HubDeviceIcon device={d} size={14} />
                 <span className="hub-device-row__name">
                   {d.name}{d.id === hub.myId ? ` (${t('settings.hubThisDevice')})` : ''}
                 </span>

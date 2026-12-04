@@ -1,11 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { Cast, Globe, Monitor, Smartphone } from 'lucide-react';
+import { HubDeviceIcon } from './HubDeviceIcon';
 import { useHubStore, type HubDevice, type HubRemoteState } from './hubStore';
 import { hubSelectOutput, hubTransferTo } from './hubSession';
 import { deviceCompatible } from './compat';
 import { HubControlSwitch } from './HubControlSwitch';
-
-const KIND_ICON = { desktop: Monitor, phone: Smartphone, web: Globe } as const;
 
 /** What a device is playing, as "Title — Artist" (only for the one playing through the hub). */
 function nowPlayingOn(device: HubDevice, state: HubRemoteState | null): string {
@@ -41,13 +39,12 @@ export function HubPlayOnList({ onPicked, className }: { onPicked?: () => void; 
         <HubControlSwitch />
       </div>
       {players.map(d => {
-        const Icon = d.castFrom ? Cast : KIND_ICON[d.kind] ?? Monitor;
         const isActive = d.id === active?.id;
         const blocked = !isActive && !deviceCompatible(source, d, serverCheck);
         const playing = nowPlayingOn(d, remoteState);
         const body = (
           <>
-            <Icon size={16} />
+            <HubDeviceIcon device={d} cast size={16} />
             {isActive && d.castFrom && <span className="hub-cast-source">{t('player.hubCastingFrom', { name: d.castFrom })}</span>}
             <span className="hub-device-row__name">
               {d.name}{d.id === myId ? ` (${t('settings.hubThisDevice')})` : ''}

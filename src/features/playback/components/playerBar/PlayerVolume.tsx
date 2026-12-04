@@ -18,20 +18,27 @@ interface Props {
   /** 'menu-only' adds the --menu-only modifier to the slider wrap, widening
    *  it when the menu is in volume-only mode. */
   wrapModifier?: 'menu-only';
+  /**
+   * The active hub player sets its volume with its own buttons (a phone or TV): the slider is
+   * shown greyed out with a note instead of being usable.
+   */
+  volumeFixed?: boolean;
   t: TFunction;
 }
 
 export function PlayerVolume({
   volume, setVolume, premuteVolumeRef, showVolPct, setShowVolPct,
   handleVolume, handleVolumeWheel, volumeStyle, inputId,
-  sectionModifier, wrapModifier, t,
+  sectionModifier, wrapModifier, volumeFixed = false, t,
 }: Props) {
-  const sectionClass = `player-volume-section${sectionModifier ? ` player-volume-section--${sectionModifier}` : ''}`;
+  const sectionClass = `player-volume-section${sectionModifier ? ` player-volume-section--${sectionModifier}` : ''}${volumeFixed ? ' player-volume-section--fixed' : ''}`;
+  const hintId = `${inputId}-fixed-hint`;
   const wrapClass = `player-volume-slider-wrap${wrapModifier ? ` player-volume-slider-wrap--${wrapModifier}` : ''}`;
   return (
     <div className={sectionClass}>
       <button
         className="player-btn player-btn-sm"
+        disabled={volumeFixed}
         onClick={() => {
           if (volume === 0) {
             setVolume(premuteVolumeRef.current);
@@ -46,8 +53,8 @@ export function PlayerVolume({
       >
         {volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
       </button>
-      <div className={wrapClass} onWheel={handleVolumeWheel}>
-        {showVolPct && (
+      <div className={wrapClass} onWheel={volumeFixed ? undefined : handleVolumeWheel}>
+        {showVolPct && !volumeFixed && (
           <span className="player-volume-pct" style={{ left: `${volume * 100}%` }}>
             {Math.round(volume * 100)}%
           </span>
@@ -62,10 +69,15 @@ export function PlayerVolume({
           onChange={handleVolume}
           style={volumeStyle}
           aria-label={t('player.volume')}
+          aria-describedby={volumeFixed ? hintId : undefined}
+          disabled={volumeFixed}
           className="player-volume-slider"
           onMouseEnter={() => setShowVolPct(true)}
           onMouseLeave={() => setShowVolPct(false)}
         />
+        {volumeFixed && (
+          <span id={hintId} className="player-volume-fixed-hint">{t('player.hubVolumeOnDevice')}</span>
+        )}
       </div>
     </div>
   );

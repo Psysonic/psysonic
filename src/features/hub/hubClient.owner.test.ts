@@ -345,3 +345,26 @@ describe('hub client: the player applies queue edits from remotes and saves them
     expect(lastSaved()).toEqual(['a', 'b']);
   });
 });
+
+describe('hub client: a phone or TV keeps its own volume', () => {
+  let stop: () => void;
+  const tv = { id: 'tv', name: 'Living room TV', kind: 'tv', active: true, fixedVolume: true };
+  const me = { id: 'desk-me', name: 'Desk', kind: 'desktop', active: false };
+
+  beforeEach(async () => {
+    getPlayQueueMock.mockResolvedValue({ songs: ['a'].map(song), current: 'a', position: 0 });
+    usePlayerStore.setState({ queueItems: [{ serverId: 'srv', trackId: 'a' }], queueIndex: 0, currentTrack: track('a'), isPlaying: false, volume: 0.5 });
+    stop = await connect([tv, me], { from: 'tv', trackId: 'a', playing: true, volume: 0.8 });
+  });
+  afterEach(() => stop());
+
+  it('sends no volume command and leaves both levels as they are', async () => {
+    usePlayerStore.getState().setVolume(0.2);
+    usePlayerStore.getState().togglePlay();
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(commands().map(m => m.action)).toEqual(['toggle']);
+    expect(useHubStore.getState().remoteState?.volume).toBe(0.8);
+    expect(usePlayerStore.getState().volume).toBe(0.5);
+  });
+});

@@ -26,6 +26,28 @@ export function hubAddressEncryptedByDefault(input: string): boolean {
 }
 
 /**
+ * The hub's HTTP address for `route` (e.g. `/quick-connect/check`), from the address the user typed:
+ * the same scheme choice as the socket, ws(s) read as http(s), and a `/ws` path left out.
+ */
+export function toHubHttpUrl(input: string, route: string): string | null {
+  const raw = input.trim();
+  if (!raw) return null;
+  try {
+    const u = new URL(withHubScheme(raw));
+    if (u.protocol === 'ws:') u.protocol = 'http:';
+    else if (u.protocol === 'wss:') u.protocol = 'https:';
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    const base = u.pathname.replace(/\/+$/, '').replace(/\/ws$/, '');
+    u.pathname = `${base}/${route.replace(/^\/+/, '')}`;
+    u.search = '';
+    u.hash = '';
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
  * http(s)://host:port -> ws(s)://host:port/ws ; accepts ws(s):// as-is.
  * An address without a scheme connects encrypted, except to a host on the
  * local network: the hello frame carries the token.

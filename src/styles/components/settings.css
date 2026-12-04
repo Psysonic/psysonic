@@ -782,6 +782,85 @@ span.settings-server-use-active-slot {
   color: var(--danger);
 }
 
+/* Sign in a TV (Quick Connect): code, question, done; the error line keeps its place. */
+.hub-qc,
+.hub-qc-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hub-qc-text {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.hub-qc-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hub-qc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Field and buttons share one height, so the row reads as one line. */
+.hub-qc-row .btn,
+.hub-qc-code {
+  height: 36px;
+  box-sizing: border-box;
+}
+
+.hub-qc-code {
+  width: 8.5rem;
+  padding-block: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-qc-question {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hub-qc-done {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hub-qc-done svg {
+  color: var(--positive);
+}
+
+.hub-qc-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.hub-qc-question:focus-visible,
+.hub-qc-done:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
 .hub-settings-devices {
   display: flex;
   flex-direction: column;
@@ -798,6 +877,34 @@ span.settings-server-use-active-slot {
   background: var(--bg-card);
   font-size: 13px;
   color: var(--text-primary);
+}
+
+/* Last row of the device list: signs in a TV, quieter than a device. */
+.hub-settings-device-add {
+  font: inherit;
+  font-size: 13px;
+  width: 100%;
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-align: left;
+}
+
+.hub-settings-device-add:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.hub-settings-device-add:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hub-settings-device-signin {
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
 }
 
 .hub-settings-device.is-active {

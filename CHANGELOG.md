@@ -139,6 +139,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Optionally keeps settings identical on every device: playback, volume normalization, lyrics, appearance, equalizer and key bindings. Which of them are shared is chosen on the hub's web page.
 * An address typed without `http://` or `https://` connects encrypted unless it is on your local network, and the settings warn when a connection is unencrypted. Your music server's credentials never leave the device.
 * The hub never sees your music server's address or user name, only a key derived from them and the hub token. Update the hub and the app on all devices together: until then, devices on different versions count as using different music servers.
+* Phones and TVs keep their own volume: while one of them plays, the volume slider in Psysonic is greyed out and says to set the volume on the device. TVs have their own icon in the device lists.
+* Sign in a TV with the code it shows: under **Play on → Sign in a TV…** or as the last row of the device list in the hub settings. Psysonic shows the TV's name and asks before connecting it.
 
 ### Copy the update command with one click
 

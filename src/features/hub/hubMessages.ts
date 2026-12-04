@@ -20,7 +20,7 @@ const MAX_ID_LENGTH = 200;
 const MAX_TEXT_LENGTH = 512;
 const MAX_SERVER_KEYS = 8;
 
-const DEVICE_KINDS: readonly HubDevice['kind'][] = ['desktop', 'phone', 'web'];
+const DEVICE_KINDS: readonly HubDevice['kind'][] = ['desktop', 'phone', 'tv', 'web'];
 const REPEAT_MODES: readonly NonNullable<HubRemoteState['repeat']>[] = ['off', 'all', 'one'];
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -61,6 +61,7 @@ function readDevice(raw: unknown): HubDevice | null {
     follower: flag(raw.follower),
     groupCapable: flag(raw.groupCapable),
     castFrom: text(raw.castFrom),
+    fixedVolume: flag(raw.fixedVolume),
     server,
   });
 }

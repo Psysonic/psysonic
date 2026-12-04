@@ -5,6 +5,7 @@ import { renderWithProviders } from '@/test/helpers/renderWithProviders';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { resetAllStores } from '@/test/helpers/storeReset';
 import { onInvoke } from '@/test/mocks/tauri';
+import { useHubStore } from '@/features/hub';
 
 beforeEach(() => {
   resetAllStores();
@@ -45,6 +46,21 @@ describe('FsVolume', () => {
     expect(getByLabelText('Mute')).not.toHaveAttribute('data-tooltip');
     rerender(<FsVolume showTooltip />);
     expect(getByLabelText('Mute')).toHaveAttribute('data-tooltip', 'Mute');
+  });
+
+  it('greys the slider out with a note while a phone or TV plays through the hub', () => {
+    useHubStore.setState({
+      status: 'connected', joined: true, deviceId: 'desk-me',
+      devices: [{ id: 'tv', name: 'TV', kind: 'tv', active: true, fixedVolume: true }],
+      remoteState: { from: 'tv', ts: 1, trackId: 't', playing: true, volume: 0.7 },
+    });
+    const { getByLabelText, getByText } = renderWithProviders(<FsVolume className="fs-volume" />);
+    const slider = getByLabelText('Volume') as HTMLInputElement;
+    expect(slider).toBeDisabled();
+    expect(getByLabelText('Mute')).toBeDisabled();
+    expect(slider).toHaveAccessibleDescription('Adjust volume on the device');
+    expect(getByText('Adjust volume on the device')).toBeInTheDocument();
+    expect(slider.closest('.fs-volume')).toHaveClass('fs-volume--fixed');
   });
 
   it('passes each mode its own class names so the styling attaches', () => {
