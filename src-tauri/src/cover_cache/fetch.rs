@@ -3,7 +3,8 @@ use reqwest::Client;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use url::Url;
 
-const SUBSONIC_CLIENT: &str = "Psysonic";
+/// The app's one `c` value; a name of its own here was a player of its own in Navidrome.
+use psysonic_integration::subsonic::SUBSONIC_CLIENT_ID as SUBSONIC_CLIENT;
 
 /// Total cover fetch attempts (1 initial + retries). A busy server can answer
 /// covers with 5xx/429/timeouts under our own backfill load, so a couple of
@@ -127,7 +128,10 @@ async fn fetch_cover_once(
         registry,
         server_ref,
         url,
-        client.get(url),
+        client.get(url).header(
+            reqwest::header::USER_AGENT,
+            psysonic_core::user_agent::subsonic_wire_user_agent(),
+        ),
     );
     let resp = match req.send().await {
         Ok(r) => r,

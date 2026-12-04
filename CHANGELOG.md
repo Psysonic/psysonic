@@ -367,6 +367,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Every cover that finished loading made every cover on screen redraw, including the queue and track rows. While a page was still loading covers, the app kept redrawing about ten times a second. A large playlist page could take 30 seconds to settle; it now settles in about a second and a half, and album pages are several times faster.
 
+### Navidrome keeps one player per device
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1923](https://github.com/Psysonic/psysonic/pull/1923)**
+
+* Navidrome added a new entry under Players with every Psysonic update, and more for the cover cache and for requests sent right after startup. Settings made on a player, such as transcoding or scrobbling, were lost with each new entry. Psysonic now identifies itself the same way on every request and across updates, so Navidrome keeps using one player per device.
+* Older entries stay in Navidrome's player list; you can delete them there.
+
 ## Changed
 
 ### Continue listening remembers a list from its first song
