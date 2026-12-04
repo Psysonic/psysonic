@@ -502,6 +502,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Hub — installation guide in the settings and help; salted server keys (PR #1916)',
       'Login — current icon, wordmark and slogan; restore from backup before the first login (PR #1917)',
       'Hub — fixed volume on phones and TVs; sign in a TV with a code (PR #1919)',
+      'Resume — Continue listening remembers a list from its first played song (PR #1920)',
     ],
   },
   {
