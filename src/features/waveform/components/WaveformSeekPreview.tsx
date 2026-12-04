@@ -20,7 +20,7 @@ export function SeekbarPreview({ style, label, selected, onClick }: Props) {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let heights: Float32Array | null = null;
-    if (style === 'truewave' || style === 'pseudowave') {
+    if (style === 'truewave') {
       heights = makeHeights('seekbar-preview-demo');
     } else if (style === 'finewave') {
       heights = makeFineDemoHeights('seekbar-preview-demo');

@@ -82,7 +82,7 @@ export const help = {
   q30: 'Minuteur de mise en veille ?',
   a30: 'Cliquez sur l\'icône lune de la barre du lecteur pour ouvrir le minuteur. Choisissez une durée (ou « fin de la piste actuelle ») et Psysonic fait un fondu et met en pause à la fin. Le bouton affiche un anneau circulaire et un compte à rebours pendant que le minuteur tourne.',
   q31: 'Échelle UI, police, style de seekbar ?',
-  a31: 'Paramètres → Apparence — Échelle de l\'interface (80–125 % sans toucher à la taille système), Police (10 polices UI dont IBM Plex Mono, Fira Code, Geist, Golos Text…), Style de seekbar (Forme d\'onde analysée / Finewave (analysée, deux couches) / pseudowave déterministe / Ligne & Point / Barre / Barre épaisse / Segmenté / Néon / Onde pulsée / Traînée de particules / Remplissage liquide / Bande rétro).',
+  a31: 'Paramètres → Apparence — Échelle de l\'interface (80–125 % sans toucher à la taille système), Police (10 polices UI dont IBM Plex Mono, Fira Code, Geist, Golos Text…), Style de seekbar (Forme d\'onde analysée / Finewave (analysée, deux couches) / Ligne & Point / Barre / Barre épaisse / Segmenté / Néon / Onde complète / Traînée de particules / Remplissage liquide / Bande rétro).',
   q52: 'Visualiseur audio ?',
   a52: 'Paramètres → Apparence → Visualizer l\'active pour En cours, pour le lecteur plein écran ou pour les deux — chacun a son propre interrupteur. Choisissez spectre, oscilloscope, radial ou champ stéréo, prenez les couleurs de la pochette ou de votre thème et réglez sensibilité, réponse, images par seconde et marqueurs de crête. La radio internet est incluse tant que son graphe d\'égaliseur est actif.',
   q53: 'Où trouver d\'autres thèmes ?',

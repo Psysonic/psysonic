@@ -4,7 +4,7 @@ import type { AnimState } from '@/features/waveform/utils/waveformSeekHelpers';
 import {
   ANIMATED_STYLES, FLAT_WAVE_NORM, WAVE_MORPH_MS,
   binsToHeights, easeOutCubic, heightsNearlyEqual,
-  makeFlatWaveHeights, makeHeights,
+  makeFlatWaveHeights,
 } from '@/features/waveform/utils/waveformSeekHelpers';
 import { drawSeekbar } from '@/features/waveform/utils/waveformSeekRenderers';
 import { binsToFineHeights, makeFlatFineHeights } from '@/features/waveform/utils/waveformFine';
@@ -21,9 +21,8 @@ interface Args {
   animStateRef: React.MutableRefObject<AnimState>;
 }
 
-/** Manages `heightsRef` for the seekbar: bootstraps deterministic bars for
- *  pseudowave, animates a morph between waveform analysis updates, and falls
- *  back to a flat wave when no bins exist yet. */
+/** Manages `heightsRef` for the seekbar: animates a morph between waveform
+ *  analysis updates and falls back to a flat wave when no bins exist yet. */
 export function useWaveformHeights({
   trackId, waveformBins, seekbarStyle,
   heightsRef, canvasRef, styleRef, progressRef, bufferedRef, animStateRef,
@@ -35,17 +34,6 @@ export function useWaveformHeights({
   useEffect(() => {
     if (!trackId) {
       heightsRef.current = null;
-      return;
-    }
-    // Pseudowave is the deterministic per-track-ID variant — no analysis needed,
-    // no morph animation, no flat-fallback. It just sits there looking like a
-    // waveform.
-    if (seekbarStyle === 'pseudowave') {
-      heightsRef.current = makeHeights(trackId);
-      const canvas = canvasRef.current;
-      if (canvas && !ANIMATED_STYLES.has(seekbarStyle)) {
-        drawSeekbar(canvas, seekbarStyle, heightsRef.current, progressRef.current, bufferedRef.current, animStateRef.current);
-      }
       return;
     }
     if (waveformBins && waveformBins.length > 0) {
