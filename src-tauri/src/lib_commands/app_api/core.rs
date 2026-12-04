@@ -239,6 +239,33 @@ pub(crate) fn set_subsonic_wire_user_agent(
     if ua.is_empty() {
         return Err("user agent is empty".to_string());
     }
+    apply_wire_user_agent(&app_handle, ua)?;
+    if let Some(path) = wire_user_agent_file(&app_handle) {
+        if std::fs::read_to_string(&path)
+            .ok()
+            .as_deref()
+            .map(str::trim)
+            != Some(ua)
+        {
+            if let Some(dir) = path.parent() {
+                let _ = std::fs::create_dir_all(dir);
+            }
+            let _ = std::fs::write(&path, ua);
+        }
+    }
+    Ok(())
+}
+
+/// Where the last User-Agent reported by the main WebView is kept.
+fn wire_user_agent_file(app_handle: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    app_handle
+        .path()
+        .app_data_dir()
+        .ok()
+        .map(|dir| dir.join("subsonic-wire-user-agent.txt"))
+}
+
+fn apply_wire_user_agent(app_handle: &tauri::AppHandle, ua: &str) -> Result<(), String> {
     let mut guard = runtime_subsonic_wire_user_agent()
         .write()
         .map_err(|_| "user agent state poisoned".to_string())?;
@@ -248,4 +275,21 @@ pub(crate) fn set_subsonic_wire_user_agent(
 
     crate::audio::refresh_http_user_agent(&app_handle.state::<crate::audio::AudioEngine>(), ua);
     Ok(())
+}
+
+/// Use the WebView's User-Agent from the last run until the frontend reports
+/// the current one. Navidrome keys its players on the User-Agent too, so
+/// Rust requests made before that report (startup sync, resumed playback)
+/// would otherwise show up as a second `[psysonic]` player.
+pub(crate) fn restore_wire_user_agent(app_handle: &tauri::AppHandle) {
+    let Some(path) = wire_user_agent_file(app_handle) else {
+        return;
+    };
+    let Ok(saved) = std::fs::read_to_string(path) else {
+        return;
+    };
+    let ua = saved.trim();
+    if !ua.is_empty() {
+        let _ = apply_wire_user_agent(app_handle, ua);
+    }
 }

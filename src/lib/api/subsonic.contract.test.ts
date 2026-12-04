@@ -226,7 +226,7 @@ describe('getClient', () => {
       v: '1.16.1',
       f: 'json',
     });
-    expect(params.c).toMatch(/^psysonic\//);
+    expect(params.c).toBe('psysonic');
     expect(typeof params.t).toBe('string');
     expect(params.t).toHaveLength(32); // md5 hex
     expect(typeof params.s).toBe('string');
@@ -276,7 +276,7 @@ describe('buildStreamUrl', () => {
     expect(url.searchParams.get('u')).toBe('alice');
     expect(url.searchParams.get('v')).toBe('1.16.1');
     expect(url.searchParams.get('f')).toBe('json');
-    expect(url.searchParams.get('c')?.startsWith('psysonic/')).toBe(true);
+    expect(url.searchParams.get('c')).toBe('psysonic');
     expect(url.searchParams.get('t')).toHaveLength(32); // md5 hex
     expect(url.searchParams.get('s')).toBeTruthy();
   });
