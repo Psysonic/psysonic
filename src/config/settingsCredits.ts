@@ -501,6 +501,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Update window — copy button for the Flatpak, AUR and WinGet commands (PR #1914)',
       'Hub — installation guide in the settings and help; salted server keys (PR #1916)',
       'Login — current icon, wordmark and slogan; restore from backup before the first login (PR #1917)',
+      'Hub — fixed volume on phones and TVs; sign in a TV with a code (PR #1919)',
     ],
   },
   {
