@@ -369,6 +369,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Changed
 
+### Continue listening remembers a list from its first song
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1920](https://github.com/Psysonic/psysonic/pull/1920)**
+
+* An album or playlist now shows up in **Continue listening** as soon as one of its songs has started playing, not only after a song played to the end. Leave it for another list and it keeps the song and the second where you stopped.
+* Lists started in shuffle or in private mode are still not remembered, and playing a list to its last song still clears it.
+
 ### Code rewritten ahead of the app store releases
 
 **By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1821](https://github.com/Psysonic/psysonic/pull/1821)**

@@ -67,12 +67,14 @@ function noteSnapshot(state: PlayerSnapshot): void {
   if (!track) return;
   const sameTrack = snapshot?.track.id === track.id && snapshot.queueIndex === state.queueIndex;
   const positionSec = sameTrack && state.currentTime <= 0 ? snapshot!.positionSec : state.currentTime;
-  if (!sameTrack) {
-    const session = useResumePointsStore.getState().session;
+  const session = useResumePointsStore.getState().session;
+  if (!sameTrack && session?.finished && !isLastInQueue(state)) {
     // Moving back into the list after it ran out makes it resumable again.
-    if (session?.finished && !isLastInQueue(state)) {
-      useResumePointsStore.getState().updateSession({ finished: false });
-    }
+    useResumePointsStore.getState().updateSession({ finished: false });
+  }
+  // A track of the list that has started playing makes the list resumable.
+  if (session && !session.qualified && !state.currentRadio && state.currentTime > 0) {
+    useResumePointsStore.getState().updateSession({ qualified: true });
   }
   snapshot = {
     track,
@@ -121,7 +123,7 @@ function enterSession(state: PlayerSnapshot): void {
 
 /**
  * Turn queue changes into resume points: a list started from its page opens a
- * session, a track of it played to the end qualifies the session, and leaving
+ * session, a track of it that starts playing qualifies the session, and leaving
  * it (another list, a cleared queue) stores where playback stood. Running out
  * removes the point instead.
  */

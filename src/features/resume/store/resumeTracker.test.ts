@@ -173,6 +173,48 @@ describe('server queue replacement resume provenance', () => {
   });
 });
 
+describe('server queue sync on a list that has only started', () => {
+  it('keeps the point on its list when the server replaces the queue', async () => {
+    const serverId = useAuthStore.getState().activeServerId!;
+    const album = makeTracks(4, () => ({ album: 'Album A', albumId: ALBUM.id, serverId }));
+    await playList(album, { ...ALBUM, serverId });
+    usePlayerStore.setState({ currentTime: 33 });
+    const remoteTracks = makeTracks(3, () => ({ album: 'Album B', albumId: 'album-b', serverId, duration: 40 }));
+
+    applyMappedQueue(remoteTracks, { songs: remoteTracks, current: remoteTracks[1].id, position: 11_605 }, serverId, false, 0);
+
+    const saved = useResumePointsStore.getState().points;
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      kind: 'album', id: ALBUM.id, name: 'Album A', trackId: album[0].id, trackIndex: 0, trackCount: 4, positionSec: 33,
+    });
+    expect(useResumePointsStore.getState().session).toBeNull();
+
+    // Progress of the server's queue must not touch A's point.
+    usePlayerStore.setState({ currentTime: 20 });
+    await finishCurrentTrack();
+    expect(useResumePointsStore.getState().points).toEqual(saved);
+  });
+
+  it('keeps the list as the source when the server only moves the position', async () => {
+    const serverId = useAuthStore.getState().activeServerId!;
+    const album = makeTracks(4, () => ({ album: 'Album A', albumId: ALBUM.id, serverId }));
+    await playList(album, { ...ALBUM, serverId });
+    usePlayerStore.setState({ currentTime: 5 });
+    const source = usePlayerStore.getState().queueSource;
+
+    applyMappedQueue(album, { songs: album, current: album[1].id, position: 12_000 }, serverId, false, 0);
+
+    expect(usePlayerStore.getState().queueSource).toBe(source);
+    expect(useResumePointsStore.getState().session).toMatchObject({ id: ALBUM.id, qualified: true });
+    await vi.waitFor(() => expect(usePlayerStore.getState().queueIndex).toBe(1));
+    await playList(makeTracks(2));
+    expect(useResumePointsStore.getState().points[0]).toMatchObject({
+      id: ALBUM.id, trackId: album[1].id, trackIndex: 1, trackCount: 4,
+    });
+  });
+});
+
 describe('resume points', () => {
   it('stores where an album was left once one of its tracks played to the end', async () => {
     const album = await playList(makeTracks(5, () => ({ album: 'Night Drive' })), ALBUM);
@@ -193,11 +235,47 @@ describe('resume points', () => {
     });
   });
 
-  it('leaves no point when no track of the list finished', async () => {
-    await playList(makeTracks(5), ALBUM);
+  it('stores a point as soon as the first track of the list has played', async () => {
+    const album = await playList(makeTracks(5, () => ({ album: 'Night Drive' })), ALBUM);
+    usePlayerStore.setState({ currentTime: 12 });
+    expect(useResumePointsStore.getState().session?.qualified).toBe(true);
+
+    await playList(makeTracks(2));
+
+    expect(useResumePointsStore.getState().points[0]).toMatchObject({
+      kind: 'album', id: 'al-1', name: 'Night Drive', trackId: album[0]!.id, trackIndex: 0, positionSec: 12,
+    });
+  });
+
+  it('leaves no point when the list was replaced before it played', async () => {
+    await playList(makeTracks(3));
     usePlayerStore.setState({ currentTime: 120 });
+    await playList(makeTracks(5), ALBUM);
+    expect(useResumePointsStore.getState().session?.qualified).toBe(false);
     await playList(makeTracks(2));
     expect(useResumePointsStore.getState().points).toEqual([]);
+  });
+
+  it('keeps the track and second of a list when another list takes over', async () => {
+    const first = await playList(makeTracks(4, () => ({ album: 'First' })), ALBUM);
+    usePlayerStore.setState({ currentTime: 42 });
+    const second = await playList(makeTracks(3), PLAYLIST);
+    usePlayerStore.setState({ currentTime: 7 });
+    await playList(makeTracks(2));
+
+    const points = useResumePointsStore.getState().points;
+    expect(points.find(p => p.kind === 'album')).toMatchObject({
+      id: ALBUM.id, name: 'First', trackId: first[0]!.id, trackIndex: 0, positionSec: 42,
+    });
+    expect(points.find(p => p.kind === 'playlist')).toMatchObject({
+      id: PLAYLIST.id, name: 'Road mix', trackId: second[0]!.id, trackIndex: 0, positionSec: 7,
+    });
+  });
+
+  it('ignores progress of radio', async () => {
+    await playList(makeTracks(4), ALBUM);
+    usePlayerStore.setState({ currentRadio: { id: 'r', name: 'r', streamUrl: 'http://x' } as never, currentTime: 30 });
+    expect(useResumePointsStore.getState().session?.qualified).toBe(false);
   });
 
   it('names a playlist point after the playlist', async () => {
