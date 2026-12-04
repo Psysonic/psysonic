@@ -522,6 +522,16 @@ pub fn run() {
             #[cfg(debug_assertions)]
             startup::theme_watch::setup(app);
 
+            // Diagnostic build only: open the WebView inspector at startup when
+            // PSYSONIC_OPEN_DEVTOOLS is set, so it is reachable even when the
+            // page never renders and the context menu is unusable.
+            if std::env::var_os("PSYSONIC_OPEN_DEVTOOLS").is_some() {
+                if let Some(window) = app.get_webview_window("main") {
+                    crate::app_eprintln!("[diag] opening WebView inspector");
+                    window.open_devtools();
+                }
+            }
+
             // Follow the desktop's palette file, when this machine publishes one.
             desktop_palette::setup(app);
 
