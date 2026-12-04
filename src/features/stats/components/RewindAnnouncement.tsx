@@ -9,7 +9,7 @@ import { useYearRecapData } from '@/features/stats/hooks/useYearRecapData';
 import { buildRecapSlides, type RecapSlide } from '@/features/stats/utils/recapSlides/model';
 import {
   rewindYear,
-  SHOW_YEAR_RECAP,
+  useRewindVisible,
   useRewindAnnouncementStore,
   useRewindStoryStore,
 } from '@/features/stats/store/rewindStore';
@@ -44,7 +44,8 @@ export default function RewindAnnouncement() {
   const closeAnnouncement = useRewindAnnouncementStore(s => s.closeAnnouncement);
   const dismissReminder = useRewindAnnouncementStore(s => s.dismissReminder);
   const openStory = useRewindStoryStore(s => s.open);
-  const wanted = SHOW_YEAR_RECAP && announcedYear !== year && location.pathname === '/';
+  const visibleSeason = useRewindVisible();
+  const wanted = visibleSeason && announcedYear !== year && location.pathname === '/';
   const available = useRewindAvailable(year, wanted);
   const recap = useYearRecapData(year, available ? 1 : 0);
   const openRef = useRef<HTMLButtonElement | null>(null);

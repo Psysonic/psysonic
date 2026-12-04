@@ -4,7 +4,7 @@ import { Sparkles, X } from 'lucide-react';
 import { useRewindAvailable } from '@/features/stats/hooks/useRewindAvailable';
 import {
   rewindYear,
-  SHOW_YEAR_RECAP,
+  useRewindVisible,
   useRewindAnnouncementStore,
   useRewindStoryStore,
 } from '@/features/stats/store/rewindStore';
@@ -24,7 +24,8 @@ export default function RewindReminderBanner({ collapsed }: Props) {
   const reminderDismissedYear = useRewindAnnouncementStore(s => s.reminderDismissedYear);
   const dismissReminder = useRewindAnnouncementStore(s => s.dismissReminder);
   const openStory = useRewindStoryStore(s => s.open);
-  const wanted = SHOW_YEAR_RECAP && announcedYear === year && reminderDismissedYear !== year;
+  const visibleSeason = useRewindVisible();
+  const wanted = visibleSeason && announcedYear === year && reminderDismissedYear !== year;
   const available = useRewindAvailable(year, wanted);
 
   if (!wanted || !available) return null;

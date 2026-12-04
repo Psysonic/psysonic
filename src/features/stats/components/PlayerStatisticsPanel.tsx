@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   libraryGetPlayerStatsHeatmap,
@@ -10,12 +10,10 @@ import {
 } from '@/lib/api/library';
 import { usePlayerStatsLiveRefresh } from '@/features/stats/hooks/usePlayerStatsLiveRefresh';
 import { usePlayerStatsRecordingEnabled } from '@/features/stats/hooks/usePlayerStatsRecordingEnabled';
-import { useYearRecapData } from '@/features/stats/hooks/useYearRecapData';
-import { SHOW_YEAR_RECAP, useRewindAnnouncementStore } from '@/features/stats/store/rewindStore';
 import PlayerStatsHeatmap from '@/features/stats/components/PlayerStatsHeatmap';
 import PlayerStatsIndexRequiredNotice from '@/features/stats/components/PlayerStatsIndexRequiredNotice';
 import PlayerStatsRecentDays from '@/features/stats/components/PlayerStatsRecentDays';
-import YearRecapStory from '@/features/stats/components/YearRecapStory';
+import RewindCard from '@/features/stats/components/RewindCard';
 import { formatPlayerStatsListeningTotal } from '@/lib/format/formatHumanDuration';
 
 const currentCalendarYear = () => new Date().getFullYear();
@@ -31,10 +29,6 @@ export default function PlayerStatisticsPanel() {
   const [loading, setLoading] = useState(true);
   const [recentRefreshKey, setRecentRefreshKey] = useState(0);
   const [liveRefreshKey, setLiveRefreshKey] = useState(0);
-  const [recapRequestId, setRecapRequestId] = useState(0);
-  const [recapStoryOpen, setRecapStoryOpen] = useState(false);
-  const recapData = useYearRecapData(year, recapRequestId);
-  const resetRewindAnnouncement = useRewindAnnouncementStore(s => s.resetAnnouncement);
 
   useEffect(() => {
     if (!recordingEnabled) {
@@ -89,24 +83,6 @@ export default function PlayerStatisticsPanel() {
 
   usePlayerStatsLiveRefresh(refreshLive);
 
-  const [recapPending, setRecapPending] = useState(false);
-  useEffect(() => {
-    if (!recapPending) return;
-    if (recapData.error) {
-      // React Compiler set-state-in-effect rule: transient open-intent resolved from async load state.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRecapPending(false);
-      return;
-    }
-    if (!recapData.data) return;
-    setRecapStoryOpen(true);
-    setRecapPending(false);
-  }, [recapPending, recapData.data, recapData.error]);
-
-  const openRecap = () => {
-    setRecapRequestId(id => id + 1);
-    setRecapPending(true);
-  };
 
   if (!recordingEnabled) {
     return (
@@ -187,33 +163,7 @@ export default function PlayerStatisticsPanel() {
             <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>{t('statistics.playerEmpty')}</p>
           )}
 
-          {SHOW_YEAR_RECAP && !empty && (
-            <div className="year-recap-card">
-              <div className="year-recap-card-text">
-                <span className="year-recap-card-kicker">{t('statistics.recapIntroKicker')}</span>
-                <span className="year-recap-card-title">{t('statistics.recapCardTitle', { year })}</span>
-              </div>
-              <div className="year-recap-card-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={openRecap}
-                  disabled={recapData.loading && recapPending}
-                >
-                  <Sparkles size={16} />
-                  {recapData.loading && recapPending
-                    ? t('statistics.computing')
-                    : t('statistics.recapCardCta')}
-                </button>
-                {import.meta.env.DEV && (
-                  // Dev-only test aid: brings the Mainstage announcement back.
-                  <button type="button" className="btn btn-surface" onClick={resetRewindAnnouncement}>
-                    Reset announcement (dev)
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+          <RewindCard />
 
           <PlayerStatsHeatmap
             year={year}
@@ -232,9 +182,6 @@ export default function PlayerStatisticsPanel() {
         />
       )}
 
-      {SHOW_YEAR_RECAP && recapStoryOpen && recapData.data && (
-        <YearRecapStory data={recapData.data} onClose={() => setRecapStoryOpen(false)} />
-      )}
     </div>
   );
 }

@@ -826,3 +826,19 @@
   background: var(--accent);
   border: 2px solid var(--bg-sidebar, var(--bg-app));
 }
+
+/* Dev builds only: season override and announcement reset on Player stats. */
+.rewind-dev-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.rewind-dev-controls .is-active {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}

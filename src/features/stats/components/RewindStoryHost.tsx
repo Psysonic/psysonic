@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useYearRecapData } from '@/features/stats/hooks/useYearRecapData';
 import YearRecapStory from '@/features/stats/components/YearRecapStory';
-import { SHOW_YEAR_RECAP, useRewindStoryStore } from '@/features/stats/store/rewindStore';
+import { rewindYear, useRewindStoryStore, useRewindVisible } from '@/features/stats/store/rewindStore';
 import { showToast } from '@/lib/dom/toast';
 import { useTranslation } from 'react-i18next';
 
@@ -11,7 +11,8 @@ export default function RewindStoryHost() {
   const openYear = useRewindStoryStore(s => s.openYear);
   const close = useRewindStoryStore(s => s.close);
   const [requestId, setRequestId] = useState(0);
-  const year = openYear ?? new Date().getFullYear();
+  const visible = useRewindVisible();
+  const year = openYear ?? rewindYear();
   const recap = useYearRecapData(year, requestId);
 
   useEffect(() => {
@@ -27,6 +28,6 @@ export default function RewindStoryHost() {
     }
   }, [openYear, recap.error, close, t]);
 
-  if (!SHOW_YEAR_RECAP || openYear === null || !recap.data) return null;
+  if (!visible || openYear === null || !recap.data) return null;
   return <YearRecapStory data={recap.data} onClose={close} />;
 }

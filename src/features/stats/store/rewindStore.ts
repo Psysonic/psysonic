@@ -2,13 +2,49 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 /**
- * Rewind is finished but stays hidden in release builds until it is announced;
- * dev builds show it for review.
+ * Rewind season: Dec 24 through Jan 31, local time, both days included.
+ * Outside it the card, the Mainstage pop-up and the sidebar reminder stay
+ * hidden. Later the same window also switches seasonal touches on.
  */
-export const SHOW_YEAR_RECAP = import.meta.env.DEV;
+export function isRewindSeason(date: Date): boolean {
+  const month = date.getMonth();
+  return (month === 11 && date.getDate() >= 24) || month === 0;
+}
 
-/** The Rewind year the app announces and opens: the current calendar year. */
-export const rewindYear = () => new Date().getFullYear();
+/**
+ * The year Rewind covers on `date`: the running year in the last week of
+ * December (plays up to that day), the year just ended during January.
+ */
+export function rewindYearFor(date: Date): number {
+  return date.getMonth() === 0 ? date.getFullYear() - 1 : date.getFullYear();
+}
+
+export const rewindYear = () => rewindYearFor(new Date());
+
+/** Dev builds only: force the season on or off to test both sides. */
+export type RewindDevSeason = 'auto' | 'on' | 'off';
+
+interface RewindDevState {
+  season: RewindDevSeason;
+  setSeason: (season: RewindDevSeason) => void;
+}
+
+export const useRewindDevStore = create<RewindDevState>()(set => ({
+  // Dev builds start forced on so Rewind stays reviewable outside the season.
+  season: 'on',
+  setSeason: season => set({ season }),
+}));
+
+export function rewindVisibleAt(date: Date, devSeason: RewindDevSeason, isDev: boolean): boolean {
+  if (isDev && devSeason !== 'auto') return devSeason === 'on';
+  return isRewindSeason(date);
+}
+
+/** Whether Rewind is offered right now (season, or the dev override). */
+export function useRewindVisible(): boolean {
+  const devSeason = useRewindDevStore(s => s.season);
+  return rewindVisibleAt(new Date(), devSeason, import.meta.env.DEV);
+}
 
 /**
  * How far the user got with the Rewind announcement, per year. The pop-up shows
