@@ -185,5 +185,5 @@ export function quantizeProgressByBars(progress: number): number {
 }
 
 export function isBarQuantizedSeekStyle(style: SeekbarStyle): boolean {
-  return style === 'truewave' || style === 'pseudowave';
+  return style === 'truewave' || style === 'finewave' || style === 'pseudowave';
 }

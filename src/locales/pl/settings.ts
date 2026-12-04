@@ -857,6 +857,7 @@ export const settings = {
   buttonSize_large: 'Duże',
   buttonSize_small: 'Małe',
   seekbarTruewave: 'Fala utworu',
+  seekbarFinewave: 'Fala szczegółowa',
   seekbarPseudowave: 'Pseudo-fala',
   seekbarLinedot: 'Linia z punktem',
   seekbarBar: 'Pasek',

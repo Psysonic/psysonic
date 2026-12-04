@@ -857,6 +857,7 @@ export const settings = {
   buttonSize_large: 'Nagy',
   buttonSize_small: 'Kicsi',
   seekbarTruewave: 'Truewave',
+  seekbarFinewave: 'Finewave',
   seekbarPseudowave: 'Pseudowave',
   seekbarLinedot: 'Vonal és pont',
   seekbarBar: 'Sáv',

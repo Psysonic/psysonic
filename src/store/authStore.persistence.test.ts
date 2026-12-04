@@ -190,6 +190,17 @@ describe('onRehydrate migrations', () => {
     expect(useAuthStore.getState().seekbarStyle).toBe('fullwave');
   });
 
+  it('keeps the `finewave` seekbarStyle after a restart', async () => {
+    writePersistedState({
+      servers: [],
+      activeServerId: null,
+      seekbarStyle: 'finewave',
+    });
+
+    await useAuthStore.persist.rehydrate();
+    expect(useAuthStore.getState().seekbarStyle).toBe('finewave');
+  });
+
   it('falls back an invalid windowButtonStyle to `dots`', async () => {
     writePersistedState({
       servers: [],

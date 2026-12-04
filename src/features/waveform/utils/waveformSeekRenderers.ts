@@ -7,6 +7,7 @@ import {
 import {
   drawFullWave, drawLiquidFill, drawParticleTrail, drawPulseWave, drawRetroTape,
 } from '@/features/waveform/utils/waveformSeekRenderersAnimated';
+import { drawFineWaveform, isFineHeights } from '@/features/waveform/utils/waveformFine';
 
 export function drawSeekbar(
   canvas: HTMLCanvasElement,
@@ -20,6 +21,10 @@ export function drawSeekbar(
   const anim = animState ?? makeAnimState();
   switch (style) {
     case 'truewave':      drawWaveform(canvas, heights, progress, buffered); break;
+    case 'finewave':
+      if (isFineHeights(heights)) drawFineWaveform(canvas, heights, progress, buffered);
+      else drawWaveform(canvas, heights, progress, buffered);
+      break;
     case 'pseudowave':    drawWaveform(canvas, heights, progress, buffered); break;
     case 'linedot':       drawLineDot(canvas, progress, buffered); break;
     case 'bar':           drawBar(canvas, progress, buffered); break;

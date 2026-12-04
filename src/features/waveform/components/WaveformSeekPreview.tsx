@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { SeekbarStyle } from '@/store/authStoreTypes';
 import { makeAnimState, makeHeights } from '@/features/waveform/utils/waveformSeekHelpers';
 import { drawSeekbar } from '@/features/waveform/utils/waveformSeekRenderers';
+import { makeFineDemoHeights } from '@/features/waveform/utils/waveformFine';
 
 interface Props {
   style: SeekbarStyle;
@@ -21,6 +22,8 @@ export function SeekbarPreview({ style, label, selected, onClick }: Props) {
     let heights: Float32Array | null = null;
     if (style === 'truewave' || style === 'pseudowave') {
       heights = makeHeights('seekbar-preview-demo');
+    } else if (style === 'finewave') {
+      heights = makeFineDemoHeights('seekbar-preview-demo');
     }
     const animState = makeAnimState();
     let t = 0;
@@ -57,6 +60,8 @@ export function SeekbarPreview({ style, label, selected, onClick }: Props) {
 
   return (
     <button
+      type="button"
+      aria-pressed={selected}
       onClick={onClick}
       style={{
         border: `2px solid ${selected ? 'var(--accent)' : 'var(--bg-hover)'}`,

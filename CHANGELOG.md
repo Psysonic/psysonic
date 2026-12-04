@@ -369,6 +369,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Changed
 
+### New seek bar style: Finewave
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1921](https://github.com/Psysonic/psysonic/pull/1921)**
+
+* **Settings → Appearance → Seekbar style** has a new **Finewave** option next to Truewave. It draws the song's waveform with thin bars in two layers: the light outer layer shows the loudest moments, the solid inner layer the average level.
+* Both layers are spread between the quiet and the loud parts of each song, so heavily mastered songs that look like a solid block in Truewave show their shape.
+* Truewave stays the default. The style tiles in the settings now tell screen readers which one is selected.
+
 ### Continue listening remembers a list from its first song
 
 **By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1920](https://github.com/Psysonic/psysonic/pull/1920)**

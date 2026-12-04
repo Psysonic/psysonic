@@ -89,7 +89,7 @@ export const help = {
   q30: 'スリープタイマーは？',
   a30: 'プレイヤーバーの月アイコンをクリックするとスリープタイマーが開きます。時間 (または "現在のトラックの終わり") を選ぶと、Psysonic は最後にフェードアウトして一時停止します。タイマー中はボタンに円形リングとカウントダウンが表示されます。',
   q31: 'UI 倍率、フォント、シークバー形式は？',
-  a31: '設定 → 外観で、インターフェース倍率 (システムフォントサイズに影響せず 80-125%)、フォント (IBM Plex Mono、Fira Code、Geist、Golos Text など 10 種の UI フォント)、シークバー形式 (解析済み Waveform / 決定的 pseudowave / Line & Dot / Bar / Thick Bar / Segmented / Neon Glow / Pulse Wave / Particle Trail / Liquid Fill / Retro Tape) を変更できます。',
+  a31: '設定 → 外観で、インターフェース倍率 (システムフォントサイズに影響せず 80-125%)、フォント (IBM Plex Mono、Fira Code、Geist、Golos Text など 10 種の UI フォント)、シークバー形式 (解析済み Waveform / Finewave（解析済み・2層）/ 決定的 pseudowave / Line & Dot / Bar / Thick Bar / Segmented / Neon Glow / Pulse Wave / Particle Trail / Liquid Fill / Retro Tape) を変更できます。',
   q52: 'オーディオビジュアライザー?',
   a52: '設定 → 外観 → Visualizer で、Now Playing 用、全画面プレーヤー用、またはその両方に対して個別に有効にできます。スペクトラム、オシロスコープ、ラジアル、ステレオフィールドから選び、色はカバーまたはテーマから取得し、感度、応答、フレームレート、ピークマーカーを調整できます。インターネットラジオも、イコライザーのオーディオグラフが有効な間は対象になります。',
   q53: 'テーマを増やすには?',

@@ -768,6 +768,7 @@ export const settings = {
   buttonSize_large: 'Stor',
   buttonSize_small: 'Liten',
   seekbarTruewave: 'Ekte bølgeform',
+  seekbarFinewave: 'Fin bølgeform',
   seekbarPseudowave: 'Pseudo-bølgeform',
   seekbarLinedot: 'Linje & punkt',
   seekbarBar: 'Linje',

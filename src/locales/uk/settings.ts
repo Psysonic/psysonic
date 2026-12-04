@@ -860,6 +860,7 @@ export const settings = {
   buttonSize_large: 'Великі',
   buttonSize_small: 'Маленькі',
   seekbarTruewave: 'Справжня хвиля (Truewave)',
+  seekbarFinewave: 'Тонка хвиля (Finewave)',
   seekbarPseudowave: 'Псевдохвиля (Pseudowave)',
   seekbarLinedot: 'Лінія з точкою',
   seekbarBar: 'Смуга',

@@ -792,6 +792,7 @@ export const settings = {
   buttonSize_large: 'Mari',
   buttonSize_small: 'Mici',
   seekbarTruewave: 'Truewave',
+  seekbarFinewave: 'Finewave',
   seekbarPseudowave: 'Pseudowave',
   seekbarLinedot: 'Linie & Punct',
   seekbarBar: 'Bară',

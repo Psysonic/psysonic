@@ -879,6 +879,7 @@ export const settings = {
   buttonSize_large: 'Большие',
   buttonSize_small: 'Маленькие',
   seekbarTruewave: 'Реальная форма волны',
+  seekbarFinewave: 'Детальная форма волны',
   seekbarPseudowave: 'Псевдо форма волны',
   seekbarLinedot: 'Линия и точка',
   seekbarBar: 'Полоса',
