@@ -32,6 +32,8 @@ import ConnectionIndicator from '@/app/ConnectionIndicator';
 import { HistoryNavButtons } from '@/app/HistoryNavButtons';
 import AppUpdater from '@/features/updater/components/AppUpdater';
 import TitleBar from '@/app/TitleBar';
+import RewindAnnouncement from '@/features/stats/components/RewindAnnouncement';
+import RewindStoryHost from '@/features/stats/components/RewindStoryHost';
 import { OrbitSessionBar, OrbitStartTrigger } from '@/features/orbit';
 import { useOrbitHost } from '@/features/orbit';
 import { useOrbitGuest } from '@/features/orbit';
@@ -344,6 +346,8 @@ export function AppShell() {
           </OverlayScrollArea>
         </div>
         </div>
+        {!isMobile && <RewindAnnouncement />}
+        <RewindStoryHost />
       </main>
       {!isMobile && (
         <AppShellQueueResizerSeam

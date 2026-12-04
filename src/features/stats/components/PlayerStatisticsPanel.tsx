@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Share2, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   libraryGetPlayerStatsHeatmap,
@@ -11,15 +11,14 @@ import {
 import { usePlayerStatsLiveRefresh } from '@/features/stats/hooks/usePlayerStatsLiveRefresh';
 import { usePlayerStatsRecordingEnabled } from '@/features/stats/hooks/usePlayerStatsRecordingEnabled';
 import { useYearRecapData } from '@/features/stats/hooks/useYearRecapData';
+import { SHOW_YEAR_RECAP, useRewindAnnouncementStore } from '@/features/stats/store/rewindStore';
 import PlayerStatsHeatmap from '@/features/stats/components/PlayerStatsHeatmap';
 import PlayerStatsIndexRequiredNotice from '@/features/stats/components/PlayerStatsIndexRequiredNotice';
 import PlayerStatsRecentDays from '@/features/stats/components/PlayerStatsRecentDays';
 import YearRecapStory from '@/features/stats/components/YearRecapStory';
-import YearRecapExportModal from '@/features/stats/components/YearRecapExportModal';
 import { formatPlayerStatsListeningTotal } from '@/lib/format/formatHumanDuration';
 
 const currentCalendarYear = () => new Date().getFullYear();
-const SHOW_YEAR_RECAP = false;
 
 export default function PlayerStatisticsPanel() {
   const { t } = useTranslation();
@@ -34,8 +33,8 @@ export default function PlayerStatisticsPanel() {
   const [liveRefreshKey, setLiveRefreshKey] = useState(0);
   const [recapRequestId, setRecapRequestId] = useState(0);
   const [recapStoryOpen, setRecapStoryOpen] = useState(false);
-  const [recapExportOpen, setRecapExportOpen] = useState(false);
   const recapData = useYearRecapData(year, recapRequestId);
+  const resetRewindAnnouncement = useRewindAnnouncementStore(s => s.resetAnnouncement);
 
   useEffect(() => {
     if (!recordingEnabled) {
@@ -90,24 +89,23 @@ export default function PlayerStatisticsPanel() {
 
   usePlayerStatsLiveRefresh(refreshLive);
 
-  const [recapPending, setRecapPending] = useState<null | 'story' | 'export'>(null);
+  const [recapPending, setRecapPending] = useState(false);
   useEffect(() => {
     if (!recapPending) return;
     if (recapData.error) {
       // React Compiler set-state-in-effect rule: transient open-intent resolved from async load state.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setRecapPending(null);
+      setRecapPending(false);
       return;
     }
     if (!recapData.data) return;
-    if (recapPending === 'story') setRecapStoryOpen(true);
-    else setRecapExportOpen(true);
-    setRecapPending(null);
+    setRecapStoryOpen(true);
+    setRecapPending(false);
   }, [recapPending, recapData.data, recapData.error]);
 
-  const openRecap = (target: 'story' | 'export') => {
+  const openRecap = () => {
     setRecapRequestId(id => id + 1);
-    setRecapPending(target);
+    setRecapPending(true);
   };
 
   if (!recordingEnabled) {
@@ -199,24 +197,20 @@ export default function PlayerStatisticsPanel() {
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => openRecap('story')}
-                  disabled={recapData.loading && recapPending === 'story'}
+                  onClick={openRecap}
+                  disabled={recapData.loading && recapPending}
                 >
                   <Sparkles size={16} />
-                  {recapData.loading && recapPending === 'story'
+                  {recapData.loading && recapPending
                     ? t('statistics.computing')
                     : t('statistics.recapCardCta')}
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-surface"
-                  onClick={() => openRecap('export')}
-                  disabled={recapData.loading && recapPending === 'export'}
-                  aria-label={t('statistics.recapShareCta')}
-                  data-tooltip={t('statistics.recapShareCta')}
-                >
-                  <Share2 size={16} />
-                </button>
+                {import.meta.env.DEV && (
+                  // Dev-only test aid: brings the Mainstage announcement back.
+                  <button type="button" className="btn btn-surface" onClick={resetRewindAnnouncement}>
+                    Reset announcement (dev)
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -239,18 +233,7 @@ export default function PlayerStatisticsPanel() {
       )}
 
       {SHOW_YEAR_RECAP && recapStoryOpen && recapData.data && (
-        <YearRecapStory
-          data={recapData.data}
-          onClose={() => setRecapStoryOpen(false)}
-          onShare={() => setRecapExportOpen(true)}
-        />
-      )}
-      {SHOW_YEAR_RECAP && recapData.data && (
-        <YearRecapExportModal
-          open={recapExportOpen}
-          data={recapData.data}
-          onClose={() => setRecapExportOpen(false)}
-        />
+        <YearRecapStory data={recapData.data} onClose={() => setRecapStoryOpen(false)} />
       )}
     </div>
   );

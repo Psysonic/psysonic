@@ -1,22 +1,30 @@
 import { useEffect, useState } from 'react';
 import {
   libraryGetPlayerStatsHeatmap,
+  libraryGetPlayerStatsYearBounds,
   libraryGetPlayerStatsYearRecap,
   libraryGetPlayerStatsYearSummary,
   type PlaySessionHeatmapDay,
   type PlaySessionYearRecap,
   type PlaySessionYearSummary,
 } from '@/lib/api/library';
+import { useAuthStore } from '@/store/authStore';
+import { resolveRecapArtistImage } from '@/features/stats/utils/recapSlides/artistImage';
+import type { RecapArtistImage } from '@/features/stats/utils/recapSlides/model';
 
 export interface YearRecapData {
   year: number;
   recap: PlaySessionYearRecap;
   summary: PlaySessionYearSummary;
   heatmap: PlaySessionHeatmapDay[];
+  /** First year with recorded plays; the recap calendar starts at the first play in it. */
+  firstYear: number | null;
+  /** Library artist behind the top artist, for the artist slide image. */
+  topArtistImage: RecapArtistImage | null;
 }
 
 /**
- * Loads everything the recap story and poster need in one pass. `requestId`
+ * Loads everything the recap story and its slide images need in one pass. `requestId`
  * gates the fetch (0 = never asked) so the panel can mount the hook without
  * paying for the queries until the user opens the recap — and bumping it
  * retries after a failed load, which a boolean gate could not express.
@@ -42,10 +50,17 @@ export function useYearRecapData(year: number, requestId: number): {
       libraryGetPlayerStatsYearRecap(year),
       libraryGetPlayerStatsYearSummary(year),
       libraryGetPlayerStatsHeatmap(year),
+      libraryGetPlayerStatsYearBounds(),
     ])
-      .then(([recap, summary, heatmap]) => {
+      .then(async ([recap, summary, heatmap, bounds]) => {
+        const { activeServerId, servers } = useAuthStore.getState();
+        const topArtistImage = await resolveRecapArtistImage(
+          recap,
+          activeServerId,
+          servers.map(s => s.id),
+        ).catch(() => null);
         if (cancelled) return;
-        setData({ year, recap, summary, heatmap });
+        setData({ year, recap, summary, heatmap, firstYear: bounds.minYear, topArtistImage });
         setLoading(false);
       })
       .catch(() => {
