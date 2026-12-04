@@ -768,6 +768,7 @@ export const settings = {
   buttonSize_large: '大',
   buttonSize_small: '小',
   seekbarTruewave: '真实波形',
+  seekbarFinewave: '精细波形',
   seekbarPseudowave: '伪波形',
   seekbarLinedot: '线条与点',
   seekbarBar: '条形',

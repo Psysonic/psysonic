@@ -2,11 +2,12 @@ import React, { useEffect } from 'react';
 import type { SeekbarStyle } from '@/store/authStoreTypes';
 import type { AnimState } from '@/features/waveform/utils/waveformSeekHelpers';
 import {
-  ANIMATED_STYLES, BAR_COUNT, FLAT_WAVE_NORM, WAVE_MORPH_MS,
+  ANIMATED_STYLES, FLAT_WAVE_NORM, WAVE_MORPH_MS,
   binsToHeights, easeOutCubic, heightsNearlyEqual,
   makeFlatWaveHeights, makeHeights,
 } from '@/features/waveform/utils/waveformSeekHelpers';
 import { drawSeekbar } from '@/features/waveform/utils/waveformSeekRenderers';
+import { binsToFineHeights, makeFlatFineHeights } from '@/features/waveform/utils/waveformFine';
 
 interface Args {
   trackId: string | undefined;
@@ -27,6 +28,10 @@ export function useWaveformHeights({
   trackId, waveformBins, seekbarStyle,
   heightsRef, canvasRef, styleRef, progressRef, bufferedRef, animStateRef,
 }: Args) {
+  // `finewave` keeps both curves (peak + mean) for the two-layer renderer.
+  const fine = seekbarStyle === 'finewave';
+  const toHeights = fine ? binsToFineHeights : binsToHeights;
+  const makeFlat = fine ? makeFlatFineHeights : makeFlatWaveHeights;
   useEffect(() => {
     if (!trackId) {
       heightsRef.current = null;
@@ -44,9 +49,9 @@ export function useWaveformHeights({
       return;
     }
     if (waveformBins && waveformBins.length > 0) {
-      const h = binsToHeights(waveformBins);
+      const h = toHeights(waveformBins);
       const prev = heightsRef.current;
-      if (!prev || prev.length !== BAR_COUNT) {
+      if (!prev || prev.length !== h.length) {
         heightsRef.current = h;
         return;
       }
@@ -60,8 +65,8 @@ export function useWaveformHeights({
       let raf = 0;
       const step = (now: number) => {
         const p = easeOutCubic((now - startedAt) / WAVE_MORPH_MS);
-        const next = new Float32Array(BAR_COUNT);
-        for (let i = 0; i < BAR_COUNT; i++) {
+        const next = new Float32Array(to.length);
+        for (let i = 0; i < to.length; i++) {
           next[i] = from[i] + (to[i] - from[i]) * p;
         }
         heightsRef.current = next;
@@ -74,10 +79,11 @@ export function useWaveformHeights({
       raf = requestAnimationFrame(step);
       return () => cancelAnimationFrame(raf);
     }
-    if (heightsRef.current?.length === BAR_COUNT) {
+    const flat = makeFlat();
+    if (heightsRef.current?.length === flat.length) {
       const current = heightsRef.current;
       let isAlreadyFlat = true;
-      for (let i = 0; i < BAR_COUNT; i++) {
+      for (let i = 0; i < current.length; i++) {
         if (Math.abs(current[i] - FLAT_WAVE_NORM) > 0.0001) {
           isAlreadyFlat = false;
           break;
@@ -85,13 +91,13 @@ export function useWaveformHeights({
       }
       if (isAlreadyFlat) return;
       const from = new Float32Array(current);
-      const to = makeFlatWaveHeights();
+      const to = flat;
       const startedAt = performance.now();
       let raf = 0;
       const step = (now: number) => {
         const p = easeOutCubic((now - startedAt) / WAVE_MORPH_MS);
-        const next = new Float32Array(BAR_COUNT);
-        for (let i = 0; i < BAR_COUNT; i++) {
+        const next = new Float32Array(to.length);
+        for (let i = 0; i < to.length; i++) {
           next[i] = from[i] + (to[i] - from[i]) * p;
         }
         heightsRef.current = next;
@@ -105,7 +111,7 @@ export function useWaveformHeights({
       return () => cancelAnimationFrame(raf);
     }
     // No analysis bins yet: render 500 flat bars immediately.
-    heightsRef.current = makeFlatWaveHeights();
+    heightsRef.current = flat;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackId, waveformBins, seekbarStyle]);
 }

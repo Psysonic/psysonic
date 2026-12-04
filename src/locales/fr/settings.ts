@@ -769,6 +769,7 @@ export const settings = {
   buttonSize_large: 'Grande',
   buttonSize_small: 'Petite',
   seekbarTruewave: 'Forme d\'onde réelle',
+  seekbarFinewave: 'Forme d\'onde fine',
   seekbarPseudowave: 'Forme d\'onde pseudo',
   seekbarLinedot: 'Ligne & point',
   seekbarBar: 'Barre',

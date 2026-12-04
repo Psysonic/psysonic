@@ -171,7 +171,7 @@ export const HUB_SETTING_PARSERS: Readonly<Record<string, Parser>> = {
   fullscreenAutoOpenMinutes: v =>
     typeof v === 'number' && FULLSCREEN_AUTO_OPEN_MINUTE_OPTIONS.includes(v) ? v : REJECT,
   seekbarStyle: oneOf<SeekbarStyle>()(
-    'truewave', 'pseudowave', 'linedot', 'bar', 'thick', 'segmented',
+    'truewave', 'finewave', 'pseudowave', 'linedot', 'bar', 'thick', 'segmented',
     'neon', 'pulsewave', 'fullwave', 'particletrail', 'liquidfill', 'retrotape',
   ),
 

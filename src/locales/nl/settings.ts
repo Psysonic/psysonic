@@ -769,6 +769,7 @@ export const settings = {
   buttonSize_large: 'Groot',
   buttonSize_small: 'Klein',
   seekbarTruewave: 'Echte golfvorm',
+  seekbarFinewave: 'Fijne golfvorm',
   seekbarPseudowave: 'Pseudo-golfvorm',
   seekbarLinedot: 'Lijn & punt',
   seekbarBar: 'Balk',
