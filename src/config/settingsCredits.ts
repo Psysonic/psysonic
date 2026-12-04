@@ -503,6 +503,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Login — current icon, wordmark and slogan; restore from backup before the first login (PR #1917)',
       'Hub — fixed volume on phones and TVs; sign in a TV with a code (PR #1919)',
       'Resume — Continue listening remembers a list from its first played song (PR #1920)',
+      'Navidrome — one player per device across updates and the cover cache (PR #1923)',
     ],
   },
   {
