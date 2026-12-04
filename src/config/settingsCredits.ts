@@ -503,6 +503,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Login — current icon, wordmark and slogan; restore from backup before the first login (PR #1917)',
       'Hub — fixed volume on phones and TVs; sign in a TV with a code (PR #1919)',
       'Resume — Continue listening remembers a list from its first played song (PR #1920)',
+      'Seekbar — new Finewave style: two-layer waveform with spread dynamics (PR #1921)',
     ],
   },
   {
