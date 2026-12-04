@@ -7,7 +7,7 @@ import { ALL_NAV_ITEMS } from '@/config/navItems';
 import { mainstageBrowseNavHandlers } from '@/features/sidebar/utils/mainstageBrowseNavHandlers';
 import WhatsNewBanner from '@/features/whatsNew/components/WhatsNewBanner';
 import ThemeUpdateBanner from '@/features/settings/components/ThemeUpdateBanner';
-import RewindReminderBanner from '@/features/stats/components/RewindReminderBanner';
+import { RewindReminderBanner } from '@/features/stats';
 import SidebarLibraryPicker from '@/features/sidebar/components/SidebarLibraryPicker';
 import type { SidebarLibraryGroup } from '@/features/sidebar/components/SidebarLibraryPicker';
 import SidebarPlaylistsSection from '@/features/sidebar/components/SidebarPlaylistsSection';

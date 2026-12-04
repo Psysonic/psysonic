@@ -9,14 +9,45 @@ import {
   useRewindVisible,
   type RewindDevSeason,
 } from '@/features/stats/store/rewindStore';
+import {
+  useBrandDecorationDevStore,
+  type BrandDecorationDevChoice,
+} from '@/lib/seasonal/brandDecoration';
 
 const DEV_SEASONS: RewindDevSeason[] = ['auto', 'on', 'off'];
+const DEV_DECORATIONS: { value: BrandDecorationDevChoice; label: string }[] = [
+  { value: 'santaHat', label: 'santa hat' },
+  { value: 'newYear', label: 'new year' },
+  { value: 'off', label: 'off' },
+  { value: 'auto', label: 'auto' },
+];
 
-/** Dev builds only: test the season window and bring the announcement back. */
+/** Dev builds only: force the wordmark decoration. */
+function BrandDecorationDevControls() {
+  const choice = useBrandDecorationDevStore(s => s.choice);
+  const setChoice = useBrandDecorationDevStore(s => s.setChoice);
+  return (
+    <div className="rewind-dev-controls" role="group" aria-label="Wordmark decoration dev controls">
+      <span>Wordmark decoration (dev):</span>
+      {DEV_DECORATIONS.map(d => (
+        <button
+          key={d.value}
+          type="button"
+          className={`btn btn-surface btn-sm${choice === d.value ? ' is-active' : ''}`}
+          aria-pressed={choice === d.value}
+          onClick={() => setChoice(d.value)}
+        >
+          {d.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Dev builds only: test the season window. */
 function RewindDevControls() {
   const season = useRewindDevStore(s => s.season);
   const setSeason = useRewindDevStore(s => s.setSeason);
-  const resetAnnouncement = useRewindAnnouncementStore(s => s.resetAnnouncement);
   return (
     <div className="rewind-dev-controls" role="group" aria-label="Rewind dev controls">
       <span>Rewind season (dev):</span>
@@ -31,9 +62,6 @@ function RewindDevControls() {
           {s}
         </button>
       ))}
-      <button type="button" className="btn btn-surface btn-sm" onClick={resetAnnouncement}>
-        Reset announcement
-      </button>
     </div>
   );
 }
@@ -48,10 +76,12 @@ export default function RewindCard() {
   const visible = useRewindVisible();
   const available = useRewindAvailable(year, visible);
   const openStory = useRewindStoryStore(s => s.open);
+  const resetAnnouncement = useRewindAnnouncementStore(s => s.resetAnnouncement);
 
   return (
     <>
       {import.meta.env.DEV && <RewindDevControls />}
+      {import.meta.env.DEV && <BrandDecorationDevControls />}
       {visible && available && (
         <div className="year-recap-card">
           <div className="year-recap-card-text">
@@ -63,6 +93,11 @@ export default function RewindCard() {
               <Sparkles size={16} />
               {t('statistics.recapCardCta')}
             </button>
+            {import.meta.env.DEV && (
+              <button type="button" className="btn btn-surface" onClick={resetAnnouncement}>
+                Reset announcement (dev)
+              </button>
+            )}
           </div>
         </div>
       )}
