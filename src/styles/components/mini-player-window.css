@@ -205,6 +205,15 @@
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 
+/* The active hub player is a phone or TV that sets its own volume: a note instead of the slider. */
+.mini-player__volume-popover--fixed {
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-primary);
+  text-align: center;
+}
+
 .mini-player__crossfade-popover {
   /* Positioned via inline `style` (createPortal'd to document.body). */
   position: fixed;

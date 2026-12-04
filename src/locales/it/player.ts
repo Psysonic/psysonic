@@ -101,6 +101,7 @@ export const player = {
   hubPlayingOn: 'In riproduzione su {{name}}',
   hubDifferentServer: 'Utilizza un server musicale o un account diverso',
   hubCastingFrom: 'Trasmesso da {{name}}',
+  hubVolumeOnDevice: 'Regola il volume sul dispositivo',
   hubTransferServerMismatch: 'Questo dispositivo utilizza un server musicale o un account diverso, quindi la riproduzione non può essere trasferita.',
   hubTransferTimeout: 'Il dispositivo in riproduzione non ha risposto in tempo. Il trasferimento è stato annullato.',
   hubTransferQueueSaveFailed: 'Il dispositivo in riproduzione non è riuscito a salvare la propria coda. Il trasferimento è stato annullato.',

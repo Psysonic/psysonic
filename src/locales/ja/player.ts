@@ -101,6 +101,7 @@ export const player = {
   hubPlayingOn: '{{name}}で再生中',
   hubDifferentServer: '別の音楽サーバーまたはアカウントを使用しています',
   hubCastingFrom: '{{name}} からキャスト中',
+  hubVolumeOnDevice: '音量はデバイス側で調整してください',
   hubTransferServerMismatch: 'このデバイスは別の音楽サーバーまたはアカウントを使用しているため、再生を移行できません。',
   hubTransferTimeout: '再生中のデバイスから時間内に応答がありませんでした。転送はキャンセルされました。',
   hubTransferQueueSaveFailed: '再生中のデバイスでキューを保存できませんでした。転送はキャンセルされました。',

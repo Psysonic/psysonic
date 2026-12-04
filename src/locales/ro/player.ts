@@ -101,6 +101,7 @@ export const player = {
   hubPlayingOn: 'Se redă pe {{name}}',
   hubDifferentServer: 'Folosește un alt server muzical sau cont',
   hubCastingFrom: 'Transmis de pe {{name}}',
+  hubVolumeOnDevice: 'Reglează volumul pe dispozitiv',
   hubTransferServerMismatch: 'Acest dispozitiv folosește un alt server muzical sau cont, așa că redarea nu poate fi transferată pe el.',
   hubTransferTimeout: 'Dispozitivul care reda nu a răspuns la timp. Transferul a fost anulat.',
   hubTransferQueueSaveFailed: 'Dispozitivul care reda nu a putut salva coada. Transferul a fost anulat.',

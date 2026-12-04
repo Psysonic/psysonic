@@ -2,11 +2,10 @@ import { usePlayerBarAnchoredPopover } from '@/features/playback';
 import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Globe, Monitor, Smartphone } from 'lucide-react';
+import { HubDeviceIcon } from './HubDeviceIcon';
 import { useHubStore } from './hubStore';
 import { HubPlayOnList } from './HubPlayOnList';
 
-const KIND_ICON = { desktop: Monitor, phone: Smartphone, web: Globe } as const;
 /** On the floating (pill) bar: a small pill this far in from the bar's right end and above it. */
 const FLOATING_INSET = 40;
 const FLOATING_GAP = 6;
@@ -66,7 +65,6 @@ export function HubPlayingOnStrip({ anchor }: { anchor: RefObject<HTMLElement | 
   const { open, setOpen, toggleOpen, popStyle, btnRef, popRef } = usePlayerBarAnchoredPopover(280);
 
   if (!shown || !active) return null;
-  const Icon = KIND_ICON[active.kind] ?? Monitor;
   const label = t('player.hubPlayingOn', { name: active.name });
 
   return createPortal(
@@ -80,7 +78,7 @@ export function HubPlayingOnStrip({ anchor }: { anchor: RefObject<HTMLElement | 
         aria-expanded={open}
         aria-label={`${label}. ${t('player.hubPlayOnDevice')}`}
       >
-        <Icon size={13} aria-hidden />
+        <HubDeviceIcon device={active} size={13} aria-hidden />
         <span>{label}</span>
       </button>
       {open && (

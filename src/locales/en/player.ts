@@ -101,6 +101,7 @@ export const player = {
   hubPlayingOn: 'Playing on {{name}}',
   hubDifferentServer: 'Uses a different music server or account',
   hubCastingFrom: 'Casting from {{name}}',
+  hubVolumeOnDevice: 'Adjust volume on the device',
   hubTransferServerMismatch: 'That device uses a different music server or account, so playback cannot move there.',
   hubTransferTimeout: 'The playing device did not answer in time. The transfer was cancelled.',
   hubTransferQueueSaveFailed: 'The playing device could not save its queue. The transfer was cancelled.',

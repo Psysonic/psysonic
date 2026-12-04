@@ -26,6 +26,7 @@ interface Props {
   handleVolume: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleVolumeWheel: (e: React.WheelEvent<HTMLElement>) => void;
   volumeStyle: React.CSSProperties;
+  volumeFixed: boolean;
   t: TFunction;
 }
 
@@ -33,7 +34,7 @@ export function PlayerOverflowMenu({
   utilityMenuRef, utilityMenuStyle, utilityMenuMode,
   eqOpen, setEqOpen, closeMenu,
   volume, setVolume, premuteVolumeRef, showVolPct, setShowVolPct,
-  handleVolume, handleVolumeWheel, volumeStyle, t,
+  handleVolume, handleVolumeWheel, volumeStyle, volumeFixed, t,
 }: Props) {
   const layoutItems = usePlayerBarLayoutStore(s => s.items);
   const isLayoutVisible = (id: PlayerBarLayoutItemId) =>
@@ -89,6 +90,7 @@ export function PlayerOverflowMenu({
         handleVolume={handleVolume}
         handleVolumeWheel={handleVolumeWheel}
         volumeStyle={volumeStyle}
+        volumeFixed={volumeFixed}
         inputId={utilityMenuMode === 'full' ? 'player-volume-overflow' : 'player-volume-overflow-wheel'}
         sectionModifier="menu"
         wrapModifier={utilityMenuMode === 'volume' ? 'menu-only' : undefined}

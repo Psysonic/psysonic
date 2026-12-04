@@ -597,6 +597,33 @@ html[data-platform="windows"] .player-bar.floating {
   box-shadow: var(--shadow-sm);
 }
 
+/* The active hub player is a phone or TV that sets its own volume: the slider stays in place,
+   greyed out, with the note under it. */
+.player-volume-section--fixed .player-volume-slider {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+
+.player-volume-fixed-hint {
+  position: absolute;
+  top: calc(100% + 3px);
+  right: 0;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.player-volume-section--menu .player-volume-fixed-hint {
+  position: static;
+  display: block;
+  margin-top: 6px;
+  white-space: normal;
+  text-align: right;
+}
+
 .player-eq-btn {
   color: var(--player-control);
   flex-shrink: 0;

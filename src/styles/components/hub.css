@@ -289,3 +289,27 @@
   pointer-events: none;
 }
 .hub-device-row:is(:active, :hover, :focus-visible) .hub-cast-source { display: block; }
+
+/* "Sign in a TV…" under the Play on list, set off by a line, quieter than a device. */
+.hub-picker-footer {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.hub-picker-signin {
+  color: var(--text-secondary);
+}
+
+/* The same flow as a small dialog. */
+.hub-qc-dialog {
+  max-width: 380px;
+  padding: var(--space-6);
+}
+
+.hub-qc-dialog__title {
+  margin: 0 0 var(--space-3);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}

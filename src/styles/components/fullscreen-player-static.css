@@ -787,3 +787,24 @@ html.no-compositing .fsp--band .fsp-lyrics-panel .fsa-lyrics-container {
     justify-self: center;
   }
 }
+
+/* Every fullscreen mode (FsVolume): the active hub player is a phone or TV that sets its own
+   volume, so the slider is greyed out with the note under it. */
+.fs-volume--fixed {
+  position: relative;
+}
+.fs-volume--fixed input[type='range'] {
+  opacity: 0.45;
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
+.fs-volume-fixed-hint {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}

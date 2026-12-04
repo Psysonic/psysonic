@@ -101,6 +101,7 @@ export const player = {
   hubPlayingOn: 'Lecture sur {{name}}',
   hubDifferentServer: 'Utilise un serveur de musique ou un compte différent',
   hubCastingFrom: 'Diffusé depuis {{name}}',
+  hubVolumeOnDevice: 'Réglez le volume sur l’appareil',
   hubTransferServerMismatch: 'Cet appareil utilise un serveur de musique ou un compte différent. Le transfert de la lecture est donc impossible.',
   hubTransferTimeout: "L'appareil en cours de lecture n'a pas répondu à temps. Le transfert a été annulé.",
   hubTransferQueueSaveFailed: "L'appareil en cours de lecture n'a pas pu enregistrer sa file d'attente. Le transfert a été annulé.",

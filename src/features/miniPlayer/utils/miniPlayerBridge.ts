@@ -8,7 +8,7 @@ import { resolveQueueTrack } from '@/features/playback/store/queueTrackView';
 import type { SubsonicOpenArtistRef } from '@/lib/api/subsonicTypes';
 import { showMainWindow } from '@/lib/api/miniPlayer';
 import { toMini, type MiniTrackInfo } from '@/features/miniPlayer/utils/miniTrackInfo';
-import { getHubRemote, hubTransferTo, remotePosition, trackFromRemoteState, useHubStore } from '@/features/hub';
+import { getHubRemote, hubRemoteVolumeFixed, hubTransferTo, remotePosition, trackFromRemoteState, useHubStore } from '@/features/hub';
 
 export type { MiniTrackInfo } from '@/features/miniPlayer/utils/miniTrackInfo';
 
@@ -28,6 +28,8 @@ export interface MiniSyncPayload {
   queueServerId: string | null;
   isPlaying: boolean;
   volume: number;
+  /** The active hub player is a phone or TV that sets its own volume (absent: false). */
+  volumeFixed?: boolean;
   gaplessEnabled: boolean;
   crossfadeEnabled: boolean;
   crossfadeSecs: number;
@@ -75,6 +77,7 @@ function snapshot(): MiniSyncPayload {
     queueServerId: s.queueServerId ?? null,
     isPlaying: remote ? remote.state.playing === true : s.isPlaying,
     volume: remote && typeof remote.state.volume === 'number' ? remote.state.volume : s.volume,
+    volumeFixed: hubRemoteVolumeFixed(remote),
     gaplessEnabled: !!a.gaplessEnabled,
     crossfadeEnabled: !!a.crossfadeEnabled,
     crossfadeSecs: a.crossfadeSecs,
@@ -117,6 +120,7 @@ export function initMiniPlayerBridgeOnMain(): () => void {
       payload.queueIndex,
       payload.queueServerId ?? '',
       payload.volume,
+      payload.volumeFixed,
       payload.gaplessEnabled,
       payload.crossfadeEnabled,
       payload.crossfadeSecs,

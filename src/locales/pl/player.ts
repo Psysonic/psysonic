@@ -101,6 +101,7 @@ export const player = {
   hubPlayingOn: 'Odtwarzanie na {{name}}',
   hubDifferentServer: 'Używa innego serwera muzycznego lub konta',
   hubCastingFrom: 'Przesyłane z {{name}}',
+  hubVolumeOnDevice: 'Ustaw głośność na urządzeniu',
   hubTransferServerMismatch: 'To urządzenie korzysta z innego serwera muzycznego lub konta, więc nie można na nie przenieść odtwarzania.',
   hubTransferTimeout: 'Urządzenie odtwarzające nie odpowiedziało na czas. Transfer został anulowany.',
   hubTransferQueueSaveFailed: 'Urządzenie odtwarzające nie mogło zapisać swojej kolejki. Transfer został anulowany.',
