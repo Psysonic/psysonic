@@ -377,6 +377,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Both layers are spread between the quiet and the loud parts of each song, so heavily mastered songs that look like a solid block in Truewave show their shape.
 * Truewave stays the default. The style tiles in the settings now tell screen readers which one is selected.
 
+### Seek bar styles Pseudowave and Pulse Wave removed
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1924](https://github.com/Psysonic/psysonic/pull/1924)**
+
+* **Settings → Appearance → Seekbar style** no longer offers **Pseudowave** and **Pulse Wave**. Truewave and Finewave show the real waveform of each song, and Full Wave is the animated wave.
+* If you used one of them, Psysonic switches you automatically: Pseudowave becomes **Line & Dot**, Pulse Wave becomes **Full Wave**. This also applies to settings restored from an older backup and to settings sent by an older device through the Hub.
+
 ### Continue listening remembers a list from its first song
 
 **By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1920](https://github.com/Psysonic/psysonic/pull/1920)**

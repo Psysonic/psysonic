@@ -66,6 +66,8 @@ describe('hub setting parsers', () => {
     expect(parseHubSetting('seekbarStyle', 'neon')).toBe('neon');
     expect(parseHubSetting('seekbarStyle', 'finewave')).toBe('finewave');
     expect(parseHubSetting('seekbarStyle', 'made-up')).toBe(REJECT);
+    expect(parseHubSetting('seekbarStyle', 'pseudowave')).toBe('linedot');
+    expect(parseHubSetting('seekbarStyle', 'pulsewave')).toBe('fullwave');
     expect(parseHubSetting('normalizationEngine', 'loud')).toBe(REJECT);
     expect(parseHubSetting('autodjOverlapCapMode', 'constructor')).toBe(REJECT);
     expect(parseHubSetting('gaplessEnabled', 'yes')).toBe(REJECT);

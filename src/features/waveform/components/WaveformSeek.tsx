@@ -20,7 +20,7 @@ import { useWaveformInterpolation } from '@/features/waveform/hooks/useWaveformI
 //     callback — no React re-renders, no rAF loop.  2 draws/s at the 500 ms
 //     Rust interval.  shadowBlur + 500 canvas bars on a software-rendered
 //     WebKitGTK context is too expensive for a continuous 60 fps loop.
-//   Animated styles (pulsewave, particletrail, …): rAF loop at 60 fps, reads
+//   Animated styles (fullwave, particletrail, …): rAF loop at 60 fps, reads
 //     refs that the subscription keeps up-to-date.
 //   Drag: draws synchronously in seekToFraction for 1:1 responsiveness.
 
