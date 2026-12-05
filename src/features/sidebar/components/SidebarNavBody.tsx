@@ -7,6 +7,7 @@ import { ALL_NAV_ITEMS } from '@/config/navItems';
 import { mainstageBrowseNavHandlers } from '@/features/sidebar/utils/mainstageBrowseNavHandlers';
 import WhatsNewBanner from '@/features/whatsNew/components/WhatsNewBanner';
 import ThemeUpdateBanner from '@/features/settings/components/ThemeUpdateBanner';
+import { RewindReminderBanner } from '@/features/stats';
 import SidebarLibraryPicker from '@/features/sidebar/components/SidebarLibraryPicker';
 import type { SidebarLibraryGroup } from '@/features/sidebar/components/SidebarLibraryPicker';
 import SidebarPlaylistsSection from '@/features/sidebar/components/SidebarPlaylistsSection';
@@ -215,6 +216,9 @@ export default function SidebarNavBody(props: Props) {
 
         {/* Spacer: everything from here onward sticks to the bottom of the sidebar. */}
         <div className="sidebar-bottom-spacer" />
+
+        {/* Rewind reminder — after the Rewind pop-up was closed, until dismissed here. */}
+        <RewindReminderBanner collapsed={isCollapsed} />
 
         {/* What's New banner — only visible while the current release hasn't been seen. */}
         <WhatsNewBanner collapsed={isCollapsed} />

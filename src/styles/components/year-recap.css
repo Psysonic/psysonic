@@ -1,4 +1,4 @@
-/* Year recap — entry card on Player stats, fullscreen story, export modal bits. */
+/* Year recap — entry card on Player stats, slide story, overview with per-slide export. */
 
 /* ── Entry card ─────────────────────────────────────────────────────────── */
 .year-recap-card {
@@ -50,308 +50,795 @@
   gap: 0.4rem;
 }
 
+
 /* ── Story overlay ──────────────────────────────────────────────────────── */
 .year-recap-overlay {
   position: fixed;
   inset: 0;
   z-index: 9000;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(120% 90% at 50% 0%,
-      color-mix(in srgb, var(--accent) 22%, var(--bg-app)) 0%,
-      var(--bg-app) 70%);
+  gap: 0.9rem;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg-app) 94%, #000);
   outline: none;
+  overflow-y: auto;
+}
+
+.year-recap-close {
+  position: absolute;
+  top: max(0.9rem, env(safe-area-inset-top));
+  right: 1rem;
+  z-index: 2;
+}
+
+.year-recap-frame {
+  position: relative;
+  height: min(calc(100vh - 8.5rem), 900px);
+  aspect-ratio: 9 / 16;
+  max-width: calc(100vw - 2rem);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #1e1e2e;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.year-recap-track {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  outline: none;
+}
+
+.year-recap-track::-webkit-scrollbar {
+  display: none;
+}
+
+.year-recap-track > .recap-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
 }
 
 .year-recap-progress {
   position: absolute;
-  top: max(0.9rem, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
+  top: 10px;
+  left: 12px;
+  right: 12px;
   display: flex;
   gap: 4px;
-  width: min(480px, 80vw);
+  z-index: 1;
+  pointer-events: none;
 }
 
 .year-recap-progress span {
   flex: 1;
   height: 3px;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+  background: rgba(205, 214, 244, 0.25);
+  overflow: hidden;
 }
 
-.year-recap-progress span.is-done {
-  background: var(--accent);
+.year-recap-progress i {
+  display: block;
+  height: 100%;
+  background: #cdd6f4;
 }
 
-.year-recap-close {
-  position: absolute;
-  top: 1.4rem;
-  right: 1.4rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1px solid var(--glass-border);
-  background: color-mix(in srgb, var(--bg-card) 70%, transparent);
-  color: var(--text-primary);
-  cursor: pointer;
+.year-recap-progress i.is-full {
+  width: 100%;
+}
+
+/* Drives the auto-advance: the story moves on when this fill ends. */
+.year-recap-progress i.is-filling {
+  width: 0;
+  animation-name: year-recap-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes year-recap-fill {
+  from { width: 0; }
+  to { width: 100%; }
 }
 
 .year-recap-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--glass-border);
-  background: color-mix(in srgb, var(--bg-card) 70%, transparent);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.year-recap-nav:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.year-recap-nav-prev { left: 1.25rem; }
-.year-recap-nav-next { right: 1.25rem; }
-
-.year-recap-slide {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
+  justify-content: space-between;
   gap: 0.75rem;
-  width: min(560px, 84vw);
-  max-height: 78vh;
+  width: min(480px, calc(100vw - 2rem));
+}
+
+.year-recap-nav .btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.year-recap-position {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.year-recap-track:focus-visible,
+.year-recap-overview:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+/* ── Overview (last step) ───────────────────────────────────────────────── */
+.year-recap-overview {
+  width: min(1100px, 100%);
+  max-height: calc(100vh - 8.5rem);
   overflow-y: auto;
-  padding: 1rem;
-  animation: year-recap-slide-in 280ms ease;
+  padding: 0.5rem 0.25rem 1rem;
+  outline: none;
 }
 
-@keyframes year-recap-slide-in {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .year-recap-slide { animation: none; }
-}
-
-.year-recap-kicker {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin: 0;
-}
-
-.year-recap-big-title {
-  font-size: clamp(1.6rem, 4vw, 2.4rem);
-  font-weight: 800;
+.year-recap-overview h2 {
   font-family: var(--font-display);
-  margin: 0;
+  margin: 0 0 0.25rem;
 }
 
-.year-recap-slide-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin: 0 0 0.5rem;
+.year-recap-overview > p {
+  color: var(--text-muted);
+  margin: 0 0 1.25rem;
 }
 
-.year-recap-huge {
-  font-size: clamp(3.2rem, 9vw, 5.5rem);
-  font-weight: 800;
-  font-family: var(--font-display);
-  line-height: 1;
-  color: var(--accent);
-  margin: 0;
-}
-
-.year-recap-label {
-  font-size: 1rem;
-  color: var(--text-secondary);
-  margin: 0;
-}
-
-.year-recap-line {
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-  margin: 0.35rem 0 0;
-}
-
-.year-recap-stat-grid {
-  display: flex;
-  gap: 2.5rem;
-  justify-content: center;
-}
-
-/* ── Top lists ──────────────────────────────────────────────────────────── */
-.year-recap-toplist {
+.year-recap-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 1.25rem;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.7rem;
-  width: 100%;
-  text-align: left;
 }
 
-.year-recap-toplist li {
+.year-recap-sheet li {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.year-recap-thumb {
+  aspect-ratio: 9 / 16;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+}
+
+.year-recap-thumb-caption {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.year-recap-sheet .btn {
+  width: 100%;
+  min-height: 40px;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* ── Slide (fixed Mocha look, container units) ──────────────────────────── */
+.recap-slide {
+  height: 100%;
+  width: 100%;
+  container-type: size;
+  background: #1e1e2e;
+  color: #cdd6f4;
+  font-family: var(--font-body, 'Inter Variable', system-ui, sans-serif);
+  overflow: hidden;
+}
+
+.recap-slide-inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 12cqh 8cqw 6cqh;
+  gap: 3cqh;
+}
+
+.recap-slide p,
+.recap-slide h2,
+.recap-slide dl,
+.recap-slide ol {
+  margin: 0;
+}
+
+.recap-slide-brand {
+  width: 34cqw;
+  height: auto;
+  --logo-color-start: #cba6f7;
+  --logo-color-end: #89b4fa;
+}
+
+.recap-slide-center {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2cqh;
+}
+
+.recap-slide-kicker {
+  font-size: 3.6cqw;
+  color: #a6adc8;
+}
+
+.recap-slide-title {
+  font: 700 8cqw/1.1 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.recap-slide-title--xl {
+  font-size: 12cqw;
+}
+
+.recap-slide-title--accent {
+  color: #cba6f7;
+  font-size: 10cqw;
+}
+
+.recap-slide-label {
+  font-size: 4.2cqw;
+  color: #a6adc8;
+}
+
+.recap-slide-label--small {
+  font-size: 3.2cqw;
+}
+
+.recap-slide-line {
+  font-size: 4cqw;
+}
+
+.recap-slide-huge {
+  font: 700 26cqw/0.95 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+  color: #cba6f7;
+  margin-top: 4cqh !important;
+}
+
+.recap-slide-duration {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqh;
+  margin-top: 2cqh;
+}
+
+.recap-slide-duration div {
+  display: flex;
+  align-items: baseline;
+  gap: 3cqw;
+}
+
+.recap-slide-duration-value {
+  font: 700 17cqw/1 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+  color: #cba6f7;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-slide-duration-label {
+  font-size: 5cqw;
+  color: #a6adc8;
+}
+
+.recap-slide-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3cqh 5cqw;
+}
+
+.recap-slide-facts div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.recap-slide-facts dd {
+  margin: 0;
+  font: 700 6.4cqw 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+}
+
+.recap-slide-facts dt {
+  font-size: 3.4cqw;
+  color: #a6adc8;
+}
+
+.recap-slide-funfact {
+  margin-top: auto;
+  padding: 3cqh 5cqw;
+  border-radius: 3cqw;
+  background: #313244;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqh;
+}
+
+.recap-slide-funfact-value {
+  font: 700 9cqw/1.05 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+  color: #cba6f7;
+}
+
+.recap-slide-calendar-wrap {
+  margin-top: 3cqh;
+  position: relative;
+}
+
+.recap-slide-calendar {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 0.35cqw;
+}
+
+.recap-slide-calendar i {
+  aspect-ratio: 1;
+  border-radius: 0.3cqw;
+}
+
+.recap-slide-calendar-months {
+  position: relative;
+  height: 4cqw;
+  margin-top: 1.2cqh;
+  font-size: 2.6cqw;
+  color: #6c7086;
+}
+
+.recap-slide-calendar-months span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.recap-slide-bottom {
+  margin-top: auto;
+}
+
+.recap-slide-hours {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 0.6cqw;
+  height: 26cqh;
+  align-items: end;
+}
+
+.recap-slide-hours i {
+  background: #45475a;
+  border-radius: 0.6cqw 0.6cqw 0 0;
+}
+
+.recap-slide-hours i.is-hl {
+  background: #cba6f7;
+}
+
+.recap-slide-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1cqh;
+  font-size: 2.8cqw;
+  color: #6c7086;
+}
+
+.recap-slide-monogram {
+  width: 40cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #cba6f7, #89b4fa);
+  color: #1e1e2e;
+  font: 700 20cqw/1 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+  position: relative;
+  overflow: hidden;
+}
+
+/* The artist image covers the monogram; without one the monogram stays. */
+.recap-slide-monogram img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.recap-slide-cover {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 2.4cqw;
+  overflow: hidden;
+  background: #313244;
+}
+
+.recap-slide-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.recap-slide-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 2.2cqh;
+  font-size: 4.4cqw;
+}
+
+.recap-slide-list li {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 3cqw;
+}
+
+.recap-slide-list-rank {
+  color: #6c7086;
+  width: 4cqw;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.recap-slide-list-text {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
-.year-recap-toplist-rank {
-  flex-shrink: 0;
-  width: 1.6rem;
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--accent);
-  font-family: var(--font-display);
+.recap-slide-list-name,
+.recap-slide-list-secondary {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.year-recap-toplist-cover {
-  flex-shrink: 0;
+.recap-slide-list-secondary {
+  color: #a6adc8;
+  font-size: 3.4cqw;
+}
+
+.recap-slide-list-value {
+  margin-left: auto;
+  color: #a6adc8;
+  font-size: 3.6cqw;
+  white-space: nowrap;
+}
+
+.recap-slide-bars {
+  display: grid;
+  gap: 2.4cqh;
+  margin-top: 2cqh;
+}
+
+.recap-slide-bars > div {
+  display: grid;
+  gap: 1cqh;
+  font-size: 4.2cqw;
+}
+
+.recap-slide-bar-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+}
+
+.recap-slide-bar-label span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recap-slide-bar-track {
+  display: block;
+  height: 2cqh;
+  border-radius: 1cqh;
+  background: #313244;
+}
+
+.recap-slide-bar-track span {
+  display: block;
+  height: 100%;
+  border-radius: 1cqh;
+  background: #cba6f7;
+}
+
+.recap-slide-footer {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 2cqw;
+  font-size: 2.8cqw;
+  color: #6c7086;
+}
+
+.recap-slide-footer span:first-child {
+  color: #cba6f7;
+  font-weight: 600;
+}
+
+/* The fun fact and the hour chart already push to the bottom. */
+.recap-slide-funfact ~ .recap-slide-footer,
+.recap-slide-bottom ~ .recap-slide-footer {
+  margin-top: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-recap-track {
+    scroll-behavior: auto;
+  }
+}
+
+/* ── Rewind announcement (Mainstage pop-up, once per year) ──────────────── */
+.main-content:has(> .rewind-announce-backdrop) {
+  position: relative;
+}
+
+.rewind-announce-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: color-mix(in srgb, var(--bg-app) 72%, transparent);
+  animation: rewind-announce-fade 0.25s ease-out;
+}
+
+.rewind-announce {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  animation: rewind-announce-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rewind-announce-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
   width: 44px;
   height: 44px;
-  border-radius: 6px;
-  object-fit: cover;
-  background: var(--bg-card);
-}
-
-.year-recap-toplist-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.year-recap-toplist-name {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.year-recap-toplist-secondary {
-  font-size: 0.8rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  cursor: pointer;
 }
 
-.year-recap-toplist-count {
-  flex-shrink: 0;
-  font-size: 0.8rem;
-  color: var(--text-muted);
+.rewind-announce-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
-/* ── Genres / hours / lossless visuals ─────────────────────────────────── */
-.year-recap-genres {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  width: 100%;
+.rewind-announce-close:focus-visible,
+.rewind-announce .btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
-.year-recap-genre-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.year-recap-genre-name {
-  flex-shrink: 0;
-  width: 40%;
-  text-align: right;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.year-recap-genre-bar {
-  flex: 1;
-  height: 10px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
-  overflow: hidden;
-}
-
-.year-recap-genre-bar div {
-  height: 100%;
-  border-radius: 5px;
-  background: var(--accent);
-}
-
-.year-recap-hours {
+.rewind-announce-stage {
+  height: 250px;
   display: flex;
   align-items: flex-end;
-  gap: 3px;
-  height: 90px;
-  width: min(420px, 76vw);
-  margin-top: 0.5rem;
-}
-
-.year-recap-hours div {
-  flex: 1;
-  border-radius: 2px 2px 0 0;
-  background: color-mix(in srgb, var(--accent) 75%, transparent);
-}
-
-.year-recap-lossless-bar {
-  width: min(420px, 76vw);
-  height: 12px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  justify-content: center;
   overflow: hidden;
-  margin-top: 0.5rem;
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-app));
 }
 
-.year-recap-lossless-bar div {
-  height: 100%;
-  border-radius: 6px;
-  background: var(--accent);
+.rewind-announce-card {
+  width: 128px;
+  aspect-ratio: 9 / 16;
+  flex: none;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
 }
 
-.year-recap-share-btn {
+.rewind-announce-card--left {
+  transform: translate(44px, 34px) rotate(-12deg);
+}
+
+.rewind-announce-card--center {
+  width: 142px;
+  z-index: 2;
+  transform: translateY(26px);
+}
+
+.rewind-announce-card--right {
+  transform: translate(-44px, 34px) rotate(12deg);
+}
+
+.rewind-announce-text {
+  padding: 32px 40px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.rewind-announce-kicker {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.rewind-announce-text h2 {
+  margin: 0;
+  font: 700 2rem/1.1 var(--font-display);
+  text-wrap: balance;
+}
+
+.rewind-announce-text p {
+  margin: 0;
+  max-width: 26rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.rewind-announce-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.rewind-announce-actions .btn {
+  min-height: 46px;
+  padding: 0 1.4rem;
+  font-weight: 700;
+}
+
+@keyframes rewind-announce-fade {
+  from { opacity: 0; }
+}
+
+@keyframes rewind-announce-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rewind-announce-backdrop,
+  .rewind-announce {
+    animation: none;
+  }
+}
+
+/* ── Rewind reminder (sidebar, after the pop-up was closed) ─────────────── */
+.rewind-reminder {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
+  width: 100%;
+  margin: 0 0 6px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 16%, var(--bg-card)), var(--bg-card) 70%);
 }
 
-.year-recap-privacy {
+.rewind-reminder__open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rewind-reminder__icon {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.rewind-reminder__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.rewind-reminder__title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rewind-reminder__sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.rewind-reminder__dismiss {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.rewind-reminder__dismiss:hover,
+.rewind-reminder__open:hover .rewind-reminder__title {
+  color: var(--text-primary);
+}
+
+.rewind-reminder__dismiss:hover {
+  background: var(--bg-hover);
+}
+
+.rewind-reminder__open:focus-visible,
+.rewind-reminder__dismiss:focus-visible,
+.rewind-reminder--collapsed:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.rewind-reminder--collapsed {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 6px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.rewind-reminder__dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg-sidebar, var(--bg-app));
+}
+
+/* Dev builds only: season override and announcement reset on Player stats. */
+.rewind-dev-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
   font-size: 0.8rem;
   color: var(--text-muted);
-  margin: 1rem 0 0;
 }
 
-/* ── Export modal bits ──────────────────────────────────────────────────── */
-.year-recap-option-label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  margin-bottom: 0.5rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+.rewind-dev-controls .is-active {
+  border-color: var(--accent);
+  color: var(--text-primary);
 }
