@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { MAX_HUB_FRAME_CHARS, readHubDevices, readHubFrame, readHubRemoteState } from './hubMessages';
+import { MAX_HUB_FRAME_CHARS, readHubDevices, readHubFrame, readHubRemoteState, readHubRoomId, readHubRooms } from './hubMessages';
 
 describe('reading hub messages', () => {
   it('keeps a well-formed device list as it is', () => {
@@ -86,5 +86,34 @@ describe('reading hub messages', () => {
   it('refuses a frame that is too large to be a hub message', () => {
     const big = JSON.stringify({ t: 'state', pad: 'x'.repeat(MAX_HUB_FRAME_CHARS) });
     expect(readHubFrame(big)).toBeNull();
+  });
+});
+
+describe('reading the rooms', () => {
+  // The test value of docs/PROTOCOL.md, "Rooms" (Psysonic/psysonic-hub).
+  const A = 'r-5a80d5bd7179';
+  const B = 'r-0d955ec0cd18';
+
+  it('reads the documented room list', () => {
+    expect(readHubRooms([{ id: A, name: 'Server A', active: null }, { id: B, active: 'phone' }])).toEqual([
+      { id: A, name: 'Server A', active: null },
+      { id: B, active: 'phone' },
+    ]);
+    expect(readHubRooms([{ id: A, name: 'Server A', n: 1, active: null }, { id: B, name: 'Server A', n: 2, active: null }])
+      .map(r => r.n)).toEqual([1, 2]);
+  });
+
+  it('drops malformed rooms and fields', () => {
+    expect(readHubRooms('nope')).toEqual([]);
+    expect(readHubRooms([null, { name: 'no id' }, { id: A, active: 1 }, { id: A, active: null }])).toEqual([{ id: A, active: null }]);
+    expect(readHubRooms([{ id: A, name: 42, n: -1, active: null }])).toEqual([{ id: A, active: null }]);
+    expect(readHubRooms([{ id: A, name: '   ', n: 1.5, active: null }])).toEqual([{ id: A, active: null }]);
+  });
+
+  it('keeps the room of each player and of this device', () => {
+    expect(readHubDevices([{ id: 'pc', name: 'PC', kind: 'desktop', active: false, room: A }])[0].room).toBe(A);
+    expect(readHubDevices([{ id: 'pc', name: 'PC', kind: 'desktop', active: false, room: 7 }])[0]).not.toHaveProperty('room');
+    expect(readHubRoomId(A)).toBe(A);
+    expect(readHubRoomId(null)).toBeNull();
   });
 });

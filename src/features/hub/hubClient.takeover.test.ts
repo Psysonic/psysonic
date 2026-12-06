@@ -3,7 +3,7 @@ import type { Track } from '@/lib/media/trackTypes';
 
 const { getPlayQueueMock } = vi.hoisted(() => ({ getPlayQueueMock: vi.fn() }));
 
-vi.mock('./hubServerKeys', () => ({ currentServerKeys: () => Promise.resolve(['key']) }));
+vi.mock('./hubServerKeys', () => ({ currentServerKeys: () => Promise.resolve(['key']), currentServerName: () => undefined }));
 vi.mock('@/lib/api/subsonicPlayQueue', () => ({
   getPlayQueueForServer: getPlayQueueMock,
   savePlayQueue: vi.fn(async () => undefined),

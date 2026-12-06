@@ -1,5 +1,6 @@
 import { useAuthStore } from '@/store/authStore';
 import { useHubStore } from './hubStore';
+import { hubServerName } from './hubServerName';
 
 /**
  * Opaque identifiers for "which music server + account is this device using".
@@ -64,5 +65,14 @@ export async function currentServerKeys(): Promise<string[]> {
     return await Promise.all(urls.map(u => serverKey(u, server.username ?? '', token)));
   } catch {
     return []; // unknown: the hub treats that as compatible
+  }
+}
+
+/** The name the hub shows for this device's music server, or undefined when it has none of its own. */
+export function currentServerName(): string | undefined {
+  try {
+    return hubServerName(useAuthStore.getState().getActiveServer());
+  } catch {
+    return undefined;
   }
 }

@@ -141,6 +141,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The hub never sees your music server's address or user name, only a key derived from them and the hub token. Update the hub and the app on all devices together: until then, devices on different versions count as using different music servers.
 * Phones and TVs keep their own volume: while one of them plays, the volume slider in Psysonic is greyed out and says to set the volume on the device. TVs have their own icon in the device lists.
 * Sign in a TV with the code it shows: under **Play on → Sign in a TV…** or as the last row of the device list in the hub settings. Psysonic shows the TV's name and asks before connecting it.
+* Each music server plays on its own: with devices on several servers or accounts, **Play on** lists them in one group per server, under the name you gave the server in Psysonic (or "Music server" without one). Play on one server no longer pauses a device that plays from another, and music moves only between devices of the same server. Psysonic tells the hub that name, never the address or the user name. This needs the latest hub.
 
 ### Copy the update command with one click
 

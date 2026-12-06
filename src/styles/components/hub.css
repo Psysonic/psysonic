@@ -108,6 +108,25 @@
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* Several music servers on the hub: one group per server, as on the hub's own page. */
+.hub-room + .hub-room {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+/* A player of another server: listed, but music does not move there. */
+.hub-device-row--elsewhere {
+  color: var(--text-muted);
+}
+.hub-room__name {
+  margin: 0;
+  padding: 6px 8px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
 /* The Play on button while this device plays on its own. */
 .hub-picker--alone {
   opacity: 0.5;
