@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 >
 
 
+## [Unreleased]
+
+## Fixed
+
+### Narrow windows no longer cut off the top bar and player bar
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1890](https://github.com/Psysonic/psysonic/issues/1890)**
+
+* In a window narrower than 800 px (the compact layout with the bottom tab bar), a long song title stretched the whole layout wider than the window. The buttons on the right of the top bar, the last tab and the playback controls were pushed past the right edge. The layout now stays as wide as the window, and a long title scrolls inside the player bar instead.
+
+
 ## [1.57.0]
 
 ## Added
