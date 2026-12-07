@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 >
 
 
+## [Unreleased]
+
+## Fixed
+
+### Tour dates no longer claim "No upcoming shows" when Bandsintown is unreachable
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1882](https://github.com/Psysonic/psysonic/issues/1882)**
+
+* The tour section said "No upcoming shows" for every artist, even for artists who are touring. Bandsintown now sends Psysonic an empty list of shows, and a failed lookup also ended up as an empty list, so Psysonic could not tell a missing answer from a real one.
+* The tour section now disappears when the lookup fails or the list of shows is withheld, both on the Now Playing page and in the info tab of the queue. "No upcoming shows" only appears when Bandsintown confirms that the artist has none.
+
+
 ## [1.57.0]
 
 ## Added

@@ -10,16 +10,20 @@ interface TourCardProps {
   enabled: boolean;
   loading: boolean;
   events: BandsintownEvent[];
+  /** The tour-date source gave no usable answer: render nothing. */
+  unavailable?: boolean;
   onEnable: () => void;
 }
 
-const TourCard = memo(function TourCard({ artistName, enabled, loading, events, onEnable }: TourCardProps) {
+const TourCard = memo(function TourCard({ artistName, enabled, loading, events, unavailable = false, onEnable }: TourCardProps) {
   const { t } = useTranslation();
   const [showAll, setShowAll] = useState(false);
   useEffect(() => { setShowAll(false); }, [artistName]);
   const TOUR_LIMIT = 5;
   const visible = showAll ? events : events.slice(0, TOUR_LIMIT);
   const hidden = Math.max(0, events.length - visible.length);
+
+  if (enabled && unavailable) return null;
 
   return (
     <div className="np-info-card np-dash-card">
