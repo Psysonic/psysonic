@@ -3,6 +3,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { HubDeviceIcon } from './HubDeviceIcon';
+import { activeInRoom } from './hubRooms';
 import { useHubStore } from './hubStore';
 import { HubPlayOnList } from './HubPlayOnList';
 
@@ -59,7 +60,7 @@ export function HubPlayingOnStrip({ anchor }: { anchor: RefObject<HTMLElement | 
   const status = useHubStore(s => s.status);
   const joined = useHubStore(s => s.joined);
   const myId = useHubStore(s => s.deviceId);
-  const active = useHubStore(s => s.devices.find(d => d.active && d.kind !== 'web'));
+  const active = useHubStore(s => activeInRoom(s));
   const shown = status === 'connected' && joined && !!active && active.id !== myId;
   const { style, floating } = useStripPosition(anchor, shown);
   const { open, setOpen, toggleOpen, popStyle, btnRef, popRef } = usePlayerBarAnchoredPopover(280);

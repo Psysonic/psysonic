@@ -132,7 +132,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Hub — play on your other devices and control them from anywhere
 
-**By [@ImAsra](https://github.com/ImAsra), [@Manwe-777](https://github.com/Manwe-777) and [@Psychotoxical](https://github.com/Psychotoxical), PRs [#1907](https://github.com/Psysonic/psysonic/pull/1907), [#1916](https://github.com/Psysonic/psysonic/pull/1916), [#1919](https://github.com/Psysonic/psysonic/pull/1919)**
+**By [@ImAsra](https://github.com/ImAsra), [@Manwe-777](https://github.com/Manwe-777) and [@Psychotoxical](https://github.com/Psychotoxical), PRs [#1907](https://github.com/Psysonic/psysonic/pull/1907), [#1916](https://github.com/Psysonic/psysonic/pull/1916), [#1919](https://github.com/Psysonic/psysonic/pull/1919), [#1925](https://github.com/Psysonic/psysonic/pull/1925)**
 
 * Psysonic can connect to a hub you host yourself ([Psysonic Hub](https://github.com/Psysonic/psysonic-hub#quick-start), a small Docker container you install separately on your own server or NAS; the settings and the help link to its installation guide). Your devices then see each other: pick one under **Play on** in the player bar, the fullscreen player or the mini player, and playback moves there with the queue and the position. The other devices become remotes for it, and the hub's web page works as a remote from any browser.
 * Set it up under **Settings → Integrations → Realtime hub** with the hub's address and token. It is off by default; without it nothing changes. The **Hub control** switch lets a device play on its own while still showing what the others play.
@@ -141,6 +141,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The hub never sees your music server's address or user name, only a key derived from them and the hub token. Update the hub and the app on all devices together: until then, devices on different versions count as using different music servers.
 * Phones and TVs keep their own volume: while one of them plays, the volume slider in Psysonic is greyed out and says to set the volume on the device. TVs have their own icon in the device lists.
 * Sign in a TV with the code it shows: under **Play on → Sign in a TV…** or as the last row of the device list in the hub settings. Psysonic shows the TV's name and asks before connecting it.
+* Each music server plays on its own: with devices on several servers or accounts, **Play on** lists them in one group per server, under the name you gave the server in Psysonic (or "Music server" without one). Play on one server no longer pauses a device that plays from another, and music moves only between devices of the same server. Psysonic tells the hub that name, never the address or the user name. This needs the latest hub.
 
 ### Copy the update command with one click
 

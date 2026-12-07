@@ -1,6 +1,7 @@
 import { usePlayerStore, getLocalPlaybackActions } from '@/features/playback';
 import { useAuthStore } from '@/store/authStore';
 import { resolveServerIdForIndexKey } from '@/lib/server/serverLookup';
+import { otherActiveInRoom } from './hubRooms';
 import { useHubStore } from './hubStore';
 import type { HubRemoteState } from './hubStore';
 import { remotePosition } from './useHubRemote';
@@ -36,10 +37,9 @@ export const hubSession = {
 export const watching = () => !useHubStore.getState().joined;
 export const watcherId = (deviceId: string) => `${deviceId}-watch`;
 
-/** Another device is the player. The player owns the shared queue: only it saves it. */
+/** Another device is the player of this device's room. The player owns the shared queue: only it saves it. */
 export const anotherDevicePlays = () => {
-  const { devices, deviceId } = useHubStore.getState();
-  return devices.some(d => d.active && d.id !== deviceId && d.kind !== 'web');
+  return !!otherActiveInRoom(useHubStore.getState());
 };
 
 /**
@@ -80,8 +80,7 @@ export function hubTransferTo(deviceId: string) {
 
 /** Send a playback command (toggle, next, prev, seek, volume...) to the active remote device. */
 export function hubCommand(action: string, args: Record<string, unknown> | null = null) {
-  const { devices, deviceId } = useHubStore.getState();
-  const to = devices.find(d => d.active && d.id !== deviceId && d.kind !== 'web')?.id;
+  const to = otherActiveInRoom(useHubStore.getState())?.id;
   if (to) hubSession.send?.({ t: 'command', to, action, args });
 }
 

@@ -1,5 +1,6 @@
 import { useHubStore, trackFromRemoteState } from './hubStore';
 import type { HubDevice, HubRemoteState } from './hubStore';
+import { otherActiveInRoom } from './hubRooms';
 
 export { trackFromRemoteState };
 
@@ -15,14 +16,16 @@ type Snap = {
   joined: boolean;
   devices: HubDevice[];
   deviceId: string;
+  /** This device's room as the welcome named it (see hubRooms.ts). */
+  room?: string | null;
   remoteState: HubRemoteState | null;
   remoteStateAt: number;
 };
 
-/** Non-null while ANOTHER device is the active player (Spotify Connect style). */
+/** Non-null while ANOTHER device is the active player of this device's room (Spotify Connect style). */
 export function selectHubRemote(s: Snap): HubRemote | null {
   if (s.status !== 'connected' || !s.joined) return null;
-  const device = s.devices.find(d => d.active && d.id !== s.deviceId && d.kind !== 'web');
+  const device = otherActiveInRoom(s);
   if (!device || !s.remoteState || s.remoteState.from !== device.id) return null;
   return { device, state: s.remoteState, stateAt: s.remoteStateAt };
 }
@@ -51,9 +54,10 @@ export function useHubRemote() {
   const joined = useHubStore(s => s.joined);
   const devices = useHubStore(s => s.devices);
   const deviceId = useHubStore(s => s.deviceId);
+  const room = useHubStore(s => s.room);
   const remoteState = useHubStore(s => s.remoteState);
   const remoteStateAt = useHubStore(s => s.remoteStateAt);
-  const remote = selectHubRemote({ status, joined, devices, deviceId, remoteState, remoteStateAt });
+  const remote = selectHubRemote({ status, joined, devices, deviceId, room, remoteState, remoteStateAt });
 
   const remoteTrack = useHubStore(s => s.remoteTrack);
 

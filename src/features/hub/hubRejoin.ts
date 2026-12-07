@@ -1,8 +1,11 @@
 import type { HubDevice, HubRemoteState } from './hubStore';
+import { activeInRoom } from './hubRooms';
 
 interface Snap {
   joined: boolean;
   devices: HubDevice[];
+  deviceId?: string;
+  room?: string | null;
   remoteState: HubRemoteState | null;
 }
 
@@ -12,7 +15,7 @@ interface Snap {
  */
 export function rejoinConflict(s: Snap, playingHere: boolean): HubDevice | null {
   if (s.joined || !playingHere) return null;
-  const active = s.devices.find(d => d.active && d.kind !== 'web');
+  const active = activeInRoom(s);
   if (!active || s.remoteState?.from !== active.id || !s.remoteState.playing) return null;
   return active;
 }
