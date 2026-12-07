@@ -23,11 +23,15 @@ vi.mock('@/lib/api/subsonicPlaylists', () => ({
     mocks.outbox.push(...ids);
     mocks.log.push(`add:${ids.join('+')}`);
   }),
+  updatePlaylistMeta: vi.fn(async (_id: string, name: string, comment: string) => {
+    mocks.log.push(`comment:${name}:${(JSON.parse(comment) as { s?: string[] }).s?.join('+')}`);
+  }),
 }));
 vi.mock('@/lib/dom/toast', () => ({ showToast: mocks.showToast }));
 
-function joinAsGuest(suggestionBlocked: string[] = []) {
-  const state = { ...makeInitialOrbitState({ sid: 'sess', host: 'host', name: 'Room' }), suggestionBlocked };
+/** `commentSuggestions: false` stands for a host build that reads only the outbox track list. */
+function bindSession(suggestionBlocked: string[] = [], commentSuggestions = false) {
+  const state = { ...makeInitialOrbitState({ sid: 'sess', host: 'host', name: 'Room' }), suggestionBlocked, commentSuggestions };
   useOrbitStore.setState({
     role: 'guest',
     phase: 'active',
@@ -49,7 +53,7 @@ describe('suggestOrbitTracks', () => {
   });
 
   it('suggests the tracks one after another and confirms once', async () => {
-    joinAsGuest();
+    bindSession();
     await suggestOrbitTracks([{ id: 'a1', serverId: 'srv' }, { id: 'a2', serverId: 'srv' }, { id: 'a3', serverId: 'srv' }]);
     // Each read sees the previous append: no two suggestions race on the outbox.
     expect(mocks.log).toEqual(['read:', 'add:a1', 'read:a1', 'add:a2', 'read:a1+a2', 'add:a3']);
@@ -58,9 +62,20 @@ describe('suggestOrbitTracks', () => {
   });
 
   it('a muted guest gets the muted notice and nothing is written', async () => {
-    joinAsGuest(['guest']);
+    bindSession(['guest']);
     await suggestOrbitTracks([{ id: 'a1', serverId: 'srv' }, { id: 'a2', serverId: 'srv' }]);
     expect(mocks.log).toEqual([]);
     expect(mocks.showToast).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/suggestBlockedMuted|muted/i), 3500, 'error');
+  });
+
+  it('sends suggestions in the outbox comment when the host reads them there', async () => {
+    bindSession([], true);
+    await suggestOrbitTracks([{ id: 'ext-tidal-song-1', serverId: 'srv' }, { id: 'a2', serverId: 'srv' }]);
+    // No track-list add: a proxy would download a streaming track before answering one.
+    expect(mocks.log).toEqual([
+      'comment:__psyorbit_sess_from_guest__:ext-tidal-song-1',
+      'comment:__psyorbit_sess_from_guest__:ext-tidal-song-1+a2',
+    ]);
+    expect(useOrbitStore.getState().pendingSuggestions).toEqual(['ext-tidal-song-1', 'a2']);
   });
 });

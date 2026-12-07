@@ -9,7 +9,7 @@ import {
   applyOrbitTransitionSettings,
   saveGuestTransitionsOnce,
   restoreGuestTransitions,
-  ensureTrackInOutbox,
+  sendOrbitSuggestions,
   planPendingResends,
   forgetPendingSuggestion,
   resetPendingResendState,
@@ -245,8 +245,8 @@ export function useOrbitGuest(): void {
         if (stillPending.length > 0 && outboxPlaylistId) {
           const recorded = new Set(state.queue.map(q => q.trackId));
           const plan = planPendingResends(stillPending, recorded);
-          for (const trackId of plan.resend) {
-            void ensureTrackInOutbox(outboxPlaylistId, trackId, serverId).catch(() => {});
+          if (plan.resend.length > 0) {
+            void sendOrbitSuggestions(outboxPlaylistId, plan.resend, serverId).catch(() => {});
           }
           if (plan.giveUp.length > 0) {
             useOrbitStore.getState().reconcilePendingSuggestions(new Set(plan.giveUp));

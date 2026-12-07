@@ -38,6 +38,12 @@ export const ORBIT_SHUFFLE_INTERVAL_MS = 15 * 60_000;
 export const ORBIT_QUEUE_HISTORY_LIMIT = 64;
 
 /**
+ * Most suggestions a guest carries in its outbox comment at once. Half the history above, so two
+ * guests bulk-suggesting can't push each other's entries out of the host's dedupe.
+ */
+export const ORBIT_OUTBOX_SUGGESTION_LIMIT = 32;
+
+/**
  * How long a soft-`removed` marker stays in the state blob. Long enough for
  * the affected guest's 2.5 s read tick to surface the modal even after a
  * one-tick miss; short enough that the marker doesn't bloat state if the
