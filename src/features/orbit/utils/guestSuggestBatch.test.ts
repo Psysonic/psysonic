@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeInitialOrbitState } from '@/features/orbit/api/orbit';
 import { useOrbitStore } from '@/features/orbit/store/orbitStore';
 import { useAuthStore } from '@/store/authStore';
-import { suggestOrbitTracks } from './guest';
+import { usePlayerStore } from '@/features/playback/store/playerStore';
+import { approveOrbitSuggestion, suggestOrbitTracks } from './guest';
 
 const mocks = vi.hoisted(() => ({
   log: [] as string[],
   outbox: [] as string[],
   showToast: vi.fn(),
+  getSongForServer: vi.fn(),
 }));
 
 vi.mock('@/lib/api/subsonicPlaylists', () => ({
@@ -28,12 +30,13 @@ vi.mock('@/lib/api/subsonicPlaylists', () => ({
   }),
 }));
 vi.mock('@/lib/dom/toast', () => ({ showToast: mocks.showToast }));
+vi.mock('@/lib/api/subsonicLibrary', () => ({ getSongForServer: mocks.getSongForServer }));
 
 /** `commentSuggestions: false` stands for a host build that reads only the outbox track list. */
-function bindSession(suggestionBlocked: string[] = [], commentSuggestions = false) {
+function bindSession(suggestionBlocked: string[] = [], commentSuggestions = false, role: 'guest' | 'host' = 'guest') {
   const state = { ...makeInitialOrbitState({ sid: 'sess', host: 'host', name: 'Room' }), suggestionBlocked, commentSuggestions };
   useOrbitStore.setState({
-    role: 'guest',
+    role,
     phase: 'active',
     serverId: 'srv',
     sessionId: 'sess',
@@ -77,5 +80,17 @@ describe('suggestOrbitTracks', () => {
       'comment:__psyorbit_sess_from_guest__:ext-tidal-song-1+a2',
     ]);
     expect(useOrbitStore.getState().pendingSuggestions).toEqual(['ext-tidal-song-1', 'a2']);
+  });
+});
+
+describe('approveOrbitSuggestion', () => {
+  it('queues the track under the suggested id when the server answers with another', async () => {
+    bindSession([], true, 'host');
+    const enqueue = vi.fn();
+    usePlayerStore.setState({ enqueue });
+    // A proxy answers for a streaming track it has since downloaded under the new library id.
+    mocks.getSongForServer.mockResolvedValue({ id: 'local-1', title: 'Now Local', duration: 1 });
+    await approveOrbitSuggestion({ trackId: 'ext-tidal-song-1', addedBy: 'guest', addedAt: 1 });
+    expect(enqueue).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'ext-tidal-song-1', title: 'Now Local' })]);
   });
 });

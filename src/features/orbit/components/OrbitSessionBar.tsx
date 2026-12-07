@@ -184,7 +184,8 @@ export default function OrbitSessionBar() {
     try {
       const song = await getSongForServer(serverId, trackId);
       if (!song) return;
-      const track = songToTrack(song);
+      // Keep the host's id: a proxy answers for a downloaded streaming track with its new id.
+      const track = { ...songToTrack(song), id: trackId };
       const player = usePlayerStore.getState();
       const fraction = targetSec / Math.max(1, track.duration);
       const hasOrbitTrack = () => {

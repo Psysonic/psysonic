@@ -99,7 +99,8 @@ export function useOrbitGuest(): void {
       try {
         const song = await getSongForServer(serverId, trackId);
         if (!song || cancelled) return false;
-        const track = songToTrack(song);
+        // Keep the host's id: a proxy answers for a downloaded streaming track with its new id.
+        const track = { ...songToTrack(song), id: trackId };
         // Clamp fraction to [0, 0.99] — if the host's positionAt is unusually
         // stale, estimateLivePosition can overshoot the track duration and a
         // seek past the end would immediately trigger audio:ended.

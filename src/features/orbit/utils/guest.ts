@@ -317,7 +317,8 @@ export async function approveOrbitSuggestion(q: OrbitQueueItem): Promise<void> {
     const song = await getSongForServer(store.serverId, q.trackId);
     if (!orbitBindingIsCurrent(binding)) return;
     if (!song) return;
-    const track = songToTrack(song);
+    // Queue it under the suggested id even when a proxy answers with the id of its download.
+    const track = { ...songToTrack(song), id: q.trackId };
     usePlayerStore.getState().enqueue([track]);
     store.addMergedSuggestion(suggestionKey(q));
   } catch { /* silent */ }
