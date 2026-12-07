@@ -5,7 +5,7 @@ import { startHubClient } from './hubClient';
 import { watcherId } from './hubSession';
 import { useHubStore } from './hubStore';
 
-vi.mock('./hubServerKeys', () => ({ currentServerKeys: () => Promise.resolve(['key']) }));
+vi.mock('./hubServerKeys', () => ({ currentServerKeys: () => Promise.resolve(['key']), currentServerName: () => undefined }));
 
 /** A socket the test drives by hand; every instance is kept so reconnects can be seen. */
 class FakeSocket {

@@ -9,7 +9,8 @@ import {
   LIBRARY_GRID_MAX_COLUMNS_MAX,
   LIBRARY_GRID_MAX_COLUMNS_MIN,
 } from '@/store/authStoreDefaults';
-import type { FullscreenPlayerStyle, SeekbarStyle, WindowButtonStyle } from '@/store/authStoreTypes';
+import type { FullscreenPlayerStyle, WindowButtonStyle } from '@/store/authStoreTypes';
+import { SEEKBAR_STYLES } from '@/store/seekbarStyles';
 import { useFontStore, FontId } from '@/store/fontStore';
 import { useThemeStore } from '@/store/themeStore';
 import {
@@ -453,7 +454,7 @@ export function AppearanceTab() {
             <SettingsSubCard>
               <SettingsField desc={t('settings.seekbarStyleDesc')}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                  {(['truewave', 'pseudowave', 'linedot', 'bar', 'thick', 'segmented', 'neon', 'pulsewave', 'fullwave', 'particletrail', 'liquidfill', 'retrotape'] as SeekbarStyle[]).map(style => (
+                  {SEEKBAR_STYLES.map(style => (
                     <SeekbarPreview
                       key={style}
                       style={style}

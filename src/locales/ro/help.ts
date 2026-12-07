@@ -89,7 +89,7 @@ export const help = {
   q30: 'Cronometru de somn?',
   a30: 'Apasă iconița lună în bara de redare pentru a deschide cronometrul de somn. Alege o durată (sau "sfârșitul piesei curente") și Psysonic estompează și pune pe pauză la final. Butonul arată un inel circular și un cronometru în buton cât timp cronometrul rulează.',
   q31: 'Scalare UI, font, stil bară de căutare?',
-  a31: 'Setări → Aparență — Scară Interfață (80–125 % fără a afecta mărimea fontului de sistem), Font (10 fonturi UI incluzând IBM Plex Mono, Fira Code, Geist, Golos Text…), Stil Bară de Căutare (Formă de undă analizată / pseudoundă deterministică / Linie & Punct / Bară / Bară Groasă / Segmentat / Strălucire Neon / Pulse Wave / Urmă de Particule / Lichid / Bandă Retro).',
+  a31: 'Setări → Aparență — Scară Interfață (80–125 % fără a afecta mărimea fontului de sistem), Font (10 fonturi UI incluzând IBM Plex Mono, Fira Code, Geist, Golos Text…), Stil Bară de Căutare (Formă de undă analizată / Linie & Punct / Bară / Bară Groasă / Segmentat / Strălucire Neon / Undă Completă / Urmă de Particule / Lichid / Bandă Retro).',
   q52: 'Vizualizator audio?',
   a52: 'Setări → Aparență → Visualizer îl pornește pentru Se Redă Acum, pentru playerul pe tot ecranul sau pentru amândouă — fiecare are propriul comutator. Alege spectru, osciloscop, radial sau câmp stereo, ia culorile din copertă sau din tema ta și reglează sensibilitatea, răspunsul, cadrele pe secundă și marcajele de vârf. Radioul pe internet este inclus cât timp graful său de egalizator este activ.',
   q53: 'De unde iau mai multe teme?',

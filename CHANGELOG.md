@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 >
 
 
+## [Unreleased]
+
+## Fixed
+
+### Narrow windows no longer cut off the top bar and player bar
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1890](https://github.com/Psysonic/psysonic/issues/1890), PR [#1933](https://github.com/Psysonic/psysonic/pull/1933)**
+
+* In a window narrower than 800 px (the compact layout with the bottom tab bar), a long song title stretched the whole layout wider than the window. The buttons on the right of the top bar, the last tab and the playback controls were pushed past the right edge. The layout now stays as wide as the window, and a long title scrolls inside the player bar instead.
+
+### Tour dates no longer claim "No upcoming shows" when Bandsintown is unreachable
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1882](https://github.com/Psysonic/psysonic/issues/1882), PR [#1934](https://github.com/Psysonic/psysonic/pull/1934)**
+
+* The tour section said "No upcoming shows" for every artist, even for artists who are touring. Bandsintown now sends Psysonic an empty list of shows, and a failed lookup also ended up as an empty list, so Psysonic could not tell a missing answer from a real one.
+* The tour section now disappears when the lookup fails or the list of shows is withheld, both on the Now Playing page and in the info tab of the queue. "No upcoming shows" only appears when Bandsintown confirms that the artist has none.
+
+
 ## [1.57.0]
 
 ## Added
@@ -132,7 +150,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Hub — play on your other devices and control them from anywhere
 
-**By [@ImAsra](https://github.com/ImAsra), [@Manwe-777](https://github.com/Manwe-777) and [@Psychotoxical](https://github.com/Psychotoxical), PRs [#1907](https://github.com/Psysonic/psysonic/pull/1907), [#1916](https://github.com/Psysonic/psysonic/pull/1916), [#1919](https://github.com/Psysonic/psysonic/pull/1919)**
+**By [@ImAsra](https://github.com/ImAsra), [@Manwe-777](https://github.com/Manwe-777) and [@Psychotoxical](https://github.com/Psychotoxical), PRs [#1907](https://github.com/Psysonic/psysonic/pull/1907), [#1916](https://github.com/Psysonic/psysonic/pull/1916), [#1919](https://github.com/Psysonic/psysonic/pull/1919), [#1925](https://github.com/Psysonic/psysonic/pull/1925)**
 
 * Psysonic can connect to a hub you host yourself ([Psysonic Hub](https://github.com/Psysonic/psysonic-hub#quick-start), a small Docker container you install separately on your own server or NAS; the settings and the help link to its installation guide). Your devices then see each other: pick one under **Play on** in the player bar, the fullscreen player or the mini player, and playback moves there with the queue and the position. The other devices become remotes for it, and the hub's web page works as a remote from any browser.
 * Set it up under **Settings → Integrations → Realtime hub** with the hub's address and token. It is off by default; without it nothing changes. The **Hub control** switch lets a device play on its own while still showing what the others play.
@@ -141,6 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The hub never sees your music server's address or user name, only a key derived from them and the hub token. Update the hub and the app on all devices together: until then, devices on different versions count as using different music servers.
 * Phones and TVs keep their own volume: while one of them plays, the volume slider in Psysonic is greyed out and says to set the volume on the device. TVs have their own icon in the device lists.
 * Sign in a TV with the code it shows: under **Play on → Sign in a TV…** or as the last row of the device list in the hub settings. Psysonic shows the TV's name and asks before connecting it.
+* Each music server plays on its own: with devices on several servers or accounts, **Play on** lists them in one group per server, under the name you gave the server in Psysonic (or "Music server" without one). Play on one server no longer pauses a device that plays from another, and music moves only between devices of the same server. Psysonic tells the hub that name, never the address or the user name. This needs the latest hub.
 
 ### Copy the update command with one click
 
@@ -375,6 +394,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Older entries stay in Navidrome's player list; you can delete them there.
 
 ## Changed
+
+### New seek bar style: Finewave
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1921](https://github.com/Psysonic/psysonic/pull/1921)**
+
+* **Settings → Appearance → Seekbar style** has a new **Finewave** option next to Truewave. It draws the song's waveform with thin bars in two layers: the light outer layer shows the loudest moments, the solid inner layer the average level.
+* Both layers are spread between the quiet and the loud parts of each song, so heavily mastered songs that look like a solid block in Truewave show their shape.
+* Truewave stays the default. The style tiles in the settings now tell screen readers which one is selected.
+
+### Seek bar styles Pseudowave and Pulse Wave removed
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1924](https://github.com/Psysonic/psysonic/pull/1924)**
+
+* **Settings → Appearance → Seekbar style** no longer offers **Pseudowave** and **Pulse Wave**. Truewave and Finewave show the real waveform of each song, and Full Wave is the animated wave.
+* If you used one of them, Psysonic switches you automatically: Pseudowave becomes **Line & Dot**, Pulse Wave becomes **Full Wave**. This also applies to settings restored from an older backup and to settings sent by an older device through the Hub.
 
 ### Continue listening remembers a list from its first song
 

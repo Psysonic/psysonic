@@ -190,6 +190,35 @@ describe('onRehydrate migrations', () => {
     expect(useAuthStore.getState().seekbarStyle).toBe('fullwave');
   });
 
+  it.each([
+    ['pseudowave', 'linedot'],
+    ['pulsewave', 'fullwave'],
+  ])('moves the removed `%s` seekbarStyle to `%s`', async (removed, replacement) => {
+    writePersistedState({
+      servers: [],
+      activeServerId: null,
+      seekbarStyle: removed,
+    });
+
+    await useAuthStore.persist.rehydrate();
+    expect(useAuthStore.getState().seekbarStyle).toBe(replacement);
+    const stored = JSON.parse(localStorage.getItem(PERSIST_KEY) ?? '{}') as {
+      state?: { seekbarStyle?: string };
+    };
+    expect(stored.state?.seekbarStyle).toBe(replacement);
+  });
+
+  it('keeps the `finewave` seekbarStyle after a restart', async () => {
+    writePersistedState({
+      servers: [],
+      activeServerId: null,
+      seekbarStyle: 'finewave',
+    });
+
+    await useAuthStore.persist.rehydrate();
+    expect(useAuthStore.getState().seekbarStyle).toBe('finewave');
+  });
+
   it('falls back an invalid windowButtonStyle to `dots`', async () => {
     writePersistedState({
       servers: [],

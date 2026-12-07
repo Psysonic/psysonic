@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { MonitorSpeaker, Plus } from 'lucide-react';
+import { activeInRoom } from './hubRooms';
 import { useHubStore } from './hubStore';
 import { HubPlayOnList } from './HubPlayOnList';
 import { HubQuickConnectDialog } from './HubQuickConnectDialog';
@@ -20,7 +21,7 @@ export function HubDevicePicker({ className, iconSize = 15 }: { className?: stri
   const myId = useHubStore(s => s.deviceId);
   const joined = useHubStore(s => s.joined);
   // Remote-only pages (kind "web") can't play audio, so they are never the active player.
-  const active = useHubStore(s => s.devices.find(d => d.active && d.kind !== 'web'));
+  const active = useHubStore(s => activeInRoom(s));
   const { open, setOpen, toggleOpen, popStyle, btnRef, popRef } = usePlayerBarAnchoredPopover(280);
   const [signingIn, setSigningIn] = useState(false);
   const closeSignIn = useCallback(() => {

@@ -24,6 +24,22 @@ export interface HubDevice {
   fixedVolume?: boolean;
   /** Hashes of the music server + account this device uses (see hubServerKeys.ts). */
   server?: string[];
+  /** The player's room: one music server + account (see hubRooms.ts). */
+  room?: string;
+}
+
+/**
+ * One music server + account on the hub (docs/PROTOCOL.md, "Rooms", in Psysonic/psysonic-hub).
+ * Each plays on its own, with its own active device.
+ */
+export interface HubRoom {
+  id: string;
+  /** The name the user gave the server in the app; missing when no device sent one. */
+  name?: string;
+  /** Set when several rooms carry the same name: shown after it, "Music server (2)". */
+  n?: number;
+  /** The room's active device, or null. */
+  active: string | null;
 }
 
 /** Playback state as reported by another device through the hub. */
@@ -83,6 +99,10 @@ interface HubStore {
   // runtime only (not persisted)
   status: HubStatus;
   devices: HubDevice[];
+  /** The hub's rooms, in its order; empty from a hub without rooms. */
+  rooms: HubRoom[];
+  /** This device's room as the welcome named it (for a watcher: the hub's default room). */
+  room: string | null;
   /** The hub refuses handoffs between different music servers/accounts (HUB_SERVER_CHECK). */
   serverCheck: boolean;
   remoteState: HubRemoteState | null;
@@ -91,7 +111,7 @@ interface HubStore {
   /** remoteState as a Track; keeps its identity while the track itself is unchanged. */
   remoteTrack: Track | null;
   remoteQueues: Record<string, HubQueue>;
-  setRuntime: (p: Partial<Pick<HubStore, 'status' | 'devices' | 'serverCheck' | 'remoteState' | 'remoteStateAt' | 'remoteQueues'>>) => void;
+  setRuntime: (p: Partial<Pick<HubStore, 'status' | 'devices' | 'rooms' | 'room' | 'serverCheck' | 'remoteState' | 'remoteStateAt' | 'remoteQueues'>>) => void;
 }
 
 const newDeviceId = () =>
@@ -115,6 +135,8 @@ export const useHubStore = create<HubStore>()(
       setSyncPlaybackSettings: syncPlaybackSettings => set({ syncPlaybackSettings }),
       status: 'off',
       devices: [],
+      rooms: [],
+      room: null,
       serverCheck: true,
       remoteState: null,
       remoteStateAt: 0,

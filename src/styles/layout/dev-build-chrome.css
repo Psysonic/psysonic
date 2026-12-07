@@ -15,6 +15,12 @@ html[data-dev-build]:not([data-theme-watch]) .sidebar-brand svg {
   --logo-color-end: #fecaca;
 }
 
+/* Seasonal decorations would sink into the red bar: give them a light edge. */
+html[data-dev-build]:not([data-theme-watch]) .sidebar-brand .sidebar-brand-hat,
+html[data-dev-build]:not([data-theme-watch]) .sidebar-brand .sidebar-brand-fireworks {
+  filter: drop-shadow(0 0 0.6px #fff) drop-shadow(0 0 0.6px #fff);
+}
+
 /* Scope the dev-grey to the real title bar only — the Settings window-button
  * style previews reuse `.titlebar-btn` classes and must show true colours. */
 html[data-dev-build] .titlebar .titlebar-btn-close,

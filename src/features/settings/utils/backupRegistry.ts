@@ -252,6 +252,8 @@ export const BACKUP_EXCLUSIONS: Readonly<Record<string, string>> = {
   // Update prompts and panel state.
   'psysonic_skipped_update_version': 'a choice about one update of this install',
   'psysonic_theme_migration_notice': 'one-time notice',
+  'psysonic_rewind_announcement': 'one-time notice',
+  'psysonic_rewind_fun_fact_queue': 'rotation state of the Rewind fun facts',
   'psysonic_personalisation_advanced_open': 'panel open state',
   // Developer diagnostics.
   'psysonic_perf_live_poll_ms_v1': 'diagnostics',

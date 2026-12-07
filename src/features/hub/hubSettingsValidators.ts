@@ -5,7 +5,6 @@ import type {
   LyricsSourceId,
   LyricsWordHighlightMode,
   NormalizationEngine,
-  SeekbarStyle,
   WindowButtonStyle,
 } from '@/store/authStoreTypes';
 import type { ThemeSchedulerMode, TrackRowPlayClick } from '@/store/themeStore';
@@ -13,6 +12,7 @@ import { FULLSCREEN_AUTO_OPEN_MINUTE_OPTIONS } from '@/store/authStoreDefaults';
 import { PAUSE_RESUME_FADE_MAX_SECS, PAUSE_RESUME_FADE_MIN_SECS } from '@/lib/audio/pauseResumeFade';
 import { AUTODJ_OVERLAP_CAP_MAX_SEC, AUTODJ_OVERLAP_CAP_MIN_SEC } from '@/lib/audio/autodjOverlapCap';
 import { EQ_BANDS } from '@/store/eqStore';
+import { normalizeSeekbarStyle } from '@/store/seekbarStyles';
 
 /**
  * One parser per synced setting. Values arrive from the hub, so from another
@@ -170,10 +170,8 @@ export const HUB_SETTING_PARSERS: Readonly<Record<string, Parser>> = {
   fullscreenPlayerStyle: oneOf<FullscreenPlayerStyle>()('minimal', 'minimalEnhanced', 'immersive', 'prism'),
   fullscreenAutoOpenMinutes: v =>
     typeof v === 'number' && FULLSCREEN_AUTO_OPEN_MINUTE_OPTIONS.includes(v) ? v : REJECT,
-  seekbarStyle: oneOf<SeekbarStyle>()(
-    'truewave', 'pseudowave', 'linedot', 'bar', 'thick', 'segmented',
-    'neon', 'pulsewave', 'fullwave', 'particletrail', 'liquidfill', 'retrotape',
-  ),
+  // A removed style from an older client maps to its replacement.
+  seekbarStyle: v => normalizeSeekbarStyle(v) ?? REJECT,
 
   // eq
   gains: eqGains,

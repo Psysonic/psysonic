@@ -89,7 +89,7 @@ export const help = {
   q30: 'Sleep-Timer?',
   a30: 'Klick auf das Mond-Icon in der Playerleiste öffnet den Sleep-Timer. Eine Dauer wählen (oder „Ende des aktuellen Tracks") und Psysonic blendet aus und pausiert am Ende. Der Button zeigt einen Kreis-Ring und einen Countdown im Button, während der Timer läuft.',
   q31: 'UI-Skalierung, Schrift, Seekbar-Stil?',
-  a31: 'Einstellungen → Darstellung — Anzeigeskalierung (80–125 %, ohne System-Schriftgröße zu beeinflussen), Schrift (10 UI-Schriften, u. a. IBM Plex Mono, Fira Code, Geist, Golos Text …), Seekbar-Stil (Wellenform analysiert / Pseudowave deterministisch / Linie & Punkt / Balken / Dicker Balken / Segmentiert / Neon-Glow / Pulswelle / Partikelspur / Flüssigfüllung / Retro-Tape).',
+  a31: 'Einstellungen → Darstellung — Anzeigeskalierung (80–125 %, ohne System-Schriftgröße zu beeinflussen), Schrift (10 UI-Schriften, u. a. IBM Plex Mono, Fira Code, Geist, Golos Text …), Seekbar-Stil (Wellenform analysiert / Feine Wellenform (analysiert, zwei Lagen) / Linie & Punkt / Balken / Dicker Balken / Segmentiert / Neon-Glow / Ganze Welle / Partikelspur / Flüssigfüllung / Retro-Tape).',
   q52: 'Audio-Visualizer?',
   a52: 'Einstellungen → Darstellung → Visualizer schaltet ihn für „Aktuelle Wiedergabe“, für den Vollbild-Player oder für beides ein — jeder hat seinen eigenen Schalter. Wähle Spektrum, Oszilloskop, Radial-Scope oder Stereofeld, nimm die Farben aus dem Cover oder aus deinem Theme und stelle Empfindlichkeit, Reaktion, Bildrate und Peak-Marker ein. Internetradio ist eingeschlossen, solange dessen Equalizer-Graph aktiv ist.',
   q53: 'Wo bekomme ich weitere Themes?',

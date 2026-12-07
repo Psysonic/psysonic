@@ -1,4 +1,5 @@
 import { IS_LINUX } from '@/lib/util/platform';
+import { normalizeSeekbarStyle } from '@/store/seekbarStyles';
 import { normalizeLyricsScale } from '@/lib/media/lyricsAppearance';
 import { sanitizeHiResCrossfadeResampleHz } from '@/lib/audio/hiResCrossfadeResample';
 import { sanitizeStreamMaxBitRateKbps, sanitizeStreamRequestFormat } from '@/lib/audio/streamQuality';
@@ -111,18 +112,15 @@ export function computeAuthStoreRehydration(state: AuthState): Partial<AuthState
     } catch { /* ignore */ }
   }
 
-  // 'waveform' style was renamed to 'truewave' (with 'pseudowave' added
-  // as the deterministic legacy variant). Any persisted value that is
-  // not a valid SeekbarStyle (legacy 'waveform', undefined, tampered
-  // strings) lands on the new bins-based default — otherwise the
-  // dispatcher's switch finds no match and the seekbar renders blank.
-  const VALID_SEEKBAR_STYLES = new Set<string>([
-    'truewave', 'pseudowave', 'linedot', 'bar', 'thick',
-    'segmented', 'neon', 'pulsewave', 'fullwave', 'particletrail', 'liquidfill', 'retrotape',
-  ]);
-  const seekbarStyleMigrated = VALID_SEEKBAR_STYLES.has(state.seekbarStyle as string)
+  // Removed styles move to their replacement ('pseudowave' → 'linedot',
+  // 'pulsewave' → 'fullwave'). Any other value that is not a valid
+  // SeekbarStyle (legacy 'waveform', undefined, tampered strings) lands on
+  // the bins-based default — otherwise the dispatcher's switch finds no
+  // match and the seekbar renders blank.
+  const normalizedSeekbarStyle = normalizeSeekbarStyle(state.seekbarStyle);
+  const seekbarStyleMigrated = normalizedSeekbarStyle === state.seekbarStyle
     ? {}
-    : { seekbarStyle: 'truewave' as SeekbarStyle };
+    : { seekbarStyle: normalizedSeekbarStyle ?? ('truewave' as SeekbarStyle) };
 
   // Unknown / missing / tampered window-button style falls back to the
   // default 'dots' so the title bar never renders an unstyled data-attr.

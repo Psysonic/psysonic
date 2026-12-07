@@ -1,4 +1,4 @@
-import type { HubDevice, HubRemoteState } from './hubStore';
+import type { HubDevice, HubRemoteState, HubRoom } from './hubStore';
 
 /**
  * Readers for what arrives from the hub. Everything on the socket comes from
@@ -19,6 +19,9 @@ const MAX_DEVICES = 1000;
 const MAX_ID_LENGTH = 200;
 const MAX_TEXT_LENGTH = 512;
 const MAX_SERVER_KEYS = 8;
+/** The hub cuts server names at 40 characters; a little room for a hub that allows more. */
+const MAX_ROOM_NAME_LENGTH = 80;
+const MAX_ROOM_NUMBER = 10_000;
 
 const DEVICE_KINDS: readonly HubDevice['kind'][] = ['desktop', 'phone', 'tv', 'web'];
 const REPEAT_MODES: readonly NonNullable<HubRemoteState['repeat']>[] = ['off', 'all', 'one'];
@@ -63,6 +66,7 @@ function readDevice(raw: unknown): HubDevice | null {
     castFrom: text(raw.castFrom),
     fixedVolume: flag(raw.fixedVolume),
     server,
+    room: id(raw.room),
   });
 }
 
@@ -79,6 +83,38 @@ export function readHubDevices(raw: unknown): HubDevice[] {
     out.push(device);
   }
   return out;
+}
+
+function readRoom(raw: unknown): HubRoom | null {
+  if (!isObject(raw) || !isId(raw.id)) return null;
+  const name = typeof raw.name === 'string' ? raw.name.slice(0, MAX_ROOM_NAME_LENGTH).trim() : '';
+  const n = finite(raw.n);
+  return compact({
+    id: raw.id,
+    name: name || undefined,
+    n: n !== undefined && Number.isInteger(n) && n > 0 && n <= MAX_ROOM_NUMBER ? n : undefined,
+    active: id(raw.active) ?? null,
+  });
+}
+
+/** The room list of a `welcome` or `devices` message (docs/PROTOCOL.md, "Rooms"); malformed entries are left out. */
+export function readHubRooms(raw: unknown): HubRoom[] {
+  if (!Array.isArray(raw)) return [];
+  const out: HubRoom[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (out.length >= MAX_DEVICES) break;
+    const room = readRoom(entry);
+    if (!room || seen.has(room.id)) continue;
+    seen.add(room.id);
+    out.push(room);
+  }
+  return out;
+}
+
+/** A room id as the hub sent it, or null. */
+export function readHubRoomId(raw: unknown): string | null {
+  return id(raw) ?? null;
 }
 
 /** The playback state another device reported, or null when there is none or it is malformed. */

@@ -48,6 +48,8 @@ import {
   restoreBackupStores,
 } from './backup';
 import { BACKUP_EXCLUSIONS } from './backupRegistry';
+import { useAuthStore } from '@/store/authStore';
+import { resetAuthStore } from '@/test/helpers/storeReset';
 
 beforeEach(() => {
   mocks.writeFile.mockReset();
@@ -133,6 +135,23 @@ describe('settings backup stores', () => {
     localStorage.clear();
     restoreBackupStores(manifest.stores);
     expect(localStorage.getItem('psysonic_language')).toBe('en');
+  });
+
+  it.each([
+    ['pseudowave', 'linedot'],
+    ['pulsewave', 'fullwave'],
+  ])('moves a removed `%s` seek bar style from an older backup to `%s`', async (removed, replacement) => {
+    resetAuthStore();
+    restoreBackupStores({
+      'psysonic-auth': {
+        state: { servers: [], activeServerId: null, seekbarStyle: removed },
+        version: 0,
+      },
+    });
+
+    // Restore writes the stores and reloads; the reload rehydrates the auth store.
+    await useAuthStore.persist.rehydrate();
+    expect(useAuthStore.getState().seekbarStyle).toBe(replacement);
   });
 
   it('restores only allowlisted stores and removes allowlisted values absent from the backup', () => {

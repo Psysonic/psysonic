@@ -835,8 +835,9 @@ export const commands = {
 	libraryAnalysisBackfillConfigure: (enabled: boolean, serverIndexKey: string, libraryServerId: string, serverUrl: string, username: string, password: string, workers: number) => typedError<null, string>(__TAURI_INVOKE("library_analysis_backfill_configure", { enabled, serverIndexKey, libraryServerId, serverUrl, username, password, workers })),
 	/**
 	 *  Fetch upcoming Bandsintown events for an artist by name.
-	 *  Returns an empty list on any failure (404, network, parse) — the UI
-	 *  just hides the section in that case.
+	 *  `Ok(vec![])` means the artist has no upcoming shows. Any failure (network,
+	 *  non-2xx status, unexpected body, withheld list) is an error, so the UI can
+	 *  hide the tour section instead of claiming there are no shows.
 	 */
 	fetchBandsintownEvents: (artistName: string) => typedError<BandsintownEvent[], string>(__TAURI_INVOKE("fetch_bandsintown_events", { artistName })),
 	uploadPlaylistCover: (serverUrl: string, playlistId: string, username: string, password: string, fileBytes: number[], mimeType: string) => typedError<null, string>(__TAURI_INVOKE("upload_playlist_cover", { serverUrl, playlistId, username, password, fileBytes, mimeType })),

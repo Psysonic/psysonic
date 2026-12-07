@@ -82,7 +82,7 @@ export const help = {
   q30: 'Sleep timer?',
   a30: 'Klik op het maan-pictogram in de speelbalk om de sleep timer te openen. Kies een duur (of "einde van het huidige nummer") en Psysonic vervaagt en pauzeert aan het einde. De knop toont een ronde ring en een ingebouwde aftelling terwijl de timer loopt.',
   q31: 'UI-schaal, lettertype, seekbar-stijl?',
-  a31: 'Instellingen → Weergave — Interface-schaal (80–125% zonder de systeemlettergrootte te beïnvloeden), Lettertype (10 UI-fonts waaronder IBM Plex Mono, Fira Code, Geist, Golos Text…), Seekbar-stijl (Waveform geanalyseerd / pseudowave deterministisch / Lijn & Punt / Balk / Dikke balk / Gesegmenteerd / Neonlicht / Pulsgolf / Deeltjespoor / Vloeibare vulling / Retro Tape).',
+  a31: 'Instellingen → Weergave — Interface-schaal (80–125% zonder de systeemlettergrootte te beïnvloeden), Lettertype (10 UI-fonts waaronder IBM Plex Mono, Fira Code, Geist, Golos Text…), Seekbar-stijl (Waveform geanalyseerd / Finewave (geanalyseerd, twee lagen) / Lijn & Punt / Balk / Dikke balk / Gesegmenteerd / Neonlicht / Volle golf / Deeltjespoor / Vloeibare vulling / Retro Tape).',
   q52: 'Audiovisualisatie?',
   a52: 'Instellingen → Weergave → Visualizer zet hem aan voor Nu bezig, voor de volledig scherm-speler of voor allebei — elk heeft zijn eigen schakelaar. Kies spectrum, oscilloscoop, radiaal of stereoveld, neem de kleuren uit de hoes of uit uw thema en stel gevoeligheid, respons, beeldsnelheid en piekmarkeringen in. Internetradio hoort erbij zolang de equalizergraaf ervan actief is.',
   q53: 'Waar vind ik meer thema\'s?',

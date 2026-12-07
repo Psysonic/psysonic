@@ -7,15 +7,16 @@ import {
 import { useAuthStore } from '@/store/authStore';
 import { hubDeviceKind } from './deviceKind';
 import { trackFromRemoteState, useHubStore } from './hubStore';
-import type { HubDevice, HubRemoteState } from './hubStore';
+import type { HubDevice, HubRemoteState, HubRoom } from './hubStore';
 import { getHubRemote } from './useHubRemote';
 import { createSettingsSync } from './hubSettingsSync';
 import { buildCoverArtUrl } from '@/lib/api/subsonicStreamUrl';
-import { currentServerKeys } from './hubServerKeys';
+import { currentServerKeys, currentServerName } from './hubServerKeys';
 import { hubQueueWindow, type HubQueue } from './hubQueue';
 import { hubArtwork, hubBrowse, readHubBrowseRequest } from './hubLibrary';
-import { MAX_HUB_FRAME_CHARS, readHubDevices, readHubFrame, readHubRemoteState } from './hubMessages';
+import { MAX_HUB_FRAME_CHARS, readHubDevices, readHubFrame, readHubRemoteState, readHubRoomId, readHubRooms } from './hubMessages';
 import { toHubWsUrl } from './hubAddress';
+import { otherActiveInRoom } from './hubRooms';
 import {
   anotherDevicePlays,
   hubSession,
@@ -52,6 +53,8 @@ interface HubMsg {
   t?: string;
   state?: HubRemoteState | null;
   devices?: HubDevice[];
+  rooms?: HubRoom[];
+  room?: string | null;
   args?: Record<string, unknown> | null;
   ageMs?: number;
   fresh?: boolean;
@@ -186,7 +189,7 @@ const syncRemoteRouting = () => {
     if (hub.status !== 'connected') return; // still held; the next welcome catches up
     // Go by who the hub says is active, not by its "now playing": right after a handoff the new player is
     // already active while the state still comes from the previous one, so getHubRemote() is briefly null.
-    const otherActive = hub.devices.some(d => d.active && d.id !== hub.deviceId && d.kind !== 'web');
+    const otherActive = !!otherActiveInRoom(hub);
     if (!otherActive || usePlayerStore.getState().isPlaying) {
       hubSession.queueBehind = false;
       if (usePlayerStore.getState().isPlaying) void pushQueueAndSignal();
@@ -221,7 +224,7 @@ const syncRemoteRouting = () => {
     const { enabled, url, token, deviceId, deviceName } = useHubStore.getState();
     const wsUrl = toHubWsUrl(url);
     if (stopped || !enabled || !wsUrl || !token) {
-      setRuntime({ status: 'off', devices: [], remoteState: null, remoteQueues: {} });
+      setRuntime({ status: 'off', devices: [], rooms: [], room: null, remoteState: null, remoteQueues: {} });
       return;
     }
     setRuntime({ status: 'connecting' });
@@ -235,8 +238,9 @@ const syncRemoteRouting = () => {
       }
       void currentServerKeys().then(server => {
         if (ws !== sock) return; // replaced meanwhile (hub control switched off, settings changed)
-        lastServerKeys = JSON.stringify(server);
-        send({ t: 'hello', v: PROTOCOL, token, deviceId, name: deviceName, kind: hubDeviceKind(), groupCapable: true, server });
+        const serverName = currentServerName();
+        lastServerKeys = JSON.stringify([server, serverName]);
+        send({ t: 'hello', v: PROTOCOL, token, deviceId, name: deviceName, kind: hubDeviceKind(), groupCapable: true, server, ...(serverName ? { serverName } : {}) });
       });
     };
 
@@ -248,12 +252,14 @@ const syncRemoteRouting = () => {
         setRuntime({
           status: 'connected',
           devices: m.devices ?? [],
+          rooms: m.rooms ?? [],
+          room: m.room ?? null,
           serverCheck: m.serverCheck !== false,
           remoteState: m.state ?? null,
           remoteStateAt: Date.now(),
         });
       } else if (m?.t === 'devices') {
-        setRuntime({ devices: m.devices ?? [] });
+        setRuntime({ devices: m.devices ?? [], rooms: m.rooms ?? [] });
       } else if (m?.t === 'state') {
         setRuntime({ remoteState: m.state ?? null, remoteStateAt: Date.now() });
       }
@@ -267,6 +273,8 @@ const syncRemoteRouting = () => {
           setRuntime({
             status: 'connected',
             devices: m.devices ?? [],
+            rooms: m.rooms ?? [],
+            room: m.room ?? null,
             serverCheck: m.serverCheck !== false,
             remoteQueues: (m.queues ?? {}) as Record<string, HubQueue>,
             remoteState: m.state && m.state.from !== deviceId ? m.state : null,
@@ -297,7 +305,7 @@ const syncRemoteRouting = () => {
             devices.flatMap(device => queues[device.id] ? [[device.id, queues[device.id]]] : []),
           );
           following = !!m.devices?.find(d => d.id === deviceId)?.follower;
-          setRuntime({ devices, remoteQueues });
+          setRuntime({ devices, rooms: m.rooms ?? [], remoteQueues });
           break;
         }
         case 'state': {
@@ -376,6 +384,8 @@ const syncRemoteRouting = () => {
         t: frame.t as string,
         state: readHubRemoteState(frame.state),
         devices: 'devices' in frame ? readHubDevices(frame.devices) : undefined,
+        rooms: 'rooms' in frame ? readHubRooms(frame.rooms) : undefined,
+        room: 'room' in frame ? readHubRoomId(frame.room) : undefined,
         args: typeof frame.args === 'object' && frame.args !== null && !Array.isArray(frame.args)
           ? frame.args as Record<string, unknown>
           : null,
@@ -392,9 +402,9 @@ const syncRemoteRouting = () => {
       if (stopped || ws !== sock) return;
       stopFollowing();
       clearInterval(heartbeat);
-      if (ev.code === 4005) { gaveUp = true; setRuntime({ status: 'unauthorized', devices: [] }); return; }
-      if (ev.code === 4004) { gaveUp = true; setRuntime({ status: 'incompatible', devices: [] }); return; }
-      setRuntime({ status: 'error', devices: [] });
+      if (ev.code === 4005) { gaveUp = true; setRuntime({ status: 'unauthorized', devices: [], rooms: [], room: null }); return; }
+      if (ev.code === 4004) { gaveUp = true; setRuntime({ status: 'incompatible', devices: [], rooms: [], room: null }); return; }
+      setRuntime({ status: 'error', devices: [], rooms: [], room: null });
       // 4011 = this address is locked out, 4010 = too many connections: asking again right away
       // only gets refused again, so wait a full minute.
       const refused = ev.code === 4011 || ev.code === 4010;
@@ -527,17 +537,18 @@ const syncRemoteRouting = () => {
     ownerElsewhere = elsewhere;
   });
 
-  // The user switched music server / account while connected: tell the hub.
+  // The user switched music server / account, or renamed the server, while connected: tell the hub.
   let serverTimer: ReturnType<typeof setTimeout> | undefined;
   const unsubServer = useAuthStore.subscribe((s, prev) => {
     if (s.activeServerId === prev.activeServerId && s.servers === prev.servers) return;
     clearTimeout(serverTimer);
     serverTimer = setTimeout(() => {
       void currentServerKeys().then(server => {
-        const json = JSON.stringify(server);
+        const serverName = currentServerName();
+        const json = JSON.stringify([server, serverName]);
         if (json === lastServerKeys) return;
         lastServerKeys = json;
-        send({ t: 'server', server });
+        send({ t: 'server', server, ...(serverName ? { serverName } : {}) });
       });
     }, 300);
   });

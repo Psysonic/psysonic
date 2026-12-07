@@ -89,7 +89,7 @@ export const help = {
   q30: 'Sleep timer?',
   a30: 'Click the moon icon in the player bar to open the sleep timer. Pick a duration (or "end of current track") and Psysonic fades out and pauses at the end. The button shows a circular ring and an in-button countdown while the timer runs.',
   q31: 'UI scale, font, seekbar style?',
-  a31: 'Settings → Appearance — Interface Scale (80–125 % without affecting system font size), Font (10 UI fonts including IBM Plex Mono, Fira Code, Geist, Golos Text…), Seekbar Style (Waveform analysed / pseudowave deterministic / Line & Dot / Bar / Thick Bar / Segmented / Neon Glow / Pulse Wave / Particle Trail / Liquid Fill / Retro Tape).',
+  a31: 'Settings → Appearance — Interface Scale (80–125 % without affecting system font size), Font (10 UI fonts including IBM Plex Mono, Fira Code, Geist, Golos Text…), Seekbar Style (Waveform analysed / Finewave (analysed, two layers) / Line & Dot / Bar / Thick Bar / Segmented / Neon Glow / Full Wave / Particle Trail / Liquid Fill / Retro Tape).',
   q52: 'Audio visualizer?',
   a52: 'Settings → Appearance → Visualizer turns it on for Now Playing, for the fullscreen player, or for both — each has its own switch. Pick a spectrum, oscilloscope, radial scope or stereo field, take the colours from the cover or from your theme, and adjust sensitivity, response, frame rate and peak markers. Internet radio is included while its equalizer graph is active.',
   q53: 'Where do I get more themes?',

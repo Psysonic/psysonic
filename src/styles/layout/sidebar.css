@@ -20,6 +20,73 @@
   border-bottom: 1px solid var(--sidebar-border);
 }
 
+/* Wraps the wordmark so a seasonal decoration can sit on the "P". */
+.sidebar-brand-mark {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+/* Santa hat (Dec 24–31). Mocha colours; Latte below. */
+.sidebar-brand-hat {
+  position: absolute;
+  left: -4px;
+  top: -7px;
+  width: 22px;
+  height: auto;
+  transform: rotate(-14deg);
+  transform-origin: 30% 70%;
+  pointer-events: none;
+  --hat-red: #f38ba8;
+  --hat-red-shade: #d4708e;
+  --hat-trim: #f5f5f7;
+  --hat-trim-shade: #d9d9e3;
+  --hat-trim-line: none;
+}
+
+.sidebar.collapsed .sidebar-brand-hat {
+  left: -3px;
+  top: -9px;
+  width: 26px;
+}
+
+/* On light grey a white trim needs an outline to stay visible. */
+[data-theme='latte'] .sidebar-brand-hat {
+  --hat-red: #d20f39;
+  --hat-red-shade: #a30c2e;
+  --hat-trim: #ffffff;
+  --hat-trim-shade: #e6e9ef;
+  --hat-trim-line: #9ca0b0;
+}
+
+/* New Year fireworks (Jan 1–7), behind the end of the wordmark. */
+.sidebar-brand-fireworks {
+  position: absolute;
+  left: 118px;
+  top: -1px;
+  width: 26px;
+  height: auto;
+  z-index: -1;
+  pointer-events: none;
+  --fw-1: #fab387;
+  --fw-2: #f9e2af;
+  --fw-3: #f5c2e7;
+}
+
+.sidebar.collapsed .sidebar-brand-fireworks {
+  left: 22px;
+  top: -4px;
+  width: 20px;
+}
+
+[data-theme='latte'] .sidebar-brand-fireworks {
+  --fw-1: #fe640b;
+  --fw-2: #df8e1d;
+  --fw-3: #ea76cb;
+}
+
 .sidebar-brand .logo-icon {
   width: 32px;
   height: 32px;

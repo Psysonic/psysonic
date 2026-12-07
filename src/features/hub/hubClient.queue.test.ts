@@ -6,7 +6,7 @@ const { getPlayQueueMock, savePlayQueueMock } = vi.hoisted(() => ({
   savePlayQueueMock: vi.fn(async (..._args: unknown[]) => undefined),
 }));
 
-vi.mock('./hubServerKeys', () => ({ currentServerKeys: () => Promise.resolve(['key']) }));
+vi.mock('./hubServerKeys', () => ({ currentServerKeys: () => Promise.resolve(['key']), currentServerName: () => undefined }));
 vi.mock('@/lib/api/subsonicPlayQueue', () => ({
   getPlayQueueForServer: getPlayQueueMock,
   savePlayQueue: savePlayQueueMock,

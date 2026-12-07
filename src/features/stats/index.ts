@@ -5,3 +5,4 @@
  * not re-exported here.
  */
 export { usePlayerStatsRecordingEnabled } from './hooks/usePlayerStatsRecordingEnabled';
+export { default as RewindReminderBanner } from './components/RewindReminderBanner';
