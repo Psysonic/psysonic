@@ -21,6 +21,7 @@ pub const LAYOUT_STAMP: &str = "canonical-segment-v5";
 
 /// True for ids that are only valid as `getCoverArt` targets, not library entity keys.
 /// Prefixes mirror Navidrome `model.Kind` (`pl`, `ra`, `dc`, `mf`, …) — not bare album hashes.
+/// `ext-` are a proxy's streaming items (octo-fiesta), whose art the proxy serves by that id.
 pub fn is_fetch_only_cover_id(id: &str) -> bool {
     let id = id.trim();
     id.starts_with("mf-")
@@ -28,6 +29,7 @@ pub fn is_fetch_only_cover_id(id: &str) -> bool {
         || id.starts_with("pl-")
         || id.starts_with("dc-")
         || id.starts_with("ra-")
+        || id.starts_with("ext-")
 }
 
 /// Windows reserved device names (case-insensitive) — invalid as path components.
@@ -312,6 +314,13 @@ mod tests {
         let e = resolve_album_cover(id, Some(id), false).unwrap();
         assert_eq!(e.cache_entity_id, id);
         assert_eq!(e.fetch_cover_art_id, id);
+    }
+
+    #[test]
+    fn resolve_album_proxy_streaming_cover_keeps_ext_prefix() {
+        let e = resolve_album_cover("ext-tidal-album-123", Some("ext-tidal-album-123"), false).unwrap();
+        assert_eq!(e.cache_entity_id, "ext-tidal-album-123");
+        assert_eq!(e.fetch_cover_art_id, "ext-tidal-album-123");
     }
 
     #[test]

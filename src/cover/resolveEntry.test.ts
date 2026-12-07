@@ -37,6 +37,12 @@ describe('resolveAlbumCoverEntry', () => {
     expect(e?.fetchCoverArtId).toBe('pl-abc123');
   });
 
+  it('keeps a proxy\'s ext-* streaming album ids for getCoverArt (no al- prefix)', () => {
+    const e = resolveAlbumCoverEntry('ext-tidal-album-123', 'ext-tidal-album-123');
+    expect(e?.cacheEntityId).toBe('ext-tidal-album-123');
+    expect(e?.fetchCoverArtId).toBe('ext-tidal-album-123');
+  });
+
   it('keeps Navidrome pl-{uuid}_0 playlist coverArt from Subsonic API', () => {
     const id = 'pl-18690de0-151b-4d86-81cb-f418a907315a_0';
     const e = resolveAlbumCoverEntry(id, id);

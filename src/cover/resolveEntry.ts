@@ -25,6 +25,7 @@ export type CoverArtResolvableSong = Pick<SubsonicSong, 'id' | 'coverArt'> & {
 
 /**
  * True for ids that are only valid as `getCoverArt` targets, not library entity keys.
+ * `ext-*` are a proxy's streaming items (octo-fiesta), whose art the proxy serves by that id.
  * Keep in sync with Rust `psysonic_core::cover_cache_layout::is_fetch_only_cover_id`.
  */
 export function isFetchOnlyCoverId(id: string): boolean {
@@ -35,6 +36,7 @@ export function isFetchOnlyCoverId(id: string): boolean {
     || trimmed.startsWith('pl-')
     || trimmed.startsWith('dc-')
     || trimmed.startsWith('ra-')
+    || trimmed.startsWith('ext-')
   );
 }
 
