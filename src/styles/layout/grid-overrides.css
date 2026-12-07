@@ -1,6 +1,10 @@
 /* ─── Grid Overrides ─── */
 .app-shell[data-mobile] {
-  grid-template-columns: 1fr;
+  /* minmax(0, 1fr) instead of plain 1fr: a plain 1fr track never shrinks below
+     the min-content width of its items. A long nowrap track title in the player
+     bar would widen the single column past the window, pushing the header,
+     bottom nav and player controls off the right edge. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto auto;
   grid-template-areas:
     "main"
