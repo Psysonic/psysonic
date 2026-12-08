@@ -6,7 +6,7 @@ const manifest: PresetManifest = {
   wireId: 'audioscrobbler_v2',
   displayName: 'Sonosphere',
   descriptionKey: 'musicNetwork.presets.sonosphere.desc',
-  icon: 'custom',
+  icon: 'sonosphere',
   category: 'public_audioscrobbler',
   endpoints: {
     apiBase: 'https://sonosphere.fm/2.0/',
