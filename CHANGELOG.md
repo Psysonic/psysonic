@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * **Settings → Music Network** lists Sonosphere, a Last.fm-compatible scrobbling service. Create an API key and shared secret in your Sonosphere account settings, enter them, and authorize Psysonic in your browser. Psysonic then sends scrobbles and Now Playing there.
 
+### "Unleash Your Music" in About
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1937](https://github.com/Psysonic/psysonic/pull/1937)**
+
+* **Settings → System → About** shows the Psysonic motto "Unleash Your Music" under the app name, in the same style as on the login screen.
+
 ## Fixed
 
 ### Narrow windows no longer cut off the top bar and player bar

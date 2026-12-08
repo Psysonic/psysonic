@@ -507,6 +507,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Seekbar — new Finewave style: two-layer waveform with spread dynamics (PR #1921)',
       'Seekbar — Pseudowave and Pulse Wave removed, saved choices move to Line & Dot / Full Wave (PR #1924)',
       'Navidrome — one player per device across updates and the cover cache (PR #1923)',
+      'About — "Unleash Your Music" motto under the app name (PR #1937)',
     ],
   },
   {
