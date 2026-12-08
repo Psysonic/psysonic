@@ -33,6 +33,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: 'De originele scrobbeldienst, met vind-ik-leuks, vergelijkbare artiesten en statistieken.' },
     librefm: { desc: 'Open-source scrobbelen op het Last.fm-compatibele Libre.fm.' },
+    sonosphere: { desc: 'Scrobbles en ‘Nu aan het spelen’ op Sonosphere.' },
     rocksky: { desc: 'Bestemming alleen voor scrobbelen op het AT-protocol.' },
     listenbrainz: { desc: 'Open luistergeschiedenis van MetaBrainz. Scrobbelbestemming.' },
     malojaNative: { desc: 'Zelf-gehoste scrobbelserver (native API).' },
@@ -53,6 +54,7 @@ export const musicNetwork = {
     gnufmUrl: 'Server-URL',
     apiKey: 'API-sleutel',
     apiSecret: 'Gedeeld geheim',
+    sonosphereApiKeyHelp: 'Maak een API-sleutel en gedeeld geheim aan op sonosphere.fm/settings/applications, vul ze hier in en geef Psysonic toegang in je browser.',
   },
   errors: {
     AUTH_SESSION_INVALID: 'Sessie verlopen — opnieuw verbinden in Instellingen.',

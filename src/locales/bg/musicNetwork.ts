@@ -33,6 +33,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: 'Оригиналната услуга за скроблване с харесвания, подобни изпълнители и статистики.' },
     librefm: { desc: 'Скроблване с отворен код на Last.fm-съвместимия Libre.fm.' },
+    sonosphere: { desc: 'Скроблове и „Сега слушам“ в Sonosphere.' },
     rocksky: { desc: 'Дестинация само за скроблване на AT Protocol.' },
     listenbrainz: { desc: 'Отворена история на слушане от MetaBrainz. Дестинация за скроблване.' },
     malojaNative: { desc: 'Самостоятелно хостван сървър за скробъли (нативно API).' },
@@ -53,6 +54,7 @@ export const musicNetwork = {
     gnufmUrl: 'URL на сървъра',
     apiKey: 'API ключ',
     apiSecret: 'Споделена тайна',
+    sonosphereApiKeyHelp: 'Създайте API ключ и споделена тайна на sonosphere.fm/settings/applications, въведете ги тук и упълномощете Psysonic в браузъра си.',
   },
   errors: {
     AUTH_SESSION_INVALID: 'Сесията е изтекла — свържете се отново в Настройките.',

@@ -33,6 +33,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: '最初的 scrobble 服务，提供喜爱、相似艺人和统计。' },
     librefm: { desc: '在兼容 Last.fm 的 Libre.fm 上的开源 scrobble。' },
+    sonosphere: { desc: '在 Sonosphere 上 scrobble 并显示正在播放。' },
     rocksky: { desc: 'AT 协议上的仅 scrobble 目标。' },
     listenbrainz: { desc: 'MetaBrainz 提供的开放收听历史。scrobble 目标。' },
     malojaNative: { desc: '自托管的 scrobble 服务器（原生 API）。' },
@@ -53,6 +54,7 @@ export const musicNetwork = {
     gnufmUrl: '服务器 URL',
     apiKey: 'API 密钥',
     apiSecret: '共享密钥',
+    sonosphereApiKeyHelp: '在 sonosphere.fm/settings/applications 创建 API 密钥和共享密钥，在此处填写，然后在浏览器中授权 Psysonic。',
   },
   errors: {
     AUTH_SESSION_INVALID: '会话已过期 — 请在设置中重新连接。',
