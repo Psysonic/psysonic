@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { open as openUrl } from '@tauri-apps/plugin-shell';
 import PsysonicLogo from '@/ui/PsysonicLogo';
+import { PSYSONIC_SLOGAN } from '@/config/brand';
 
 const TAPS_TO_REVEAL_HINT = 10;
 const TARGET_CLICKS_IN_WINDOW = 100;
@@ -87,6 +88,7 @@ export function AboutPsysonicBrandHeader({
           <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
             Psysonic
           </div>
+          <p className="settings-about-motto">{PSYSONIC_SLOGAN}</p>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
             {aboutVersionLabel} {appVersion}
           </div>
