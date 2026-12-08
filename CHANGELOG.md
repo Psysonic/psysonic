@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### "Unleash Your Music" in About
 
-**By [@Psychotoxical](https://github.com/Psychotoxical)**
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1937](https://github.com/Psysonic/psysonic/pull/1937)**
 
 * **Settings → System → About** shows the Psysonic motto "Unleash Your Music" under the app name, in the same style as on the login screen.
 
