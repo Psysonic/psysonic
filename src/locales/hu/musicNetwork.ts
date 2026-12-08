@@ -33,6 +33,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: 'Az eredeti scrobble-szolgáltatás kedveléssel, hasonló előadókkal és statisztikákkal.' },
     librefm: { desc: 'Nyílt forráskódú scrobble-olás a Last.fm-kompatibilis Libre.fm-en.' },
+    sonosphere: { desc: 'Scrobble és „Most szól” a Sonosphere-en.' },
     rocksky: { desc: 'Csak scrobble-célpont az AT Protocol-on.' },
     listenbrainz: { desc: 'Nyílt hallgatási előzmények a MetaBrainz-től. Scrobble-célpont.' },
     malojaNative: { desc: 'Saját üzemeltetésű scrobble-szerver (natív API).' },
@@ -53,6 +54,7 @@ export const musicNetwork = {
     gnufmUrl: 'Szerver URL',
     apiKey: 'API-kulcs',
     apiSecret: 'Megosztott titok',
+    sonosphereApiKeyHelp: 'Hozz létre API-kulcsot és megosztott titkot itt: sonosphere.fm/settings/applications, add meg őket itt, majd engedélyezd a Psysonicot a böngészőben.',
   },
   errors: {
     AUTH_SESSION_INVALID: 'A munkamenet lejárt — csatlakozz újra a Beállításokban.',

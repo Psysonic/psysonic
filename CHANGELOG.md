@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## Added
+
+### Scrobble to Sonosphere
+
+**By [@edideaur](https://github.com/edideaur), PR [#1935](https://github.com/Psysonic/psysonic/pull/1935)**
+
+* **Settings → Music Network** lists Sonosphere, a Last.fm-compatible scrobbling service. Create an API key and shared secret in your Sonosphere account settings, enter them, and authorize Psysonic in your browser. Psysonic then sends scrobbles and Now Playing there.
+
 ## Fixed
 
 ### Narrow windows no longer cut off the top bar and player bar

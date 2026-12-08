@@ -33,6 +33,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: 'Serviciul original de scrobbling, cu aprecieri, artiști similari și statistici.' },
     librefm: { desc: 'Scrobbling open-source pe Libre.fm, compatibil cu Last.fm.' },
+    sonosphere: { desc: 'Scrobble și „Se redă acum” pe Sonosphere.' },
     rocksky: { desc: 'Destinație doar pentru scrobbling pe protocolul AT.' },
     listenbrainz: { desc: 'Istoric de ascultare deschis de la MetaBrainz. Destinație de scrobbling.' },
     malojaNative: { desc: 'Server de scrobbling auto-găzduit (API nativ).' },
@@ -53,6 +54,7 @@ export const musicNetwork = {
     gnufmUrl: 'URL server',
     apiKey: 'Cheie API',
     apiSecret: 'Secret partajat',
+    sonosphereApiKeyHelp: 'Creează o cheie API și un secret partajat la sonosphere.fm/settings/applications, introdu-le aici și autorizează Psysonic în browser.',
   },
   errors: {
     AUTH_SESSION_INVALID: 'Sesiune expirată — reconectează-te în Setări.',

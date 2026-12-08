@@ -33,6 +33,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: 'Le service de scrobbling original, avec coups de cœur, artistes similaires et statistiques.' },
     librefm: { desc: 'Scrobbling open source sur Libre.fm, compatible Last.fm.' },
+    sonosphere: { desc: 'Scrobbles et « En cours de lecture » sur Sonosphere.' },
     rocksky: { desc: 'Destination de scrobbling uniquement sur le protocole AT.' },
     listenbrainz: { desc: 'Historique d’écoute ouvert par MetaBrainz. Destination de scrobbling.' },
     malojaNative: { desc: 'Serveur de scrobbling auto-hébergé (API native).' },
@@ -53,6 +54,7 @@ export const musicNetwork = {
     gnufmUrl: 'URL du serveur',
     apiKey: 'Clé API',
     apiSecret: 'Secret partagé',
+    sonosphereApiKeyHelp: 'Créez une clé API et un secret partagé sur sonosphere.fm/settings/applications, saisissez-les ici, puis autorisez Psysonic dans votre navigateur.',
   },
   errors: {
     AUTH_SESSION_INVALID: 'Session expirée — reconnectez-vous dans les Réglages.',

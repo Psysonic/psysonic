@@ -688,6 +688,13 @@ const CONTRIBUTOR_ENTRIES = [
       'Mainstage banner — visibility tracking without scroll-time polling (PR #1871)',
     ],
   },
+  {
+    github: 'edideaur',
+    since: '1.57.0',
+    contributions: [
+      'Music Network — Sonosphere scrobbling (PR #1935)',
+    ],
+  },
 ] as const;
 
 // PR number of a contributor's first listed contribution, used as the

@@ -1,5 +1,6 @@
 import { Globe, Radio, Server, Music2, Headphones } from 'lucide-react';
 import LastfmIcon from '@/ui/LastfmIcon';
+import SonosphereIcon from '@/ui/SonosphereIcon';
 import type { PresetIcon } from '../contracts/PresetManifest';
 
 /**
@@ -12,6 +13,8 @@ export function renderPresetIcon(icon: PresetIcon, size = 16): React.ReactNode {
     case 'lastfm':
     case 'librefm':
       return <LastfmIcon size={size} />;
+    case 'sonosphere':
+      return <SonosphereIcon size={size} />;
     case 'rocksky':
       return <Music2 size={size} />;
     case 'listenbrainz':
