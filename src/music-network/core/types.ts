@@ -12,6 +12,7 @@ export type WireId = 'audioscrobbler_v2' | 'maloja_native' | 'listenbrainz';
 export type PresetId =
   | 'lastfm'
   | 'librefm'
+  | 'sonosphere'
   | 'rocksky'
   | 'listenbrainz'
   | 'maloja_compat'
