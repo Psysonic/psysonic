@@ -64,6 +64,13 @@
   gap: var(--space-4);
 }
 
+/* Same look as the login slogan (.login-subtitle), left-aligned with the app name. */
+.settings-about-motto {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
 .about-psysonic-logo-lol-hit {
   flex-shrink: 0;
   margin: 0;

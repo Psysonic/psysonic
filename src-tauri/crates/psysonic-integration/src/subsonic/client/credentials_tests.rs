@@ -63,8 +63,9 @@ async fn from_password_client_sends_unique_salt_per_request_over_the_wire() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn client_id_query_param_carries_crate_version() {
-    // PR-2b note 2: align `c` with the frontend (`psysonic/<version>`).
+async fn client_id_query_param_is_fixed_without_version() {
+    // `c` matches the frontend and carries no version, so Navidrome keeps one
+    // player per device across releases.
     let server = MockServer::start().await;
     Mock::given(wm_method("GET"))
         .and(wm_path("/rest/ping.view"))
@@ -82,6 +83,6 @@ async fn client_id_query_param_carries_crate_version() {
         .find(|(k, _)| k == "c")
         .map(|(_, v)| v.into_owned())
         .expect("`c` param present");
-    assert!(c.starts_with("psysonic/"), "got `{c}`");
+    assert_eq!(c, "psysonic");
     assert_eq!(c, SUBSONIC_CLIENT_ID);
 }

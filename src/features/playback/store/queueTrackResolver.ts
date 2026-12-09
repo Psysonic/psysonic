@@ -252,8 +252,9 @@ export async function resolveBatch(refs: QueueItemRef[]): Promise<void> {
         try {
           const song = await getSongForServer(profileId, trackId);
           if (song) {
+            // Keep the queued id: a proxy answers under the new id of a track it has downloaded.
             const track = carryFlags(
-              { ...songToTrack(song), serverId: profileId },
+              { ...songToTrack(song), id: trackId, serverId: profileId },
               refByTrack.get(trackId),
             );
             cacheSet(refKey({ serverId, trackId }), track);

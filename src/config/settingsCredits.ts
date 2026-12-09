@@ -506,6 +506,8 @@ const CONTRIBUTOR_ENTRIES = [
       'Resume — Continue listening remembers a list from its first played song (PR #1920)',
       'Seekbar — new Finewave style: two-layer waveform with spread dynamics (PR #1921)',
       'Seekbar — Pseudowave and Pulse Wave removed, saved choices move to Line & Dot / Full Wave (PR #1924)',
+      'Navidrome — one player per device across updates and the cover cache (PR #1923)',
+      'About — "Unleash Your Music" motto under the app name (PR #1937)',
     ],
   },
   {
@@ -685,6 +687,13 @@ const CONTRIBUTOR_ENTRIES = [
     since: '1.57.0',
     contributions: [
       'Mainstage banner — visibility tracking without scroll-time polling (PR #1871)',
+    ],
+  },
+  {
+    github: 'edideaur',
+    since: '1.57.0',
+    contributions: [
+      'Music Network — Sonosphere scrobbling (PR #1935)',
     ],
   },
 ] as const;

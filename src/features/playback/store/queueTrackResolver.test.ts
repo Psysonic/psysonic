@@ -76,6 +76,15 @@ describe('queueTrackResolver', () => {
     expect(getCachedTrack(ref('t9'))?.title).toBe('Net Song');
   });
 
+  it('keeps the queued id when the server answers under another id (proxy download)', async () => {
+    notReady();
+    vi.spyOn(subsonic, 'getSongForServer').mockResolvedValue({
+      id: 'local-1', title: 'Now Local', album: 'A', duration: 1,
+    } as never);
+    await resolveBatch([ref('ext-tidal-song-1')]);
+    expect(getCachedTrack(ref('ext-tidal-song-1'))).toMatchObject({ id: 'ext-tidal-song-1', title: 'Now Local' });
+  });
+
   it('notifies subscribers when a fetch lands', async () => {
     ready();
     echoBatch();

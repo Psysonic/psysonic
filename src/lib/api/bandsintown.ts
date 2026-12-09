@@ -11,8 +11,16 @@ export interface BandsintownEvent {
   lineup: string[];
 }
 
-const cache = new Map<string, BandsintownEvent[]>();
-const inflight = new Map<string, Promise<BandsintownEvent[]>>();
+/**
+ * Result of a tour-date lookup. `null` means the source gave no usable answer
+ * (network error, rejected request, unexpected response), which the UI shows
+ * by hiding the tour section. An empty array means the artist has no upcoming
+ * shows.
+ */
+export type TourEventsResult = BandsintownEvent[] | null;
+
+const cache = new Map<string, TourEventsResult>();
+const inflight = new Map<string, Promise<TourEventsResult>>();
 
 function cacheKey(name: string): string {
   return name.trim().toLowerCase();
@@ -21,22 +29,22 @@ function cacheKey(name: string): string {
 /**
  * Fetch upcoming events for an artist. Results are cached in RAM for the session
  * (no TTL — restart drops them). Concurrent calls for the same artist share one
- * inflight promise. Failures resolve to an empty array — never throws.
+ * inflight promise. Resolves to `null` when the source is unavailable — never throws.
  */
-export async function fetchBandsintownEvents(artistName: string): Promise<BandsintownEvent[]> {
+export async function fetchBandsintownEvents(artistName: string): Promise<TourEventsResult> {
   const key = cacheKey(artistName);
   if (!key) return [];
   const hit = cache.get(key);
-  if (hit) return hit;
+  if (hit !== undefined) return hit;
   const pending = inflight.get(key);
   if (pending) return pending;
 
-  const promise = (async () => {
+  const promise = (async (): Promise<TourEventsResult> => {
     try {
       const res = await commands.fetchBandsintownEvents(artistName);
       if (res.status === 'error') {
-        cache.set(key, []);
-        return [];
+        cache.set(key, null);
+        return null;
       }
       const events: BandsintownEvent[] = res.data.map(r => ({
         datetime: r.datetime,
@@ -51,8 +59,8 @@ export async function fetchBandsintownEvents(artistName: string): Promise<Bandsi
       cache.set(key, events);
       return events;
     } catch {
-      cache.set(key, []);
-      return [];
+      cache.set(key, null);
+      return null;
     } finally {
       inflight.delete(key);
     }

@@ -9,6 +9,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 >
 
 
+## [Unreleased]
+
+## Added
+
+### Scrobble to Sonosphere
+
+**By [@edideaur](https://github.com/edideaur), PR [#1935](https://github.com/Psysonic/psysonic/pull/1935)**
+
+* **Settings → Music Network** lists Sonosphere, a Last.fm-compatible scrobbling service. Create an API key and shared secret in your Sonosphere account settings, enter them, and authorize Psysonic in your browser. Psysonic then sends scrobbles and Now Playing there.
+
+### "Unleash Your Music" in About
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1937](https://github.com/Psysonic/psysonic/pull/1937)**
+
+* **Settings → System → About** shows the Psysonic motto "Unleash Your Music" under the app name, in the same style as on the login screen.
+
+## Fixed
+
+### Narrow windows no longer cut off the top bar and player bar
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1890](https://github.com/Psysonic/psysonic/issues/1890), PR [#1933](https://github.com/Psysonic/psysonic/pull/1933)**
+
+* In a window narrower than 800 px (the compact layout with the bottom tab bar), a long song title stretched the whole layout wider than the window. The buttons on the right of the top bar, the last tab and the playback controls were pushed past the right edge. The layout now stays as wide as the window, and a long title scrolls inside the player bar instead.
+
+### Tour dates no longer claim "No upcoming shows" when Bandsintown is unreachable
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1882](https://github.com/Psysonic/psysonic/issues/1882), PR [#1934](https://github.com/Psysonic/psysonic/pull/1934)**
+
+* The tour section said "No upcoming shows" for every artist, even for artists who are touring. Bandsintown now sends Psysonic an empty list of shows, and a failed lookup also ended up as an empty list, so Psysonic could not tell a missing answer from a real one.
+* The tour section now disappears when the lookup fails or the list of shows is withheld, both on the Now Playing page and in the info tab of the queue. "No upcoming shows" only appears when Bandsintown confirms that the artist has none.
+
+### Streaming items from a Subsonic proxy work with the local index
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1928](https://github.com/Psysonic/psysonic/pull/1928)**
+
+* Some Subsonic proxies add a streaming catalogue in front of your server and mark those items as external. With the local index on, Psysonic dropped them from search and could not open their album and artist pages. They now show up in live search and on the results page, and their pages open.
+* Pinning or downloading such a song for offline use no longer adds it to your library as an extra album.
+* With your whole server selected, an album or artist added since the last index sync now opens instead of showing "not found".
+
+### Covers for a Subsonic proxy's streaming albums
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1929](https://github.com/Psysonic/psysonic/pull/1929)**
+
+* Streaming albums from a Subsonic proxy in front of your server had no cover, because Psysonic asked for the cover under an id the proxy does not know. Their covers now load. Covers of your library albums load as before.
+
+### Skipping no longer jumps to the top of the queue after a proxy downloads a track
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1930](https://github.com/Psysonic/psysonic/pull/1930)**
+
+* A Subsonic proxy that downloads a streaming track on first play answers for it under a new id afterwards. The queue then lost track of that song, and the next skip jumped back to the first track. The queue now keeps the id the song was queued under.
+
+### Adding a proxy's streaming tracks to a playlist no longer times out
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1931](https://github.com/Psysonic/psysonic/pull/1931)**
+
+* A Subsonic proxy may download each streaming track before it confirms a playlist add, which takes about a minute per track. Psysonic gave up after 15 seconds, so the add always failed. It now waits a minute per added track, up to 10 minutes.
+
+
 ## [1.57.0]
 
 ## Added
@@ -367,6 +425,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1904](https://github.com/Psysonic/psysonic/pull/1904)**
 
 * Every cover that finished loading made every cover on screen redraw, including the queue and track rows. While a page was still loading covers, the app kept redrawing about ten times a second. A large playlist page could take 30 seconds to settle; it now settles in about a second and a half, and album pages are several times faster.
+
+### Navidrome keeps one player per device
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1923](https://github.com/Psysonic/psysonic/pull/1923)**
+
+* Navidrome added a new entry under Players with every Psysonic update, and more for the cover cache and for requests sent right after startup. Settings made on a player, such as transcoding or scrobbling, were lost with each new entry. Psysonic now identifies itself the same way on every request and across updates, so Navidrome keeps using one player per device.
+* Older entries stay in Navidrome's player list; you can delete them there.
 
 ## Changed
 

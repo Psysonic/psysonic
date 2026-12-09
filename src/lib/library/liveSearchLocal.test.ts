@@ -286,6 +286,19 @@ describe('mergeLiveSearchResults', () => {
     expect(merged.songs.map(s => s.id)).toEqual(['s1', 's2']);
   });
 
+  it('adds items the server marks external even when local hits fill the slots', () => {
+    const song = (id: string, isExternal?: boolean) =>
+      ({ id, title: id, artist: 'A', album: 'Al', albumId: 'al', duration: 1, isExternal });
+    const local: SearchResults = { artists: [], albums: [], songs: [song('s1'), song('s2')] };
+    const network: SearchResults = {
+      artists: [],
+      albums: [],
+      songs: [song('s1', false), song('s3', false), song('ext-tidal-song-1', true)],
+    };
+    const merged = mergeLiveSearchResults(local, network, { artists: 5, albums: 5, songs: 2 });
+    expect(merged.songs.map(s => s.id)).toEqual(['s1', 's2', 'ext-tidal-song-1']);
+  });
+
   it('preserves equal raw ids owned by different servers', () => {
     const primary: SearchResults = {
       artists: [{ serverId: 'a', id: 'same', name: 'A' }],

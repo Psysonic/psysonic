@@ -114,6 +114,7 @@ export default function NowPlayingInfo() {
   });
   const [tourEvents, setTourEvents] = useState<BandsintownEvent[]>([]);
   const [tourLoading, setTourLoading] = useState(false);
+  const [tourUnavailable, setTourUnavailable] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
   const [bioOverflows, setBioOverflows] = useState(false);
   const [showAllTours, setShowAllTours] = useState(false);
@@ -161,11 +162,15 @@ export default function NowPlayingInfo() {
   useEffect(() => {
     // React Compiler set-state-in-effect rule: state set from an async result resolved in this effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!enableBandsintown || !artistName) { setTourEvents([]); return; }
+    if (!enableBandsintown || !artistName) { setTourEvents([]); setTourUnavailable(false); return; }
     let cancelled = false;
     setTourLoading(true);
     fetchBandsintownEvents(artistName)
-      .then(events => { if (!cancelled) setTourEvents(events); })
+      .then(events => {
+        if (cancelled) return;
+        setTourEvents(events ?? []);
+        setTourUnavailable(events === null);
+      })
       .finally(() => { if (!cancelled) setTourLoading(false); });
     return () => { cancelled = true; };
   }, [enableBandsintown, artistName]);
@@ -220,6 +225,7 @@ export default function NowPlayingInfo() {
         bandsintownPromptDismissed,
         tourLoading,
         tourEvents.length,
+        tourUnavailable,
         showAllTours,
         bioExpanded,
         bioOverflows,
@@ -326,7 +332,7 @@ export default function NowPlayingInfo() {
           </div>
         </section>
       )}
-      {enableBandsintown && (
+      {enableBandsintown && !tourUnavailable && (
         <section className="np-info-section">
           <div className="np-info-section-title">{t('nowPlayingInfo.onTour', 'On tour')}</div>
           {tourLoading && tourEvents.length === 0 && (
