@@ -33,6 +33,7 @@
     <img src=".github/psy-suite/psysonic-light.svg" alt="Psysonic" width="360">
   </picture>
 </h1>
+<p align="center"><em>Unleash Your Music</em></p>
 
 ## A modern desktop client for self-hosted music libraries
 

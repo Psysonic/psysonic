@@ -3,7 +3,7 @@ import { getArtistInfoForServer } from '@/lib/api/subsonicArtists';
 import type { SubsonicAlbum, SubsonicArtistInfo, SubsonicOpenArtistRef, SubsonicSong } from '@/lib/api/subsonicTypes';
 import { firstArtistName, structuredArtistNames } from '@/lib/api/openArtistRefs';
 import { resolveNpAlbum, resolveNpDiscography, resolveNpSongMeta, resolveNpTopSongs } from '@/features/nowPlaying/utils/nowPlayingMetadataResolve';
-import { fetchBandsintownEvents, type BandsintownEvent } from '@/lib/api/bandsintown';
+import { fetchBandsintownEvents, type BandsintownEvent, type TourEventsResult } from '@/lib/api/bandsintown';
 import type { ArtistStats, TrackStats } from '@/music-network';
 import { getMusicNetworkRuntimeOrNull } from '@/music-network';
 import { makeCache } from '@/lib/cache/nowPlayingCache';
@@ -15,7 +15,7 @@ const songMetaCache    = makeCache<SubsonicSong | null>();
 const artistInfoCache  = makeCache<SubsonicArtistInfo | null>();
 const albumCache       = makeCache<{ album: SubsonicAlbum; songs: SubsonicSong[] } | null>();
 const topSongsCache    = makeCache<SubsonicSong[]>();
-const tourCache        = makeCache<BandsintownEvent[]>();
+const tourCache        = makeCache<TourEventsResult>();
 const discographyCache = makeCache<SubsonicAlbum[]>();
 const networkTrackCache    = makeCache<TrackStats | null>();
 const networkArtistCache   = makeCache<ArtistStats | null>();
@@ -47,6 +47,8 @@ export interface NowPlayingFetchersResult {
   topSongs: SubsonicSong[];
   tourEvents: BandsintownEvent[];
   tourLoading: boolean;
+  /** The tour-date source gave no usable answer; hide the tour section. */
+  tourUnavailable: boolean;
   discography: SubsonicAlbum[];
   networkTrack: TrackStats | null;
   networkArtist: ArtistStats | null;
@@ -147,7 +149,7 @@ export async function prewarmNowPlayingFetchers(
       jobs.push(
         fetchBandsintownEvents(artistName)
           .then(v => tourCache.set(artistName, v))
-          .catch(() => tourCache.set(artistName, [])),
+          .catch(() => tourCache.set(artistName, null)),
       );
     }
   }
@@ -204,7 +206,7 @@ export function useNowPlayingFetchers(deps: NowPlayingFetchersDeps): NowPlayingF
   const tourKey = enableBandsintown && artistName ? artistName : '';
   const [topSongsEntry, setTopSongsEntry] = useState<KeySlot<SubsonicSong[]>>(() =>
     seedKeySlot(topSongsKey, k => topSongsCache.get(k)));
-  const [tourEventsEntry, setTourEventsEntry] = useState<KeySlot<BandsintownEvent[]>>(() =>
+  const [tourEventsEntry, setTourEventsEntry] = useState<KeySlot<TourEventsResult>>(() =>
     seedKeySlot(tourKey, k => tourCache.get(k)));
   const [tourLoading, setTourLoading] = useState(false);
   const primaryTrackArtist = currentTrack ? firstArtistName(currentTrack.artist, currentTrack.artists) : '';
@@ -359,9 +361,11 @@ export function useNowPlayingFetchers(deps: NowPlayingFetchersDeps): NowPlayingF
   const albumData   = albumDataEntry   && albumDataEntry.id   === albumId  ? albumDataEntry.value   : null;
   const discography = discographyEntry && discographyEntry.id === artistId ? discographyEntry.value : [];
   const topSongs = topSongsEntry && topSongsEntry.key === topSongsKey ? topSongsEntry.value : [];
-  const tourEvents = tourEventsEntry && tourEventsEntry.key === tourKey ? tourEventsEntry.value : [];
+  const tourResult = tourEventsEntry && tourEventsEntry.key === tourKey ? tourEventsEntry.value : [];
+  const tourEvents = tourResult ?? [];
+  const tourUnavailable = tourResult === null;
   const networkTrack = networkTrackEntry && networkTrackEntry.key === networkTrackKey ? networkTrackEntry.value : null;
   const networkArtist = networkArtistEntry && networkArtistEntry.key === networkArtistKey ? networkArtistEntry.value : null;
 
-  return { songMeta, artistInfo, albumData, topSongs, tourEvents, tourLoading, discography, networkTrack, networkArtist };
+  return { songMeta, artistInfo, albumData, topSongs, tourEvents, tourLoading, tourUnavailable, discography, networkTrack, networkArtist };
 }

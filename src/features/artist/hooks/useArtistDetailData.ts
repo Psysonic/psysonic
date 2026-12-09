@@ -19,6 +19,7 @@ import { tryLoadArtistDetailMultiScope } from '@/lib/library/loadArtistDetailMul
 import {
   getLibraryBrowseScope,
   hasConfiguredLibraryBrowseScope,
+  scopeCoversWholeServer,
 } from '@/lib/library/libraryBrowseScope';
 import { loadScopedArtistTopSongs } from '@/lib/library/loadScopedArtistTopSongs';
 import { shouldAttemptSubsonicForServer } from '@/lib/network/subsonicNetworkGuard';
@@ -226,8 +227,11 @@ export function useArtistDetailData(
             }
             return;
           }
-          setLoading(false);
-          return;
+          // A whole-server scope has nothing to escape: ask the server for ids its index lacks.
+          if (!scopeCoversWholeServer(currentBrowseScope.pairs, serverId)) {
+            setLoading(false);
+            return;
+          }
         }
         if (preferLocalArtist && serverId && id) {
           const local = preferLocalBytesOnly

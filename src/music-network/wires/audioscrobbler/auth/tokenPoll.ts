@@ -25,7 +25,7 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 async function getToken(ctx: ConnectContext): Promise<string> {
-  const data = await audioscrobblerCall(ctx, { method: 'auth.getToken' }, false, true);
+  const data = await audioscrobblerCall(ctx, { method: 'auth.getToken' }, true, true);
   const token = data?.token as string | undefined;
   if (!token) throw new MusicNetworkError('NETWORK', 'No token returned');
   return token;

@@ -157,6 +157,11 @@ export function getLibraryBrowseScope(): LibraryBrowseScope {
   return deriveLibraryBrowseScope(readLibraryBrowseScopeSource());
 }
 
+/** Whether the scope includes all of `serverId`'s libraries (no folder selection on it). */
+export function scopeCoversWholeServer(pairs: readonly LibraryBrowseScopePair[], serverId: string): boolean {
+  return pairs.some(pair => pair.serverId === serverId && pair.libraryId === null);
+}
+
 /** Whether the user configured authoritative browse membership instead of using the active-server fallback. */
 export function hasConfiguredLibraryBrowseScope(): boolean {
   return deriveOrderedLibraryBrowseServerIds(readLibraryBrowseScopeSource()).length > 0;
