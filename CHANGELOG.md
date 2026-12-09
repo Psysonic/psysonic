@@ -54,6 +54,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Streaming albums from a Subsonic proxy in front of your server had no cover, because Psysonic asked for the cover under an id the proxy does not know. Their covers now load. Covers of your library albums load as before.
 
+### Skipping no longer jumps to the top of the queue after a proxy downloads a track
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1930](https://github.com/Psysonic/psysonic/pull/1930)**
+
+* A Subsonic proxy that downloads a streaming track on first play answers for it under a new id afterwards. The queue then lost track of that song, and the next skip jumped back to the first track. The queue now keeps the id the song was queued under.
+
 
 ## [1.57.0]
 
