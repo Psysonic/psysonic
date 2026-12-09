@@ -1,5 +1,4 @@
-import { getSongForServer } from '@/lib/api/subsonicLibrary';
-import { songToTrack } from '@/lib/media/songToTrack';
+import { fetchSessionTrack } from '@/features/orbit/utils/sessionTrack';
 import { useEffect, useRef } from 'react';
 import { useOrbitStore } from '@/features/orbit/store/orbitStore';
 import { useAuthStore } from '@/store/authStore';
@@ -97,10 +96,8 @@ export function useOrbitGuest(): void {
      */
     const syncToHost = async (trackId: string, hostState: OrbitState): Promise<boolean> => {
       try {
-        const song = await getSongForServer(serverId, trackId);
-        if (!song || cancelled) return false;
-        // Keep the host's id: a proxy answers for a downloaded streaming track with its new id.
-        const track = { ...songToTrack(song), id: trackId };
+        const track = await fetchSessionTrack(serverId, trackId);
+        if (!track || cancelled) return false;
         // Clamp fraction to [0, 0.99] — if the host's positionAt is unusually
         // stale, estimateLivePosition can overshoot the track duration and a
         // seek past the end would immediately trigger audio:ended.

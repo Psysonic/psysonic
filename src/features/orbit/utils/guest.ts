@@ -1,6 +1,5 @@
 import { createPlaylist, deletePlaylist, getPlaylistForServer, getPlaylistsForServer, addSongsToPlaylist } from '@/lib/api/subsonicPlaylists';
-import { getSongForServer } from '@/lib/api/subsonicLibrary';
-import { songToTrack } from '@/lib/media/songToTrack';
+import { fetchSessionTrack } from '@/features/orbit/utils/sessionTrack';
 import { useAuthStore } from '@/store/authStore';
 import { usePlaylistMembershipStore } from '@/store/playlistMembershipStore';
 import {
@@ -314,11 +313,9 @@ export async function approveOrbitSuggestion(q: OrbitQueueItem): Promise<void> {
     sessionPlaylistId: store.sessionPlaylistId,
   };
   try {
-    const song = await getSongForServer(store.serverId, q.trackId);
+    const track = await fetchSessionTrack(store.serverId, q.trackId);
     if (!orbitBindingIsCurrent(binding)) return;
-    if (!song) return;
-    // Queue it under the suggested id even when a proxy answers with the id of its download.
-    const track = { ...songToTrack(song), id: q.trackId };
+    if (!track) return;
     usePlayerStore.getState().enqueue([track]);
     store.addMergedSuggestion(suggestionKey(q));
   } catch { /* silent */ }
