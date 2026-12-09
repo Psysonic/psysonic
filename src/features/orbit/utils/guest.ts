@@ -1,6 +1,5 @@
 import { createPlaylist, deletePlaylist, getPlaylistForServer, getPlaylistsForServer, addSongsToPlaylist } from '@/lib/api/subsonicPlaylists';
-import { getSongForServer } from '@/lib/api/subsonicLibrary';
-import { songToTrack } from '@/lib/media/songToTrack';
+import { fetchSessionTrack } from '@/features/orbit/utils/sessionTrack';
 import { useAuthStore } from '@/store/authStore';
 import { usePlaylistMembershipStore } from '@/store/playlistMembershipStore';
 import {
@@ -225,7 +224,7 @@ export async function suggestOrbitTrack(trackId: string, trackServerId?: string)
     throw new Error('Track belongs to another server');
   }
 
-  await ensureTrackInOutbox(outboxPlaylistId, trackId, serverId);
+  await sendOrbitSuggestions(outboxPlaylistId, [trackId], serverId);
   if (!orbitBindingIsCurrent({
     bindingRevision,
     role: 'guest',
@@ -257,6 +256,25 @@ export async function suggestOrbitTracks(tracks: ReadonlyArray<{ id: string; ser
       showToast(i18n.t('orbit.ctxSuggestFailed'), 3000, 'error');
     }
   }
+}
+
+/**
+ * Guest: hand suggestions to the host, in the outbox comment (with the ones still pending) when the
+ * host reads it there, else in the outbox track list (which a proxy resolves by downloading first).
+ */
+export async function sendOrbitSuggestions(
+  outboxPlaylistId: string,
+  trackIds: readonly string[],
+  serverId: string,
+): Promise<void> {
+  const { state, sessionId, pendingSuggestions } = useOrbitStore.getState();
+  const user = useAuthStore.getState().servers.find(server => server.id === serverId)?.username;
+  if (state?.commentSuggestions && sessionId && user) {
+    const pending = [...new Set([...pendingSuggestions, ...trackIds])];
+    await writeOrbitHeartbeat(outboxPlaylistId, orbitOutboxPlaylistName(sessionId, user), serverId, pending);
+    return;
+  }
+  for (const trackId of trackIds) await ensureTrackInOutbox(outboxPlaylistId, trackId, serverId);
 }
 
 /**
@@ -295,10 +313,9 @@ export async function approveOrbitSuggestion(q: OrbitQueueItem): Promise<void> {
     sessionPlaylistId: store.sessionPlaylistId,
   };
   try {
-    const song = await getSongForServer(store.serverId, q.trackId);
+    const track = await fetchSessionTrack(store.serverId, q.trackId);
     if (!orbitBindingIsCurrent(binding)) return;
-    if (!song) return;
-    const track = songToTrack(song);
+    if (!track) return;
     usePlayerStore.getState().enqueue([track]);
     store.addMergedSuggestion(suggestionKey(q));
   } catch { /* silent */ }

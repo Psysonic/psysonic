@@ -696,6 +696,13 @@ const CONTRIBUTOR_ENTRIES = [
       'Music Network — Sonosphere scrobbling (PR #1935)',
     ],
   },
+  {
+    github: 'saurasanchezpablo',
+    since: '1.57.0',
+    contributions: [
+      'Orbit — suggest and play a streaming proxy\'s tracks (PR #1932)',
+    ],
+  },
 ] as const;
 
 // PR number of a contributor's first listed contribution, used as the

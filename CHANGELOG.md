@@ -25,11 +25,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * **Settings → System → About** shows the Psysonic motto "Unleash Your Music" under the app name, in the same style as on the login screen.
 
+### Orbit with a Subsonic proxy's streaming tracks
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1932](https://github.com/Psysonic/psysonic/pull/1932)**
+
+* Through a Subsonic proxy in front of your server, Orbit guests can now suggest the proxy's streaming tracks. A suggestion reaches the host within seconds instead of after a minute or not at all, and host and guests stay in sync on it after the proxy has downloaded it. Library tracks work as before, and with an older host or guest Orbit falls back to the previous way.
+
 ### Mini player: button to reset its size and position
 
-**By [@NachoPola16](https://github.com/NachoPola16), requested in [#1889](https://github.com/Psysonic/psysonic/issues/1889)**
+**By [@NachoPola16](https://github.com/NachoPola16), PR [#1938](https://github.com/Psysonic/psysonic/pull/1938), requested in [#1889](https://github.com/Psysonic/psysonic/issues/1889)**
 
-* The mini player's title bar has a new button that returns the window to its compact size and moves it to the bottom-right corner of the monitor's work area, with the same margin from both edges whichever side the taskbar is on. Useful when a window manager such as PowerToys FancyZones opens the mini player in a large zone, or after an accidental resize.
+* A new button in the mini player's title bar puts the window back to its compact size in the bottom-right corner of the screen. Handy when a window manager such as PowerToys FancyZones opens the mini player in a large zone, or after an accidental resize.
+* The mini player now stays clear of the taskbar wherever it is docked, the first time it opens and after a reset.
 
 ## Fixed
 
@@ -45,6 +52,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * The tour section said "No upcoming shows" for every artist, even for artists who are touring. Bandsintown now sends Psysonic an empty list of shows, and a failed lookup also ended up as an empty list, so Psysonic could not tell a missing answer from a real one.
 * The tour section now disappears when the lookup fails or the list of shows is withheld, both on the Now Playing page and in the info tab of the queue. "No upcoming shows" only appears when Bandsintown confirms that the artist has none.
+
+### Streaming items from a Subsonic proxy work with the local index
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1928](https://github.com/Psysonic/psysonic/pull/1928)**
+
+* Some Subsonic proxies add a streaming catalogue in front of your server and mark those items as external. With the local index on, Psysonic dropped them from search and could not open their album and artist pages. They now show up in live search and on the results page, and their pages open.
+* Pinning or downloading such a song for offline use no longer adds it to your library as an extra album.
+* With your whole server selected, an album or artist added since the last index sync now opens instead of showing "not found".
+
+### Covers for a Subsonic proxy's streaming albums
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1929](https://github.com/Psysonic/psysonic/pull/1929)**
+
+* Streaming albums from a Subsonic proxy in front of your server had no cover, because Psysonic asked for the cover under an id the proxy does not know. Their covers now load. Covers of your library albums load as before.
+
+### Skipping no longer jumps to the top of the queue after a proxy downloads a track
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1930](https://github.com/Psysonic/psysonic/pull/1930)**
+
+* A Subsonic proxy that downloads a streaming track on first play answers for it under a new id afterwards. The queue then lost track of that song, and the next skip jumped back to the first track. The queue now keeps the id the song was queued under.
+
+### Adding a proxy's streaming tracks to a playlist no longer times out
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1931](https://github.com/Psysonic/psysonic/pull/1931)**
+
+* A Subsonic proxy may download each streaming track before it confirms a playlist add, which takes about a minute per track. Psysonic gave up after 15 seconds, so the add always failed. It now waits a minute per added track, up to 10 minutes.
 
 
 ## [1.57.0]

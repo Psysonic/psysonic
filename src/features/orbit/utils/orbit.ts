@@ -70,13 +70,13 @@ export {
 export {
   approveOrbitSuggestion,
   declineOrbitSuggestion,
-  ensureTrackInOutbox,
   evaluateOrbitSuggestGate,
   joinOrbitSession,
   leaveOrbitSession,
   OrbitJoinError,
   orbitJoinErrorKey,
   OrbitSuggestBlockedError,
+  sendOrbitSuggestions,
   suggestOrbitTrack,
   type OrbitSuggestGateReason,
 } from './guest';

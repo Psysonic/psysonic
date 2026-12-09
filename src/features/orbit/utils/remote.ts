@@ -5,7 +5,9 @@ import {
   type OrbitOutboxMeta,
   type OrbitState,
 } from '@/features/orbit/api/orbit';
-import { serialiseOrbitStateForWire, serialiseOutboxMeta } from '@/features/orbit/utils/helpers';
+import { parseOutboxPlaylistName, serialiseOrbitStateForWire, serialiseOutboxMeta } from '@/features/orbit/utils/helpers';
+import { outboxSuggestions } from '@/features/orbit/utils/stateMath';
+import { useOrbitStore } from '@/features/orbit/store/orbitStore';
 import { normalizeNavidromeExternalId } from '@/lib/server/navidromeCanonicalExternalId';
 
 function normalizeOrbitStateIds(state: OrbitState, serverId: string): OrbitState {
@@ -55,14 +57,19 @@ export async function writeOrbitState(
 /**
  * Write a heartbeat into the given outbox playlist's comment. Host keeps one
  * for symmetry + to feed its own presence into the participants pipeline
- * (used from Phase 4 onwards when guests look for host liveness).
+ * (used from Phase 4 onwards when guests look for host liveness). A guest's
+ * also carries its `pending` suggestions the host hasn't recorded yet.
  */
 export async function writeOrbitHeartbeat(
   outboxPlaylistId: string,
   outboxName: string,
   serverId: string,
+  pending: readonly string[] = useOrbitStore.getState().pendingSuggestions,
 ): Promise<void> {
   const meta: OrbitOutboxMeta = { ts: Date.now() };
+  const { state } = useOrbitStore.getState();
+  const s = state ? outboxSuggestions(state, parseOutboxPlaylistName(outboxName, state.sid) ?? '', pending) : [];
+  if (s.length > 0) meta.s = s;
   await updatePlaylistMeta(outboxPlaylistId, outboxName, serialiseOutboxMeta(meta), /* public */ true, serverId);
 }
 

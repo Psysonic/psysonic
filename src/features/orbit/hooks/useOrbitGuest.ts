@@ -1,5 +1,4 @@
-import { getSongForServer } from '@/lib/api/subsonicLibrary';
-import { songToTrack } from '@/lib/media/songToTrack';
+import { fetchSessionTrack } from '@/features/orbit/utils/sessionTrack';
 import { useEffect, useRef } from 'react';
 import { useOrbitStore } from '@/features/orbit/store/orbitStore';
 import { useAuthStore } from '@/store/authStore';
@@ -9,7 +8,7 @@ import {
   applyOrbitTransitionSettings,
   saveGuestTransitionsOnce,
   restoreGuestTransitions,
-  ensureTrackInOutbox,
+  sendOrbitSuggestions,
   planPendingResends,
   forgetPendingSuggestion,
   resetPendingResendState,
@@ -97,9 +96,8 @@ export function useOrbitGuest(): void {
      */
     const syncToHost = async (trackId: string, hostState: OrbitState): Promise<boolean> => {
       try {
-        const song = await getSongForServer(serverId, trackId);
-        if (!song || cancelled) return false;
-        const track = songToTrack(song);
+        const track = await fetchSessionTrack(serverId, trackId);
+        if (!track || cancelled) return false;
         // Clamp fraction to [0, 0.99] — if the host's positionAt is unusually
         // stale, estimateLivePosition can overshoot the track duration and a
         // seek past the end would immediately trigger audio:ended.
@@ -245,8 +243,8 @@ export function useOrbitGuest(): void {
         if (stillPending.length > 0 && outboxPlaylistId) {
           const recorded = new Set(state.queue.map(q => q.trackId));
           const plan = planPendingResends(stillPending, recorded);
-          for (const trackId of plan.resend) {
-            void ensureTrackInOutbox(outboxPlaylistId, trackId, serverId).catch(() => {});
+          if (plan.resend.length > 0) {
+            void sendOrbitSuggestions(outboxPlaylistId, plan.resend, serverId).catch(() => {});
           }
           if (plan.giveUp.length > 0) {
             useOrbitStore.getState().reconcilePendingSuggestions(new Set(plan.giveUp));
