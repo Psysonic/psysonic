@@ -5,8 +5,12 @@ vi.mock('@/features/orbit/store/orbitStore', () => ({
 }));
 
 import { makeInitialOrbitState, type OrbitQueueItem, type OrbitState } from '@/features/orbit/api/orbit';
-import { ORBIT_QUEUE_HISTORY_LIMIT } from '@/features/orbit/utils/constants';
-import { applyOutboxSnapshotsToState, type OutboxSnapshot } from '@/features/orbit/utils/stateMath';
+import { ORBIT_OUTBOX_SUGGESTION_LIMIT, ORBIT_QUEUE_HISTORY_LIMIT } from '@/features/orbit/utils/constants';
+import {
+  applyOutboxSnapshotsToState,
+  outboxSuggestions,
+  type OutboxSnapshot,
+} from '@/features/orbit/utils/stateMath';
 
 function stateWithQueue(queue: OrbitQueueItem[]): OrbitState {
   return { ...makeInitialOrbitState({ sid: 'aaaa1111', host: 'host', name: 'sesh' }), queue };
@@ -110,5 +114,34 @@ describe('applyOutboxSnapshotsToState — maxUsers enforcement', () => {
     expect(addedTracks).toContain('t-b');
     // ccc is over the cap → not a participant, suggestion ignored.
     expect(addedTracks).not.toContain('t-c');
+  });
+});
+
+describe('outboxSuggestions', () => {
+  const queue: OrbitQueueItem[] = [
+    { trackId: 'a', addedBy: 'bob', addedAt: 1 },
+    { trackId: 'b', addedBy: 'carol', addedAt: 2 },
+  ];
+
+  it('carries the pending ids the host has not recorded from this guest', () => {
+    // `b` was recorded for carol, not for bob: bob's own suggestion of it still has to go out.
+    expect(outboxSuggestions(stateWithQueue(queue), 'bob', ['a', 'b', 'c'])).toEqual(['b', 'c']);
+  });
+
+  it('is empty when the host reads only the outbox track list', () => {
+    const upstreamHost = { ...stateWithQueue([]), commentSuggestions: undefined };
+    expect(outboxSuggestions(upstreamHost, 'bob', ['a'])).toEqual([]);
+  });
+
+  it('caps the list', () => {
+    const pending = Array.from({ length: ORBIT_OUTBOX_SUGGESTION_LIMIT + 1 }, (_, i) => `t${i}`);
+    expect(outboxSuggestions(stateWithQueue([]), 'bob', pending)).toEqual(pending.slice(0, -1));
+  });
+
+  it('a suggestion still in the comment on the next sweep is recorded once', () => {
+    const snap: OutboxSnapshot = { user: 'bob', outboxPlaylistId: 'ob', trackIds: ['ext-1'], lastHeartbeat: 10 };
+    const once = applyOutboxSnapshotsToState(stateWithQueue([]), [snap], 10);
+    const twice = applyOutboxSnapshotsToState(once, [snap], 20);
+    expect(twice.queue).toEqual([{ trackId: 'ext-1', addedBy: 'bob', addedAt: 10 }]);
   });
 });

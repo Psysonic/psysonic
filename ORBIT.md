@@ -151,7 +151,7 @@ Every session creates two kinds of playlists on the server (names are stable and
 | Playlist | Who owns it | What's in it |
 |---|---|---|
 | `__psyorbit_<sid>__` | host | Canonical session state (4 KB JSON blob) in the playlist **comment**. Track list is always empty. |
-| `__psyorbit_<sid>_from_<user>__` | each participant | Outbox. Comment holds a heartbeat timestamp; the track list holds pending guest suggestions. |
+| `__psyorbit_<sid>_from_<user>__` | each participant | Outbox. Comment holds a heartbeat timestamp and the guest's pending suggestions; with an older host the suggestions go in the track list instead. |
 
 `<sid>` is 8 lowercase hex characters. Note the trailing `__` on **both** names — it terminates the session name as well as the outbox name, which is what lets a single pattern recognise either.
 
@@ -183,9 +183,9 @@ Both paste paths (`Ctrl+V` anywhere, and the Join modal) then check the decoded 
 
 Fired every 2.5 s from `useOrbitHost`:
 
-1. **Sweep all outboxes.** List every `__psyorbit_<sid>_from_<user>__` playlist. For each one, read the current tracklist (= new suggestions from that guest) and the heartbeat timestamp from the comment.
+1. **Sweep all outboxes.** List every `__psyorbit_<sid>_from_<user>__` playlist. For each one, read the new suggestions from that guest (the comment's `s` plus the tracklist) and the heartbeat timestamp from the comment.
 2. **Apply snapshots to state.** Rebuild the `participants` array from heartbeat freshness (anyone with a heartbeat < 30 s old is "alive"). Append new suggestions to `state.queue` as `OrbitQueueItem { trackId, addedBy, addedAt }`, deduped by `(user, trackId)` and skipping muted or over-cap guests. `maxUsers` is enforced here — the host is the only writer, so it's the only place the cap can actually hold; earliest joiners win.
-3. **Clear each swept outbox's tracklist** (heartbeat stays). Single-pass consume — a track the host has seen is the host's problem now, not the outbox's.
+3. **Clear each swept outbox's tracklist** (the comment stays: the guest drops a suggestion from `s` once it sees it recorded in `state.queue`). Single-pass consume — a track the host has seen is the host's problem now, not the outbox's.
 4. **Merge into player queue** (when auto-approve is on, and the suggestion isn't host-authored, already merged, or declined). Each merged track gets sprinkled at a random position in the upcoming range so host picks and guest suggestions interleave.
 5. **Maybe shuffle.** If auto-shuffle is on and the interval elapsed, two lists move: `state.queue` (the guest-facing suggestion history) and the host's own upcoming play queue, both Fisher–Yates. `state.lastShuffle` is rewritten even when a list was too short to reorder, so the interval can't turn into a tight retry loop.
 6. **Snapshot playback.** Write `isPlaying`, `positionMs`, `positionAt` (wall-clock), `currentTrack`, a 30-item slice of the upcoming play queue (`playQueue`) plus its untruncated length (`playQueueTotal`), and a refreshed copy of the host's transition prefs into the state blob.
@@ -212,7 +212,7 @@ Fired from `useOrbitGuest` — fast polling (500 ms) until the first successful 
    - Different track at host → load it locally (`playTrack`), seek to `estimateLivePosition(state, now)`, mirror `isPlaying`. Never touches the local player if the guest has locally diverged (paused on their own). A track that simply ended does *not* count as divergence — it's told apart from a manual pause by the playback position sitting at ~0.
    - Same track, play/pause flipped at host → mirror only if the guest hasn't locally diverged since the last tick.
    - First tick after join → mirror unconditionally (initial sync).
-7. **Heartbeat tick** (independent, every 10 s): write `{ ts: Date.now() }` into the guest outbox comment.
+7. **Heartbeat tick** (independent, every 10 s): write `{ ts: Date.now() }` into the guest outbox comment, plus `s`: the pending suggestions not yet recorded for this guest.
 
 ### Data flow
 
@@ -294,6 +294,7 @@ interface OrbitState {
   ended?: boolean;
   settings?: OrbitSettings;
   suggestionBlocked?: string[];                        // muted usernames
+  commentSuggestions?: boolean;  // host reads suggestions from the outbox comment
 }
 
 interface OrbitQueueItem {
@@ -334,14 +335,22 @@ interface OrbitTransitionSettings {
 /** The outbox playlist's comment. */
 interface OrbitOutboxMeta {
   ts: number;                  // wall-clock ms of this heartbeat
+  s?: string[];                // pending suggestions (≤32), when the host sets commentSuggestions
 }
 ```
 
 **Version handling is strict today:** `parseOrbitState` rejects any blob whose `v` is not exactly `3`, so a client that publishes a higher version is invisible to every current build rather than partially understood. Additive fields are therefore introduced as *optional* and do not bump `v`.
 
-Readers should be liberal about the rest: the outbox parser already ignores everything in the comment except `ts`, and `currentTrack` is not validated field-by-field — a malformed item degrades attribution in the UI, not correctness.
+Readers should be liberal about the rest: the outbox parser ignores everything in the comment except `ts` and `s` (an older host reads only `ts`), and `currentTrack` is not validated field-by-field — a malformed item degrades attribution in the UI, not correctness.
 
 **Size budget.** The blob is capped at 4 KB of serialised JSON. The write path (`serialiseOrbitStateForWire`) does not throw when it would overflow — it sheds, in order: oldest entries from the suggestion history, then the tail of the published `playQueue`, retrying after each drop. Only the *published* blob shrinks; the host's local state keeps everything. This matters more than it looks: an earlier version threw instead, the host swallowed the error and retried the same too-large state forever, and every guest froze and eventually timed out. `serialiseOrbitState` (the throwing variant, `OrbitStateTooLarge`) still exists for callers that want to handle the overflow themselves.
+
+### Streaming tracks (proxy servers)
+
+A proxy such as [octo-fiesta](https://github.com/V1ck3s/octo-fiesta) adds streaming tracks (`ext-…` ids). Adding one to a playlist makes it download the track and wait for a rescan first, and afterwards `getSong` on the `ext-…` id answers with the new library id. So:
+
+- Guests of a host that sets `commentSuggestions` put suggestions in the outbox comment (`s`), which the proxy passes through, instead of the track list. Both fields are optional, so `v` stays 3, and mixed versions fall back to the track list.
+- Every client keeps the id a track entered the session with, whatever id `getSong` answers with (host merge and approval, guest sync, Catch Up, resume).
 
 ### Cleanup
 

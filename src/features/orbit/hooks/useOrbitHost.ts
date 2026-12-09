@@ -1,5 +1,5 @@
-import { getSongForServer } from '@/lib/api/subsonicLibrary';
-import { songToTrack } from '@/lib/media/songToTrack';
+import { fetchSessionTrack } from '@/features/orbit/utils/sessionTrack';
+import type { Track } from '@/lib/media/trackTypes';
 import { useEffect } from 'react';
 import { orbitBindingIsCurrent, useOrbitStore } from '@/features/orbit/store/orbitStore';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
@@ -201,15 +201,15 @@ export function useOrbitHost(): void {
       // Resolve in parallel — Navidrome is fine with concurrent getSong calls.
       const resolved = await Promise.all(pending.map(async q => {
         try {
-          const song = await getSongForServer(serverId, q.trackId);
-          return song ? { q, track: songToTrack(song) } : null;
+          const track = await fetchSessionTrack(serverId, q.trackId);
+          return track ? { q, track } : null;
         } catch {
           return null;
         }
       }));
       if (!bindingIsCurrent()) return;
 
-      const toEnqueue = resolved.filter((r): r is { q: OrbitQueueItem; track: ReturnType<typeof songToTrack> } => r !== null);
+      const toEnqueue = resolved.filter((r): r is { q: OrbitQueueItem; track: Track } => r !== null);
       const markAllAsMerged = () => pending.forEach(q => store.addMergedSuggestion(suggestionKey(q)));
       if (toEnqueue.length === 0) {
         // Mark the failed lookups as seen anyway so we don't keep retrying

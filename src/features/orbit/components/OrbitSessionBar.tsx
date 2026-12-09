@@ -1,5 +1,4 @@
-import { getSongForServer } from '@/lib/api/subsonicLibrary';
-import { songToTrack } from '@/lib/media/songToTrack';
+import { fetchSessionTrack } from '@/features/orbit/utils/sessionTrack';
 import { useEffect, useRef, useState } from 'react';
 import { X, RefreshCw, Shuffle, Settings2, Share2, HelpCircle, Activity } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -182,9 +181,8 @@ export default function OrbitSessionBar() {
     const targetSec = Math.max(0, targetMs / 1000);
     const hostPlaying = state.isPlaying;
     try {
-      const song = await getSongForServer(serverId, trackId);
-      if (!song) return;
-      const track = songToTrack(song);
+      const track = await fetchSessionTrack(serverId, trackId);
+      if (!track) return;
       const player = usePlayerStore.getState();
       const fraction = targetSec / Math.max(1, track.duration);
       const hasOrbitTrack = () => {

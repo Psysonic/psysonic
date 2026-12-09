@@ -6,6 +6,7 @@ import type {
 } from '@/features/orbit/api/orbit';
 import {
   ORBIT_HEARTBEAT_ALIVE_MS,
+  ORBIT_OUTBOX_SUGGESTION_LIMIT,
   ORBIT_QUEUE_HISTORY_LIMIT,
   ORBIT_REMOVED_TTL_MS,
   ORBIT_SHUFFLE_INTERVAL_MS,
@@ -70,6 +71,16 @@ export function maybeShuffleQueue(state: OrbitState, nowMs: number = Date.now())
 export function computeOrbitDriftMs(state: OrbitState, guestPositionMs: number, nowMs: number = Date.now()): number {
   const hostEstimated = state.positionMs + (state.isPlaying ? (nowMs - state.positionAt) : 0);
   return guestPositionMs - hostEstimated;
+}
+
+/**
+ * The suggestions a guest carries in its outbox comment: its pending ones the host hasn't
+ * recorded from `user` yet. Empty when the host reads only the outbox track list.
+ */
+export function outboxSuggestions(state: OrbitState, user: string, pending: readonly string[]): string[] {
+  if (!state.commentSuggestions) return [];
+  const recorded = new Set(state.queue.filter(q => q.addedBy === user).map(q => q.trackId));
+  return pending.filter(id => !recorded.has(id)).slice(0, ORBIT_OUTBOX_SUGGESTION_LIMIT);
 }
 
 export interface OutboxSnapshot {
