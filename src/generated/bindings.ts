@@ -751,6 +751,13 @@ export const commands = {
 	 */
 	resizeMiniPlayer: (width: number | null, height: number | null, minWidth: number | null, minHeight: number | null) => typedError<null, string>(__TAURI_INVOKE("resize_mini_player", { width, height, minWidth, minHeight })),
 	/**
+	 *  Snap the mini player back to its default geometry: `width` x `height`
+	 *  (logical pixels) in the bottom-right corner of the monitor it is on,
+	 *  wherever it was dragged or zoned to. The position is measured from the real
+	 *  outer size, so a native frame doesn't push it off the margin.
+	 */
+	resetMiniPlayerGeometry: (width: number | null, height: number | null, minWidth: number | null, minHeight: number | null) => typedError<null, string>(__TAURI_INVOKE("reset_mini_player_geometry", { width, height, minWidth, minHeight })),
+	/**
 	 *  Unminimize + show + focus the main window. Called from the mini player's
 	 *  "expand" button. Can't rely on a JS event bridge here because the main
 	 *  window's JS is paused while minimized on WebKitGTK. Also hides the mini

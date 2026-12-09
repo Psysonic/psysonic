@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Through a Subsonic proxy in front of your server, Orbit guests can now suggest the proxy's streaming tracks. A suggestion reaches the host within seconds instead of after a minute or not at all, and host and guests stay in sync on it after the proxy has downloaded it. Library tracks work as before, and with an older host or guest Orbit falls back to the previous way.
 
+### Mini player: button to reset its size and position
+
+**By [@NachoPola16](https://github.com/NachoPola16), PR [#1938](https://github.com/Psysonic/psysonic/pull/1938), requested in [#1889](https://github.com/Psysonic/psysonic/issues/1889)**
+
+* A new button in the mini player's title bar puts the window back to its compact size in the bottom-right corner of the screen. Handy when a window manager such as PowerToys FancyZones opens the mini player in a large zone, or after an accidental resize.
+* The mini player now stays clear of the taskbar wherever it is docked, the first time it opens and after a reset.
+
 ## Fixed
 
 ### Narrow windows no longer cut off the top bar and player bar

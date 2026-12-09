@@ -4,6 +4,7 @@ export const miniPlayer = {
   pinOnTop: 'Fixează sus',
   pinOff: 'Anulează fixarea',
   openMainWindow: 'Deschide fereastra principală',
+  resetGeometry: 'Resetează dimensiunea și poziția',
   close: 'Închide',
   emptyQueue: 'Coada este goală',
 };

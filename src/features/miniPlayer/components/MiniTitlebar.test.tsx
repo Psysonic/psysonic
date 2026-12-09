@@ -1,16 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import type { TFunction } from 'i18next';
 import { MiniTitlebar } from './MiniTitlebar';
 
 const t = ((key: string) => key) as unknown as TFunction;
 
-function renderBar(customChrome: boolean) {
+function renderBar(customChrome: boolean, resetGeometry = vi.fn()) {
   return render(
     <MiniTitlebar
       trackTitle="A Song"
       alwaysOnTop
       toggleOnTop={vi.fn()}
+      resetGeometry={resetGeometry}
       showMain={vi.fn()}
       closeMini={vi.fn()}
       customChrome={customChrome}
@@ -45,6 +46,16 @@ describe('MiniTitlebar', () => {
       const { getByLabelText, unmount } = renderBar(customChrome);
       expect(getByLabelText('miniPlayer.pinOff')).toBeInTheDocument();
       expect(getByLabelText('miniPlayer.openMainWindow')).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('snaps the window back to its compact size from the reset button in both frames', () => {
+    for (const customChrome of [false, true]) {
+      const resetGeometry = vi.fn();
+      const { getByLabelText, unmount } = renderBar(customChrome, resetGeometry);
+      fireEvent.click(getByLabelText('miniPlayer.resetGeometry'));
+      expect(resetGeometry).toHaveBeenCalledTimes(1);
       unmount();
     }
   });

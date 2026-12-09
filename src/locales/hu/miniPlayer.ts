@@ -4,6 +4,7 @@ export const miniPlayer = {
   pinOnTop: 'Rögzítés felülre',
   pinOff: 'Rögzítés feloldása',
   openMainWindow: 'Főablak megnyitása',
+  resetGeometry: 'Méret és pozíció visszaállítása',
   close: 'Bezárás',
   emptyQueue: 'A sor üres',
 };

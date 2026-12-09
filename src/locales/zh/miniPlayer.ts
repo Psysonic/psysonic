@@ -4,6 +4,7 @@ export const miniPlayer = {
   pinOnTop: '置顶',
   pinOff: '取消置顶',
   openMainWindow: '打开主窗口',
+  resetGeometry: '重置大小和位置',
   close: '关闭',
   emptyQueue: '队列为空',
 };
