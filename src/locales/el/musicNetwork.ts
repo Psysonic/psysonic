@@ -36,6 +36,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: 'Η original υπηρεσία σκρομπλάρισματος, με αγάπη, παρόμοιους καλλιτέχνες και στατιστικά.' },
     librefm: { desc: 'Σκρομπλάρισμα ανοιχτού κώδικα στο συμβατό με το Last.fm-Libre.fm.' },
+    sonosphere: { desc: 'Scrobbles και «Παίζει τώρα» στο Sonosphere.' },
     rocksky: { desc: 'Προορισμός μόνο για σκρομπλάρισμα, χτισμένο στο AT πρωτόκολλο.' },
     listenbrainz: { desc: 'Ανοιχτό ιστορικό ακρόασης από το MetaBrainz. Προορισμός σκρομπλάρισματος.' },
     malojaNative: { desc: 'Self-hosted διακομιστής σκρομπλάρισματος (ενσωματωμένο API).' },
@@ -56,6 +57,7 @@ export const musicNetwork = {
     gnufmUrl: 'URL διακομιστή',
     apiKey: 'Κλειδί API',
     apiSecret: 'Κοινόχρηστο μυστικό',
+    sonosphereApiKeyHelp: 'Δημιουργήστε κλειδί API και κοινό μυστικό στο sonosphere.fm/settings/applications, εισαγάγετέ τα εδώ και εξουσιοδοτήστε το Psysonic στο πρόγραμμα περιήγησης.',
   },
   errors: {
     AUTH_SESSION_INVALID: 'Η συνεδρία έληξε — επανασυνδεθείτε στις Ρυθμίσεις.',

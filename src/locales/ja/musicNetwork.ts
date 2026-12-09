@@ -33,6 +33,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: '元祖 scrobble サービス。Love、類似アーティスト、統計に対応。' },
     librefm: { desc: 'Last.fm 互換の Libre.fm によるオープンソース scrobble。' },
+    sonosphere: { desc: 'Sonosphere への scrobble と再生中の表示。' },
     rocksky: { desc: 'AT Protocol 上の scrobble 専用送信先。' },
     listenbrainz: { desc: 'MetaBrainz によるオープンなリスニング履歴。scrobble 送信先。' },
     malojaNative: { desc: 'セルフホストの scrobble サーバー (ネイティブ API)。' },
@@ -53,6 +54,7 @@ export const musicNetwork = {
     gnufmUrl: 'サーバー URL',
     apiKey: 'API キー',
     apiSecret: '共有シークレット',
+    sonosphereApiKeyHelp: 'sonosphere.fm/settings/applications で API キーと共有シークレットを作成してここに入力し、ブラウザで Psysonic を許可します。',
   },
   errors: {
     AUTH_SESSION_INVALID: 'セッションの期限が切れました。設定で再接続してください。',
