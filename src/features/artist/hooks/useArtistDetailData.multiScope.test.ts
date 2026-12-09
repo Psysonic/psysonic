@@ -489,4 +489,20 @@ describe('useArtistDetailData — multi-library selection', () => {
     expect(getArtistForServer).not.toHaveBeenCalled();
     expect(result.current.artist).toBeNull();
   });
+
+  it('asks the server when the whole-server scope misses (an id the index does not hold)', async () => {
+    useAuthStore.setState({ libraryBrowseServerIds: ['srv-1'], libraryBrowseSelectionByServer: {} });
+    tryLoadArtistDetailMultiScopeMock.mockResolvedValue(null);
+    vi.mocked(getArtistForServer).mockResolvedValue({
+      artist: { id: 'ext-tidal-artist-1', name: 'Streaming' },
+      albums: [],
+    });
+
+    const { result } = renderHook(() => useArtistDetailData('ext-tidal-artist-1'), { wrapper: routerWrapper });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(tryLoadArtistDetailMultiScopeMock).toHaveBeenCalled();
+    expect(getArtistForServer).toHaveBeenCalledWith('srv-1', 'ext-tidal-artist-1');
+    expect(result.current.artist).toMatchObject({ name: 'Streaming' });
+  });
 });

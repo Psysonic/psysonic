@@ -230,7 +230,12 @@ async fn http_get_text_scoped(
         registry,
         server_ref,
         url,
-        client.get(url),
+        // Same User-Agent as the app's other Subsonic calls: Navidrome keys its
+        // players on it, and the bare client sends none (an empty `[]` player).
+        client.get(url).header(
+            reqwest::header::USER_AGENT,
+            psysonic_core::user_agent::subsonic_wire_user_agent(),
+        ),
     )
     .send()
     .await

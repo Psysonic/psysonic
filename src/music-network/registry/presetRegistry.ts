@@ -9,6 +9,7 @@ import type { BuiltinPreset } from './presetTypes';
 
 import { lastfmPreset } from '../wires/audioscrobbler/presets/lastfm';
 import { librefmPreset } from '../wires/audioscrobbler/presets/librefm';
+import { sonospherePreset } from '../wires/audioscrobbler/presets/sonosphere';
 import { rockskyPreset } from '../wires/audioscrobbler/presets/rocksky';
 import { customGnufmPreset } from '../wires/audioscrobbler/presets/customGnufm';
 import { malojaCompatPreset } from '../wires/audioscrobbler/presets/malojaCompat';
@@ -20,6 +21,7 @@ import { koitoPreset } from '../wires/listenbrainz/presets/koito';
 const PRESETS: readonly BuiltinPreset[] = [
   lastfmPreset,
   librefmPreset,
+  sonospherePreset,
   rockskyPreset,
   customGnufmPreset,
   listenbrainzPreset,

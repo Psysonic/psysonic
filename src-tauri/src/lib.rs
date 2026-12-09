@@ -514,6 +514,8 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            crate::lib_commands::app_api::core::restore_wire_user_agent(app.handle());
+
             #[cfg(debug_assertions)]
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_title("Psysonic (Dev)");

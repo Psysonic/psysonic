@@ -370,3 +370,25 @@ describe('useNowPlayingFetchers — Music Network track and artist stats', () =>
     });
   });
 });
+
+describe('useNowPlayingFetchers — tour dates', () => {
+  it('reports tourUnavailable when the source gives no usable answer', async () => {
+    vi.mocked(fetchBandsintownEvents).mockResolvedValue(null);
+    const { result } = renderHook(() =>
+      useNowPlayingFetchers({ ...baseDeps, enableBandsintown: true, artistName: 'Tour Unavailable Band' }));
+
+    await waitFor(() => expect(result.current.tourUnavailable).toBe(true));
+    expect(result.current.tourEvents).toEqual([]);
+  });
+
+  it('keeps tourUnavailable false for a real empty answer', async () => {
+    vi.mocked(fetchBandsintownEvents).mockResolvedValue([]);
+    const { result } = renderHook(() =>
+      useNowPlayingFetchers({ ...baseDeps, enableBandsintown: true, artistName: 'Tour Empty Band' }));
+
+    await waitFor(() => expect(fetchBandsintownEvents).toHaveBeenCalledWith('Tour Empty Band'));
+    await waitFor(() => expect(result.current.tourLoading).toBe(false));
+    expect(result.current.tourUnavailable).toBe(false);
+    expect(result.current.tourEvents).toEqual([]);
+  });
+});

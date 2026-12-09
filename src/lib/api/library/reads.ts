@@ -227,14 +227,18 @@ export function libraryGetTrack(
     .then(track => (track ? { ...track, serverId } : track));
 }
 
-/** Seed library index rows from live Subsonic song payloads (pin/download cold miss). */
+/**
+ * Seed library index rows from live Subsonic song payloads (pin/download cold miss).
+ * Skips songs the server marks `isExternal`: a proxy's streaming items are not in its library.
+ */
 export function libraryUpsertSongsFromApi(
   serverId: string,
   songs: unknown[],
 ): Promise<number> {
   const indexKey = serverIndexKeyForId(serverId);
+  const librarySongs = songs.filter(song => (song as { isExternal?: unknown } | null)?.isExternal !== true);
   return enqueueLibraryWrite(() =>
-    invoke<number>('library_upsert_songs_from_api', { serverId: indexKey, songs }),
+    invoke<number>('library_upsert_songs_from_api', { serverId: indexKey, songs: librarySongs }),
   );
 }
 
