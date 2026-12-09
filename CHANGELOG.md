@@ -48,6 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Pinning or downloading such a song for offline use no longer adds it to your library as an extra album.
 * With your whole server selected, an album or artist added since the last index sync now opens instead of showing "not found".
 
+### Covers for a Subsonic proxy's streaming albums
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1929](https://github.com/Psysonic/psysonic/pull/1929)**
+
+* Streaming albums from a Subsonic proxy in front of your server had no cover, because Psysonic asked for the cover under an id the proxy does not know. Their covers now load. Covers of your library albums load as before.
+
 
 ## [1.57.0]
 
