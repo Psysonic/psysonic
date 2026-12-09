@@ -23,6 +23,7 @@ import {
   runLocalBrowseFullSearch,
   runNetworkBrowseFullSearch,
 } from '@/lib/library/browseTextSearch';
+import { mergeLiveSearchResults } from '@/lib/library/liveSearchLocal';
 import type { SearchOpts, Results } from '@/features/search/searchBrowseTypes';
 import {
   getLibraryBrowseScope,
@@ -206,10 +207,11 @@ export function useAdvancedSearchRunner({
           setLocalMode(true);
           return;
         }
+        const network = runNetworkBrowseFullSearch(q, BASIC_SONGS_INITIAL, searchServerId);
         const outcome = await raceBrowseWithLocalFallback(
           isStale,
           () => runLocalBrowseFullSearch(searchServerId, q, BASIC_SONGS_INITIAL, browseScope),
-          () => runNetworkBrowseFullSearch(q, BASIC_SONGS_INITIAL, searchServerId),
+          () => network,
           {
             surface: 'search_results',
             query: q,
@@ -223,6 +225,20 @@ export function useAdvancedSearchRunner({
           setSongsServerOffset(outcome.result.songs.length);
           setSongsHasMore(outcome.result.songs.length >= BASIC_SONGS_INITIAL);
           setLocalMode(outcome.source === 'local');
+          if (outcome.source === 'local') {
+            // The index never holds a proxy's streaming items: add search3's isExternal hits
+            // (zero limits pass only those) onto the current results, keeping later pages.
+            void network.then(net => {
+              if (!net || isStale()) return;
+              setResults(prev => {
+                if (!prev) return prev;
+                const merged = mergeLiveSearchResults(prev, net, { artists: 0, albums: 0, songs: 0 });
+                const added = merged.artists.length + merged.albums.length + merged.songs.length
+                  - prev.artists.length - prev.albums.length - prev.songs.length;
+                return added > 0 ? merged : prev;
+              });
+            });
+          }
           return;
         }
       }

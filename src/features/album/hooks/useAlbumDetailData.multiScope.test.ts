@@ -133,6 +133,22 @@ describe('useAlbumDetailData — multi-library selection', () => {
     expect(result.current.album).toBeNull();
   });
 
+  it('asks the server when the whole-server scope misses (an id the index does not hold)', async () => {
+    useAuthStore.setState({ libraryBrowseServerIds: ['srv-1'], libraryBrowseSelectionByServer: {} });
+    tryLoadAlbumDetailMultiScopeMock.mockResolvedValue(null);
+    resolveAlbumMock.mockResolvedValue({
+      album: { id: 'ext-tidal-album-1', name: 'Streaming' },
+      songs: [{ id: 'ext-tidal-song-1', title: 'One' }],
+    });
+
+    const { result } = renderHook(() => useAlbumDetailData('ext-tidal-album-1'), { wrapper: routerWrapper });
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(tryLoadAlbumDetailMultiScopeMock).toHaveBeenCalled();
+    expect(resolveAlbumMock).toHaveBeenCalledWith('srv-1', 'ext-tidal-album-1');
+    expect(result.current.album?.album).toMatchObject({ name: 'Streaming' });
+  });
+
   it('ignores a late completion after the album id changes', async () => {
     const first = deferred<Awaited<ReturnType<typeof tryLoadAlbumDetailMultiScopeMock>>>();
     const second = deferred<Awaited<ReturnType<typeof tryLoadAlbumDetailMultiScopeMock>>>();

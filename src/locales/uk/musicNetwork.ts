@@ -39,6 +39,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: 'Оригінальний сервіс скробблінгу з улюбленими треками, схожими виконавцями та статистикою.' },
     librefm: { desc: 'Скробблінг з відкритим вихідним кодом на сумісному з Last.fm сервісі Libre.fm.' },
+    sonosphere: { desc: 'Скроблінг і «Зараз грає» в Sonosphere.' },
     rocksky: { desc: 'Сервіс лише для скробблінгу на протоколі AT Protocol.' },
     listenbrainz: { desc: 'Відкрита історія прослуховувань від MetaBrainz. Призначення для скробблінгу.' },
     malojaNative: { desc: 'Власний сервер скробблінгу (нативний API).' },
@@ -59,6 +60,7 @@ export const musicNetwork = {
     gnufmUrl: 'URL сервера',
     apiKey: 'Ключ API',
     apiSecret: 'Спільний секретний ключ (Secret)',
+    sonosphereApiKeyHelp: 'Створіть API-ключ і спільний секрет на sonosphere.fm/settings/applications, введіть їх тут і дозвольте доступ Psysonic у браузері.',
   },
   errors: {
     AUTH_SESSION_INVALID: 'Термін дії сесії закінчився — підключіться заново в Налаштуваннях.',

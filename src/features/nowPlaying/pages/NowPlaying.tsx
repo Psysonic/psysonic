@@ -84,7 +84,7 @@ export default function NowPlaying() {
   // Entity fetchers (8 cached useEffects + their state)
   const {
     songMeta, artistInfo, albumData, topSongs,
-    tourEvents, tourLoading, discography,
+    tourEvents, tourLoading, tourUnavailable, discography,
     networkTrack, networkArtist,
   } = useNowPlayingFetchers({
     songId, artistId, albumId, artistName,
@@ -267,6 +267,7 @@ export default function NowPlaying() {
           activeLayoutCards,
           enableBandsintown,
           tourEvents.length,
+          tourUnavailable,
           discography.length,
           topSongs.length,
         ]}
@@ -370,6 +371,7 @@ export default function NowPlaying() {
                       enabled={enableBandsintown}
                       loading={tourLoading}
                       events={tourEvents}
+                      unavailable={tourUnavailable}
                       onEnable={handleEnableBandsintown}
                     />
                   );

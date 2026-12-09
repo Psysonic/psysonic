@@ -49,8 +49,12 @@ console.log(`wrote src/generated/releaseNotesBundle.ts (sliced for ${version})`)
 const appVersionTs = `/** @generated — run: node scripts/generate-release-notes-bundle.mjs */
 export const APP_VERSION = ${JSON.stringify(version)};
 
-/** Subsonic REST \`c\` param and OpenSubsonic client id (\`psysonic/<version>\`). */
-export const SUBSONIC_CLIENT_ID = ${JSON.stringify(`psysonic/${version}`)};
+/**
+ * Subsonic REST \`c\` param. Fixed, without the version: Navidrome keys its players
+ * on user + \`c\` + User-Agent, so a version in \`c\` gives every release a new player
+ * and drops the settings the user made on the old one.
+ */
+export const SUBSONIC_CLIENT_ID = 'psysonic';
 `;
 
 writeFileSync(join(outDir, 'appVersion.ts'), appVersionTs, 'utf8');

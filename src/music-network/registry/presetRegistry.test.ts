@@ -1,4 +1,4 @@
-// Built-in preset catalogue invariants. Guards spec §5 (the v1 provider set) and
+// Built-in preset catalogue invariants. Guards the provider set and
 // §12 ("Maloja — 3 wire modes") against accidental drops or duplicate ids.
 
 import { describe, expect, it } from 'vitest';
@@ -6,7 +6,7 @@ import { getPreset, listPresets } from './presetRegistry';
 import type { PresetId } from '../core/types';
 
 describe('built-in preset catalogue', () => {
-  it('registers exactly the v1 provider set with unique ids', () => {
+  it('registers the built-in provider set with unique ids', () => {
     const ids = listPresets().map(p => p.manifest.presetId).sort();
     expect(ids).toEqual([
       'custom_gnufm',
@@ -18,6 +18,7 @@ describe('built-in preset catalogue', () => {
       'maloja_listenbrainz',
       'maloja_native',
       'rocksky',
+      'sonosphere',
     ]);
     expect(new Set(ids).size).toBe(ids.length); // no duplicates
   });
@@ -37,7 +38,7 @@ describe('built-in preset catalogue', () => {
 
   it('only enrichment-eligible presets ride the audioscrobbler family as primary', () => {
     // Last.fm / Libre.fm / custom GNU FM are enrichment-eligible; the scrobble-only
-    // audioscrobbler presets (Rocksky, maloja_compat) are not.
+    // Audioscrobbler presets (Rocksky, Maloja compat, Sonosphere) are not.
     const eligible = listPresets()
       .filter(p => p.manifest.defaultRoles.enrichmentEligible)
       .map(p => p.manifest.presetId)

@@ -33,6 +33,7 @@ export const musicNetwork = {
   presets: {
     lastfm: { desc: 'Den opprinnelige scrobbletjenesten, med likte spor, lignende artister og statistikk.' },
     librefm: { desc: 'Åpen kildekode-scrobbling på det Last.fm-kompatible Libre.fm.' },
+    sonosphere: { desc: 'Scrobbling og «Spilles nå» på Sonosphere.' },
     rocksky: { desc: 'Mål kun for scrobbling på AT-protokollen.' },
     listenbrainz: { desc: 'Åpen lyttehistorikk fra MetaBrainz. Scrobblemål.' },
     malojaNative: { desc: 'Selvhostet scrobbleserver (nativt API).' },
@@ -53,6 +54,7 @@ export const musicNetwork = {
     gnufmUrl: 'Server-URL',
     apiKey: 'API-nøkkel',
     apiSecret: 'Delt hemmelighet',
+    sonosphereApiKeyHelp: 'Opprett en API-nøkkel og en delt hemmelighet på sonosphere.fm/settings/applications, skriv dem inn her og godkjenn Psysonic i nettleseren.',
   },
   errors: {
     AUTH_SESSION_INVALID: 'Økten er utløpt — koble til på nytt i Innstillinger.',
