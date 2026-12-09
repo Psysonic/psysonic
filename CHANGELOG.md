@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Tour dates (Bandsintown)
 
-**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1882](https://github.com/Psysonic/psysonic/issues/1882)**
+**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1882](https://github.com/Psysonic/psysonic/issues/1882), PR [#1939](https://github.com/Psysonic/psysonic/pull/1939)**
 
 * Bandsintown no longer sends tour dates to apps like Psysonic: every artist came back with no shows, and Bandsintown declined a request for official access. The tour card on the Now Playing page, the tour section in the info tab of the queue and the Bandsintown setting under **Settings → Integrations** are gone, and Psysonic no longer contacts Bandsintown.
 * A saved Now Playing layout keeps all its other cards where you put them.
