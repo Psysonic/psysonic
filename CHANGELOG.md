@@ -40,6 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The tour section said "No upcoming shows" for every artist, even for artists who are touring. Bandsintown now sends Psysonic an empty list of shows, and a failed lookup also ended up as an empty list, so Psysonic could not tell a missing answer from a real one.
 * The tour section now disappears when the lookup fails or the list of shows is withheld, both on the Now Playing page and in the info tab of the queue. "No upcoming shows" only appears when Bandsintown confirms that the artist has none.
 
+### Streaming items from a Subsonic proxy work with the local index
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1928](https://github.com/Psysonic/psysonic/pull/1928)**
+
+* Some Subsonic proxies add a streaming catalogue in front of your server and mark those items as external. With the local index on, Psysonic dropped them from search and could not open their album and artist pages. They now show up in live search and on the results page, and their pages open.
+* Pinning or downloading such a song for offline use no longer adds it to your library as an extra album.
+* With your whole server selected, an album or artist added since the last index sync now opens instead of showing "not found".
+
 
 ## [1.57.0]
 
