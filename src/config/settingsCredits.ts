@@ -703,6 +703,13 @@ const CONTRIBUTOR_ENTRIES = [
       'Orbit — suggest and play a streaming proxy\'s tracks (PR #1932)',
     ],
   },
+  {
+    github: 'NachoPola16',
+    since: '1.57.0',
+    contributions: [
+      'Mini player — button to reset its size and position (PR #1938)',
+    ],
+  },
 ] as const;
 
 // PR number of a contributor's first listed contribution, used as the
