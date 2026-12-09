@@ -41,7 +41,6 @@ export function useNowPlayingPrewarm(): void {
   const currentTrack = usePlayerStore(s => s.currentTrack);
   const currentRadio = usePlayerStore(s => s.currentRadio);
   const playbackServerId = usePlaybackServerId();
-  const enableBandsintown = useAuthStore(s => s.enableBandsintown);
   const activeServerId = useAuthStore(s => s.activeServerId);
   const audiomuseNavidromeEnabled = useAuthStore(
     s => (playbackServerId ? Boolean(s.audiomuseNavidromeByServer[playbackServerId]) : false),
@@ -57,7 +56,6 @@ export function useNowPlayingPrewarm(): void {
       artistId: primary.id,
       albumId: currentTrack.albumId,
       artistName: primary.name ?? currentTrack.artist,
-      enableBandsintown,
       audiomuseNavidromeEnabled,
       enrichmentKey,
       currentTrack,
@@ -91,7 +89,6 @@ export function useNowPlayingPrewarm(): void {
     currentTrack?.coverArt,
     currentTrack?.artist,
     playbackServerId,
-    enableBandsintown,
     audiomuseNavidromeEnabled,
     enrichmentKey,
   ]);

@@ -12,4 +12,3 @@ pub(crate) use mini::{
 // unused import.
 #[cfg(target_os = "windows")]
 pub(crate) use mini::build_mini_player_window;
-// Bandsintown moved to psysonic-integration; lib.rs uses the full path.

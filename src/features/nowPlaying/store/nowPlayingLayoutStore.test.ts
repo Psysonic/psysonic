@@ -45,3 +45,22 @@ describe('moveCard', () => {
     expect(leftCards).toEqual(['visualizer', 'topSongs', 'credits', 'album']);
   });
 });
+
+describe('rehydrate', () => {
+  it('drops a saved card that no longer exists and keeps the others in place', () => {
+    const saved = [
+      { id: 'artist', column: 'left', visible: true },
+      { id: 'tour', column: 'right', visible: true },
+      { id: 'album', column: 'right', visible: false },
+    ];
+    const state = { ...useNpLayoutStore.getState(), cards: saved } as unknown as ReturnType<typeof useNpLayoutStore.getState>;
+    useNpLayoutStore.persist.getOptions().onRehydrateStorage?.(state)?.(state, undefined);
+
+    expect(state.cards.map(card => card.id)).not.toContain('tour');
+    expect(state.cards.slice(0, 2)).toEqual([
+      { id: 'artist', column: 'left', visible: true },
+      { id: 'album', column: 'right', visible: false },
+    ]);
+    expect(new Set(state.cards.map(card => card.id))).toEqual(new Set(DEFAULT_NP_LAYOUT.map(card => card.id)));
+  });
+});
