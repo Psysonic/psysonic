@@ -318,7 +318,8 @@ mod tests {
 
     #[test]
     fn resolve_album_proxy_streaming_cover_keeps_ext_prefix() {
-        let e = resolve_album_cover("ext-tidal-album-123", Some("ext-tidal-album-123"), false).unwrap();
+        let e =
+            resolve_album_cover("ext-tidal-album-123", Some("ext-tidal-album-123"), false).unwrap();
         assert_eq!(e.cache_entity_id, "ext-tidal-album-123");
         assert_eq!(e.fetch_cover_art_id, "ext-tidal-album-123");
     }
