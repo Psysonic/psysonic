@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * **Settings → System → About** shows the Psysonic motto "Unleash Your Music" under the app name, in the same style as on the login screen.
 
+### Orbit with a Subsonic proxy's streaming tracks
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1932](https://github.com/Psysonic/psysonic/pull/1932)**
+
+* Through a Subsonic proxy in front of your server, Orbit guests can now suggest the proxy's streaming tracks. A suggestion reaches the host within seconds instead of after a minute or not at all, and host and guests stay in sync on it after the proxy has downloaded it. Library tracks work as before, and with an older host or guest Orbit falls back to the previous way.
+
 ## Fixed
 
 ### Narrow windows no longer cut off the top bar and player bar
