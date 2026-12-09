@@ -60,6 +60,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * A Subsonic proxy that downloads a streaming track on first play answers for it under a new id afterwards. The queue then lost track of that song, and the next skip jumped back to the first track. The queue now keeps the id the song was queued under.
 
+### Adding a proxy's streaming tracks to a playlist no longer times out
+
+**By [@saurasanchezpablo](https://github.com/saurasanchezpablo), PR [#1931](https://github.com/Psysonic/psysonic/pull/1931)**
+
+* A Subsonic proxy may download each streaming track before it confirms a playlist add, which takes about a minute per track. Psysonic gave up after 15 seconds, so the add always failed. It now waits a minute per added track, up to 10 minutes.
+
 
 ## [1.57.0]
 
