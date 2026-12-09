@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * **Settings → System → About** shows the Psysonic motto "Unleash Your Music" under the app name, in the same style as on the login screen.
 
+### Mini player: button to reset its size and position
+
+**By [@NachoPola16](https://github.com/NachoPola16), requested in [#1889](https://github.com/Psysonic/psysonic/issues/1889)**
+
+* The mini player's title bar has a new button that returns the window to its compact size and moves it to the bottom-right corner of the monitor's work area, with the same margin from both edges whichever side the taskbar is on. Useful when a window manager such as PowerToys FancyZones opens the mini player in a large zone, or after an accidental resize.
+
 ## Fixed
 
 ### Narrow windows no longer cut off the top bar and player bar
