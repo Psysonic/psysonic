@@ -26,6 +26,7 @@ import { SettingsSegmented, type SegmentedOption } from '@/features/settings/com
 import { SeekbarPreview } from '@/features/waveform';
 import WindowButtonPreview from '@/features/settings/components/WindowButtonPreview';
 import { VisualizerSection } from '@/features/settings/components/VisualizerSection';
+import { MiniPlayerPositionSetting } from '@/features/settings/components/MiniPlayerPositionSetting';
 
 export function AppearanceTab() {
   const { t } = useTranslation();
@@ -224,6 +225,13 @@ export function AppearanceTab() {
                   checked={auth.miniPlayerCustomTitlebar}
                   onChange={auth.setMiniPlayerCustomTitlebar}
                 />
+              </>
+            )}
+            {/* Tiling WMs place windows themselves. */}
+            {!isTilingWm && (
+              <>
+                <div className="settings-section-divider" />
+                <MiniPlayerPositionSetting />
               </>
             )}
           </SettingsGroup>

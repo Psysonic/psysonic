@@ -750,11 +750,17 @@ export const commands = {
 	 *  the queue panel is open).
 	 */
 	resizeMiniPlayer: (width: number | null, height: number | null, minWidth: number | null, minHeight: number | null) => typedError<null, string>(__TAURI_INVOKE("resize_mini_player", { width, height, minWidth, minHeight })),
+	/**  The anchor chosen in settings (bottom-right until the user picks another). */
+	getMiniPlayerAnchor: () => __TAURI_INVOKE<MiniPlayerAnchor>("get_mini_player_anchor"),
+	/**
+	 *  Save the anchor and move the mini player there. Without a mini window yet,
+	 *  the remembered position is dropped so the next open uses the new anchor.
+	 */
+	setMiniPlayerAnchor: (anchor: MiniPlayerAnchor) => typedError<null, string>(__TAURI_INVOKE("set_mini_player_anchor", { anchor })),
 	/**
 	 *  Snap the mini player back to its default geometry: `width` x `height`
-	 *  (logical pixels) in the bottom-right corner of the monitor it is on,
-	 *  wherever it was dragged or zoned to. The position is measured from the real
-	 *  outer size, so a native frame doesn't push it off the margin.
+	 *  (logical pixels) at the chosen anchor of the monitor it is on, wherever it
+	 *  was dragged or zoned to.
 	 */
 	resetMiniPlayerGeometry: (width: number | null, height: number | null, minWidth: number | null, minHeight: number | null) => typedError<null, string>(__TAURI_INVOKE("reset_mini_player_geometry", { width, height, minWidth, minHeight })),
 	/**
@@ -1960,6 +1966,12 @@ export type MigrationServerSnapshotDto = {
 	phase: MigrationPhase,
 	error: string | null,
 };
+
+/**
+ *  Where the mini player goes when it has no remembered position, and where the
+ *  reset button sends it.
+ */
+export type MiniPlayerAnchor = "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right";
 
 /**  Per-file-mood album/track totals from the local mood index. */
 export type MoodAlbumCountDto = {
