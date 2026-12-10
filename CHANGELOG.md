@@ -89,6 +89,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * A Subsonic proxy may download each streaming track before it confirms a playlist add, which takes about a minute per track. Psysonic gave up after 15 seconds, so the add always failed. It now waits a minute per added track, up to 10 minutes.
 
+### Composers show up with Navidrome libraries
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1936](https://github.com/Psysonic/psysonic/issues/1936), PR [#1942](https://github.com/Psysonic/psysonic/pull/1942)**
+
+* With a Navidrome library synced through Navidrome's own API, the Composers view said "No composers found" although the songs carry composer tags. Composers now show up. An existing library rebuilds its composer list once on the next start, with a short progress screen; no resync needed.
+
 
 ## [1.57.0]
 
