@@ -49,6 +49,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Fixed
 
+### Security — stricter handling of server text and file access
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1941](https://github.com/Psysonic/psysonic/pull/1941)**
+
+* Artist biographies and album notes from the server are cleaned with a stricter filter: only basic formatting and plain web links are kept, and links open in your browser instead of inside the app.
+* The app window can only read and write files in its own data folder and in files you pick in a save or open dialog. Exports, backups and imports work as before.
+* Opening folders, saving ZIP downloads, downloading updates, exporting logs and removing offline files now check their targets. A ZIP download no longer replaces an existing file with the same name; it is saved with a number added instead.
+
 ### Narrow windows no longer cut off the top bar and player bar
 
 **By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1890](https://github.com/Psysonic/psysonic/issues/1890), PR [#1933](https://github.com/Psysonic/psysonic/pull/1933)**
