@@ -147,7 +147,6 @@ export default function Help() {
       items: [
         { id: 'q39', q: t('help.q39'), a: t('help.a39') },
         { id: 'q40', q: t('help.q40'), a: t('help.a40') },
-        { id: 'q41', q: t('help.q41'), a: t('help.a41') },
         { id: 'q42', q: t('help.q42'), a: t('help.a42') },
         { id: 'q43', q: t('help.q43'), a: t('help.a43') },
         { id: 'q44', q: t('help.q44'), a: t('help.a44') },

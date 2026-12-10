@@ -38,6 +38,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * A new button in the mini player's title bar puts the window back to its compact size in the bottom-right corner of the screen. Handy when a window manager such as PowerToys FancyZones opens the mini player in a large zone, or after an accidental resize.
 * The mini player now stays clear of the taskbar wherever it is docked, the first time it opens and after a reset.
 
+## Removed
+
+### Tour dates (Bandsintown)
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1882](https://github.com/Psysonic/psysonic/issues/1882), PR [#1939](https://github.com/Psysonic/psysonic/pull/1939)**
+
+* Bandsintown no longer sends tour dates to apps like Psysonic: every artist came back with no shows, and Bandsintown declined a request for official access. The tour card on the Now Playing page, the tour section in the info tab of the queue and the Bandsintown setting under **Settings → Integrations** are gone, and Psysonic no longer contacts Bandsintown.
+* A saved Now Playing layout keeps all its other cards where you put them.
+
 ## Fixed
 
 ### Narrow windows no longer cut off the top bar and player bar
@@ -45,13 +54,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1890](https://github.com/Psysonic/psysonic/issues/1890), PR [#1933](https://github.com/Psysonic/psysonic/pull/1933)**
 
 * In a window narrower than 800 px (the compact layout with the bottom tab bar), a long song title stretched the whole layout wider than the window. The buttons on the right of the top bar, the last tab and the playback controls were pushed past the right edge. The layout now stays as wide as the window, and a long title scrolls inside the player bar instead.
-
-### Tour dates no longer claim "No upcoming shows" when Bandsintown is unreachable
-
-**By [@Psychotoxical](https://github.com/Psychotoxical), reported in [#1882](https://github.com/Psysonic/psysonic/issues/1882), PR [#1934](https://github.com/Psysonic/psysonic/pull/1934)**
-
-* The tour section said "No upcoming shows" for every artist, even for artists who are touring. Bandsintown now sends Psysonic an empty list of shows, and a failed lookup also ended up as an empty list, so Psysonic could not tell a missing answer from a real one.
-* The tour section now disappears when the lookup fails or the list of shows is withheld, both on the Now Playing page and in the info tab of the queue. "No upcoming shows" only appears when Bandsintown confirms that the artist has none.
 
 ### Streaming items from a Subsonic proxy work with the local index
 

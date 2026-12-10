@@ -3,18 +3,12 @@ import { getArtistInfoForServer } from '@/lib/api/subsonicArtists';
 import type { SubsonicArtistInfo, SubsonicSong } from '@/lib/api/subsonicTypes';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Info, X } from 'lucide-react';
-import { open as shellOpen } from '@tauri-apps/plugin-shell';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
-import { useAuthStore } from '@/store/authStore';
 import { usePlaybackServerId } from '@/features/playback/hooks/usePlaybackServerId';
-import { fetchBandsintownEvents, type BandsintownEvent } from '@/lib/api/bandsintown';
 import CachedImage from '@/ui/CachedImage';
 import OverlayScrollArea from '@/ui/OverlayScrollArea';
 import { primaryTrackArtistRef } from '@/features/playback/utils/playback/trackArtistRefs';
-import { showToast } from '@/lib/dom/toast';
 
-const TOUR_LIMIT = 5;
 const BIO_CLAMP_LINES = 4;
 
 /**
@@ -26,17 +20,6 @@ const songDetailCache = new Map<string, SubsonicSong | null>();
 
 type ArtistInfoEntry = { id: string; info: SubsonicArtistInfo | null };
 type SongDetailEntry = { id: string; song: SubsonicSong | null };
-
-function isoToParts(iso: string): { month: string; day: string; weekday: string; time: string } | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const month = d.toLocaleString(undefined, { month: 'short' });
-  const day = String(d.getDate());
-  const weekday = d.toLocaleString(undefined, { weekday: 'short' });
-  const time = d.toLocaleString(undefined, { hour: '2-digit', minute: '2-digit' });
-  return { month, day, weekday, time };
-}
 
 interface ContributorRow {
   role: string;
@@ -85,10 +68,6 @@ function queuePanelCacheKey(serverId: string, id: string): string {
 export default function NowPlayingInfo() {
   const { t } = useTranslation();
   const currentTrack = usePlayerStore(s => s.currentTrack);
-  const enableBandsintown = useAuthStore(s => s.enableBandsintown);
-  const setEnableBandsintown = useAuthStore(s => s.setEnableBandsintown);
-  const bandsintownPromptDismissed = useAuthStore(s => s.bandsintownPromptDismissed);
-  const setBandsintownPromptDismissed = useAuthStore(s => s.setBandsintownPromptDismissed);
   const subsonicServerId = usePlaybackServerId();
   const subsonicReady = Boolean(subsonicServerId);
 
@@ -112,19 +91,15 @@ export default function NowPlayingInfo() {
     const cached = songDetailCache.get(queuePanelCacheKey(subsonicServerId, songId));
     return cached === undefined ? null : { id: songId, song: cached };
   });
-  const [tourEvents, setTourEvents] = useState<BandsintownEvent[]>([]);
-  const [tourLoading, setTourLoading] = useState(false);
-  const [tourUnavailable, setTourUnavailable] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
   const [bioOverflows, setBioOverflows] = useState(false);
-  const [showAllTours, setShowAllTours] = useState(false);
 
   const bioRef = useRef<HTMLParagraphElement | null>(null);
 
   // Reset per-track UI state when the track changes
   // React Compiler set-state-in-effect rule: state set from an async result resolved in this effect.
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setBioExpanded(false); setShowAllTours(false); }, [artistId, songId]);
+  useEffect(() => { setBioExpanded(false); }, [artistId, songId]);
 
   // Artist bio + image
   useEffect(() => {
@@ -157,23 +132,6 @@ export default function NowPlayingInfo() {
       .catch(() => { if (!cancelled) { songDetailCache.set(cacheKey, null); setSongDetailEntry({ id: songId, song: null }); } });
     return () => { cancelled = true; };
   }, [subsonicReady, subsonicServerId, songId]);
-
-  // Bandsintown — only when opt-in toggle is on
-  useEffect(() => {
-    // React Compiler set-state-in-effect rule: state set from an async result resolved in this effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!enableBandsintown || !artistName) { setTourEvents([]); setTourUnavailable(false); return; }
-    let cancelled = false;
-    setTourLoading(true);
-    fetchBandsintownEvents(artistName)
-      .then(events => {
-        if (cancelled) return;
-        setTourEvents(events ?? []);
-        setTourUnavailable(events === null);
-      })
-      .finally(() => { if (!cancelled) setTourLoading(false); });
-    return () => { cancelled = true; };
-  }, [enableBandsintown, artistName]);
 
   // Only consume info that belongs to the current track — never render with a
   // stale entry from the previous track.
@@ -209,9 +167,6 @@ export default function NowPlayingInfo() {
     matchedArtistInfo?.largeImageUrl || matchedArtistInfo?.mediumImageUrl || '';
   const heroCacheKey = matchedArtistInfo && artistId ? `artistInfo:${artistId}:hero` : '';
 
-  const visibleTours = showAllTours ? tourEvents : tourEvents.slice(0, TOUR_LIMIT);
-  const hiddenTourCount = Math.max(0, tourEvents.length - visibleTours.length);
-
   return (
     <OverlayScrollArea
       className="np-info"
@@ -221,12 +176,6 @@ export default function NowPlayingInfo() {
         currentTrack?.id,
         artistId,
         songId,
-        enableBandsintown,
-        bandsintownPromptDismissed,
-        tourLoading,
-        tourEvents.length,
-        tourUnavailable,
-        showAllTours,
         bioExpanded,
         bioOverflows,
         bioClean.length,
@@ -285,111 +234,6 @@ export default function NowPlayingInfo() {
               </li>
             ))}
           </ul>
-        </section>
-      )}
-
-      {/* Tour: prompt to opt-in when off, list when on. A dismissed prompt shows
-          nothing — declining an optional feature has to stick — and Settings →
-          Integrations stays the way back in. */}
-      {!enableBandsintown && !bandsintownPromptDismissed && (
-        <section className="np-info-section">
-          <div className="np-info-bandsintown-prompt">
-            <div className="np-info-bandsintown-prompt-title">
-              <span>{t('nowPlayingInfo.enableBandsintownPrompt', 'See upcoming tour dates?')}</span>
-              <span
-                className="np-info-bandsintown-prompt-info"
-                data-tooltip={t('nowPlayingInfo.enableBandsintownPrivacy', 'When enabled, the current artist\'s name is sent to the Bandsintown API to fetch tour dates. No personal account information leaves your device.')}
-                data-tooltip-pos="bottom"
-                data-tooltip-wrap="true"
-                aria-label={t('nowPlayingInfo.enableBandsintownPrivacy', 'When enabled, the current artist\'s name is sent to the Bandsintown API to fetch tour dates. No personal account information leaves your device.')}
-                tabIndex={0}
-              >
-                <Info size={13} />
-              </span>
-              <button
-                type="button"
-                className="np-info-bandsintown-prompt-dismiss"
-                onClick={() => {
-                  setBandsintownPromptDismissed(true);
-                  showToast(t('nowPlayingInfo.bandsintownPromptDismissed'));
-                }}
-                data-tooltip={t('nowPlayingInfo.dismissBandsintownPrompt')}
-                aria-label={t('nowPlayingInfo.dismissBandsintownPrompt')}
-              >
-                <X size={13} />
-              </button>
-            </div>
-            <div className="np-info-bandsintown-prompt-desc">
-              {t('nowPlayingInfo.enableBandsintownPromptDesc', 'Optional. Loads concerts for the current artist via Bandsintown.')}
-            </div>
-            <button
-              type="button"
-              className="np-info-bandsintown-prompt-btn"
-              onClick={() => setEnableBandsintown(true)}
-            >
-              {t('nowPlayingInfo.enableBandsintownAction', 'Enable')}
-            </button>
-          </div>
-        </section>
-      )}
-      {enableBandsintown && !tourUnavailable && (
-        <section className="np-info-section">
-          <div className="np-info-section-title">{t('nowPlayingInfo.onTour', 'On tour')}</div>
-          {tourLoading && tourEvents.length === 0 && (
-            <div className="np-info-tour-empty">{t('nowPlayingInfo.tourLoading', 'Loading…')}</div>
-          )}
-          {!tourLoading && tourEvents.length === 0 && (
-            <div className="np-info-tour-empty">{t('nowPlayingInfo.noTourEvents', 'No upcoming shows')}</div>
-          )}
-          {visibleTours.length > 0 && (
-            <ul className="np-info-tour">
-              {visibleTours.map((ev, idx) => {
-                const parts = isoToParts(ev.datetime);
-                const place = [ev.venueCity, ev.venueRegion, ev.venueCountry]
-                  .filter(Boolean).join(', ');
-                return (
-                  <li
-                    key={`${ev.datetime}-${ev.venueName}-${idx}`}
-                    className="np-info-tour-item"
-                    onClick={() => ev.url && shellOpen(ev.url).catch(() => {})}
-                    role={ev.url ? 'button' : undefined}
-                    tabIndex={ev.url ? 0 : undefined}
-                  >
-                    {parts && (
-                      <div className="np-info-tour-date">
-                        <div className="np-info-tour-date-month">{parts.month}</div>
-                        <div className="np-info-tour-date-day">{parts.day}</div>
-                      </div>
-                    )}
-                    <div className="np-info-tour-meta">
-                      <div className="np-info-tour-venue">{ev.venueName || place}</div>
-                      <div className="np-info-tour-place">
-                        {parts && (
-                          <span className="np-info-tour-when">{parts.weekday}, {parts.time}</span>
-                        )}
-                        {parts && place && <span className="np-info-tour-sep"> • </span>}
-                        <span>{place}</span>
-                      </div>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {(hiddenTourCount > 0 || (showAllTours && tourEvents.length > TOUR_LIMIT)) && (
-            <button
-              type="button"
-              className="np-info-tour-more"
-              onClick={() => setShowAllTours(v => !v)}
-            >
-              {showAllTours
-                ? t('nowPlayingInfo.showLessTours', 'Show less')
-                : t('nowPlayingInfo.showMoreTours', { defaultValue: 'Show {{count}} more', count: hiddenTourCount })}
-            </button>
-          )}
-          <div className="np-info-tour-credit">
-            {t('nowPlayingInfo.poweredByBandsintown', 'Tour data via Bandsintown')}
-          </div>
         </section>
       )}
     </OverlayScrollArea>

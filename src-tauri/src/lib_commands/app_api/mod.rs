@@ -53,6 +53,6 @@ pub(crate) use platform::{
     sync_wayland_text_profile_cache_from_disk,
 };
 
-// Discord, Navidrome admin, last.fm + radio-browser + CORS proxy, bandsintown,
+// Discord, Navidrome admin, last.fm + radio-browser + CORS proxy,
 // and analysis admin commands now live in their domain crates. invoke_handler!
 // in lib.rs registers them with full paths so Tauri's `__cmd__*` macros resolve.

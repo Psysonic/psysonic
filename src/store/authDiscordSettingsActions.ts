@@ -10,8 +10,6 @@ export function createDiscordSettingsActions(set: SetState): Pick<
   | 'setDiscordRichPresence'
   | 'setDiscordCoverSource'
   | 'setCoverSources'
-  | 'setEnableBandsintown'
-  | 'setBandsintownPromptDismissed'
   | 'setDiscordTemplateDetails'
   | 'setDiscordTemplateState'
   | 'setDiscordTemplateLargeText'
@@ -21,8 +19,6 @@ export function createDiscordSettingsActions(set: SetState): Pick<
     setDiscordRichPresence: (v) => set({ discordRichPresence: v }),
     setDiscordCoverSource: (v) => set({ discordCoverSource: v }),
     setCoverSources: (v: CoverSourcePref[]) => set({ coverSources: v }),
-    setEnableBandsintown: (v) => set({ enableBandsintown: v }),
-    setBandsintownPromptDismissed: (v) => set({ bandsintownPromptDismissed: v }),
     setDiscordTemplateDetails: (v) => set({ discordTemplateDetails: v }),
     setDiscordTemplateState: (v) => set({ discordTemplateState: v }),
     setDiscordTemplateLargeText: (v) => set({ discordTemplateLargeText: v }),

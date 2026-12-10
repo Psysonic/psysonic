@@ -21,7 +21,6 @@ const musicNetworkMock = vi.hoisted(() => ({
 
 vi.mock('@/lib/api/subsonicArtists');
 vi.mock('@/lib/api/subsonicLibrary');
-vi.mock('@/lib/api/bandsintown');
 vi.mock('@/lib/network/subsonicNetworkGuard', () => ({
   shouldAttemptSubsonicForServer: vi.fn(() => true),
 }));
@@ -32,7 +31,6 @@ vi.mock('@/music-network', () => ({
 import { shouldAttemptSubsonicForServer } from '@/lib/network/subsonicNetworkGuard';
 import { getArtistForServer, getArtistInfoForServer, getTopSongsForServer } from '@/lib/api/subsonicArtists';
 import { getAlbumForServer, getSongForServer } from '@/lib/api/subsonicLibrary';
-import { fetchBandsintownEvents } from '@/lib/api/bandsintown';
 import {
   prewarmNowPlayingFetchers,
   useNowPlayingFetchers,
@@ -58,7 +56,6 @@ const baseDeps: NowPlayingFetchersDeps = {
   artistId: undefined,
   albumId: undefined,
   artistName: '',
-  enableBandsintown: false,
   audiomuseNavidromeEnabled: false,
   enrichmentKey: '',
   currentTrack: null,
@@ -69,7 +66,6 @@ const baseDeps: NowPlayingFetchersDeps = {
 beforeEach(() => {
   vi.mocked(getTopSongsForServer).mockResolvedValue([]);
   vi.mocked(getArtistForServer).mockResolvedValue({ albums: [] } as unknown as ArtistForServer);
-  vi.mocked(fetchBandsintownEvents).mockResolvedValue([]);
   musicNetworkMock.getEnrichmentPrimaryId.mockReturnValue(null);
   musicNetworkMock.getTrackStats.mockClear();
   musicNetworkMock.getArtistStats.mockClear();
@@ -371,24 +367,3 @@ describe('useNowPlayingFetchers — Music Network track and artist stats', () =>
   });
 });
 
-describe('useNowPlayingFetchers — tour dates', () => {
-  it('reports tourUnavailable when the source gives no usable answer', async () => {
-    vi.mocked(fetchBandsintownEvents).mockResolvedValue(null);
-    const { result } = renderHook(() =>
-      useNowPlayingFetchers({ ...baseDeps, enableBandsintown: true, artistName: 'Tour Unavailable Band' }));
-
-    await waitFor(() => expect(result.current.tourUnavailable).toBe(true));
-    expect(result.current.tourEvents).toEqual([]);
-  });
-
-  it('keeps tourUnavailable false for a real empty answer', async () => {
-    vi.mocked(fetchBandsintownEvents).mockResolvedValue([]);
-    const { result } = renderHook(() =>
-      useNowPlayingFetchers({ ...baseDeps, enableBandsintown: true, artistName: 'Tour Empty Band' }));
-
-    await waitFor(() => expect(fetchBandsintownEvents).toHaveBeenCalledWith('Tour Empty Band'));
-    await waitFor(() => expect(result.current.tourLoading).toBe(false));
-    expect(result.current.tourUnavailable).toBe(false);
-    expect(result.current.tourEvents).toEqual([]);
-  });
-});

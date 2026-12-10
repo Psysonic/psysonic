@@ -34,7 +34,6 @@ For us, respecting user privacy is more important than collecting additional dat
 Some Psysonic features can communicate with external services, such as:
 
 - Last.fm
-- Bandsintown
 - Discord Rich Presence
 - Fanart.tv
 
