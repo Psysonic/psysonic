@@ -425,6 +425,8 @@ export const commands = {
 	 *  Downloads a server-generated ZIP (album/playlist) directly to disk via streaming.
 	 *  Emits `download:zip:progress` events every 500 ms so the frontend can show
 	 *  live MB-counter without holding any binary data in the WebView process.
+	 *  The target must be a `.zip` file in an existing folder; an existing file is
+	 *  never overwritten (the download gets a ` (n)` suffix instead).
 	 *  Returns the final destination path on success.
 	 */
 	downloadZip: (id: string, url: string, destPath: string) => typedError<string, string>(__TAURI_INVOKE("download_zip", { id, url, destPath })),
@@ -443,6 +445,8 @@ export const commands = {
 	 *  Opens a directory in the OS file manager (Explorer / Finder / Nautilus).
 	 *  Uses platform-specific process spawning — tauri-plugin-shell's open() only
 	 *  allows https:// URLs per the capability scope and fails silently for paths.
+	 *  Only plain directories are accepted: the same launchers would run a file
+	 *  or an app bundle.
 	 */
 	openFolder: (path: string) => typedError<null, string>(__TAURI_INVOKE("open_folder", { path })),
 	/**
@@ -569,6 +573,12 @@ export const commands = {
 	 */
 	tailRuntimeLogs: (afterSeq: number | null, max: number | null) => __TAURI_INVOKE<LogTailDto>("tail_runtime_logs", { afterSeq, max }),
 	exportRuntimeLogs: (path: string) => typedError<number, string>(__TAURI_INVOKE("export_runtime_logs", { path })),
+	/**
+	 *  Saves a PNG as a new file in `folder` and returns its path. The name is
+	 *  reduced to a plain `.png` file name, an existing file is never replaced
+	 *  (a ` (n)` suffix is added instead), and the bytes must be a PNG.
+	 */
+	writeExportPng: (folder: string, fileName: string, bytes: number[]) => typedError<string, string>(__TAURI_INVOKE("write_export_png", { folder, fileName, bytes })),
 	frontendDebugLog: (scope: string, message: string) => typedError<null, string>(__TAURI_INVOKE("frontend_debug_log", { scope, message })),
 	setSubsonicWireUserAgent: (userAgent: string, windowLabel: string) => typedError<null, string>(__TAURI_INVOKE("set_subsonic_wire_user_agent", { userAgent, windowLabel })),
 	performanceCpuSnapshot: (includeThreadGroups: boolean | null) => typedError<PerformanceCpuSnapshot, string>(__TAURI_INVOKE("performance_cpu_snapshot", { includeThreadGroups })),

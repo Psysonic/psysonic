@@ -2,21 +2,11 @@ import { type MouseEvent } from 'react';
 import { open } from '@tauri-apps/plugin-shell';
 import { useTranslation } from 'react-i18next';
 import { showToast } from '@/lib/dom/toast';
+import { toWebUrl } from '@/lib/util/webUrl';
 
 // Comments are plain text, but servers may also store Markdown-style links.
 // Never render server-provided HTML or allow non-web schemes through the shell.
 const linkPattern = /\[([^\]\n]+)\]\((https?:\/\/[^\s<>)]+)\)|(https?:\/\/[^\s<>"']+)/gi;
-
-function webUrl(value: string): string | null {
-  try {
-    const url = new URL(value);
-    return (url.protocol === 'https:' || url.protocol === 'http:') && url.hostname && !url.username && !url.password
-      ? url.href
-      : null;
-  } catch {
-    return null;
-  }
-}
 
 function trimUrlPunctuation(value: string): string {
   let url = value.replace(/[.,!?;:]+$/, '');
@@ -38,7 +28,7 @@ export default function PlaylistCommentLinks({ comment }: { comment: string }) {
     const markdown = match[2] !== undefined;
     const candidate = match[2] ?? match[3];
     const trimmed = markdown ? candidate : trimUrlPunctuation(candidate);
-    const url = webUrl(trimmed);
+    const url = toWebUrl(trimmed);
     if (url) {
       const openLink = (event: MouseEvent<HTMLAnchorElement>) => {
         event.preventDefault();

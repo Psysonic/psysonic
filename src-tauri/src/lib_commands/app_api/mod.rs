@@ -3,6 +3,7 @@ mod cli_bridge;
 // `pub(crate)` so tauri-specta's `collect_commands!` can reach the `#[specta::specta]`
 // helper macro by full path (a `pub use` of the fn does not carry the macro).
 pub(crate) mod core;
+pub(crate) mod export_files;
 pub(crate) mod flatpak;
 pub(crate) mod integration;
 pub(crate) mod migration;
@@ -30,6 +31,7 @@ pub(crate) use core::{
     window_lifecycle_update_fallback_policy, LifecycleRequest, MainWindowLifecycleState,
     PendingLifecycleAction,
 };
+pub(crate) use export_files::write_export_png;
 pub(crate) use flatpak::flatpak_update_info;
 pub(crate) use integration::{
     check_dir_accessible, mpris_set_metadata, mpris_set_playback, mpris_set_volume,

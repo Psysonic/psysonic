@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { sanitizeHtml } from '@/lib/util/sanitizeHtml';
+import { sanitizedHtmlLinkProps } from '@/lib/dom/sanitizedHtmlLinks';
 
 interface AlbumNotesProps {
   /** The album's comment tag, already agreed across tracks. */
@@ -63,6 +64,7 @@ export default function AlbumNotes({ comment, description }: AlbumNotesProps) {
             style={{ ['--album-notes-lines' as string]: String(CLAMPED_LINES) }}
             data-selectable
             dangerouslySetInnerHTML={{ __html: sanitizeHtml(description) }}
+            {...sanitizedHtmlLinkProps}
           />
           {(clamps || expanded) && (
             <button
