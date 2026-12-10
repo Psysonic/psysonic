@@ -178,23 +178,27 @@ fn run_backfill_impl(store: &LibraryStore, app: Option<&AppHandle>) -> Result<()
         .saturating_add(artist_credit_work);
     let total_tracks = album_work.max(composer_work).max(artist_credit_work);
 
-    // Projection batches intentionally write physical fallback identities. Persist
-    // a server rebuild request first so a crash can never leave a completed
-    // projection marker without a later canonical reconcile.
-    store.with_conn_mut("browse_projection.mark_identity_dirty", |conn| {
-        let server_ids = {
-            let mut statement = conn.prepare(
-                "SELECT DISTINCT server_id FROM track WHERE deleted = 0 ORDER BY server_id",
-            )?;
-            let rows = statement
-                .query_map([], |row| row.get::<_, String>(0))?
-                .collect::<rusqlite::Result<Vec<_>>>()?;
-            rows
-        };
-        let tx = conn.transaction()?;
-        crate::identity::mark_cluster_keys_dirty(&tx, server_ids.iter().map(String::as_str))?;
-        tx.commit()
-    })?;
+    // Album and artist-credit batches intentionally write physical fallback
+    // identities. Persist a server rebuild request first so a crash can never
+    // leave a completed projection marker without a later canonical reconcile.
+    // Composer rows key on the normalized composer name, not on cluster keys, so
+    // a composer-only backfill leaves the cluster sidecar alone.
+    if album_work > 0 || artist_credit_work > 0 {
+        store.with_conn_mut("browse_projection.mark_identity_dirty", |conn| {
+            let server_ids = {
+                let mut statement = conn.prepare(
+                    "SELECT DISTINCT server_id FROM track WHERE deleted = 0 ORDER BY server_id",
+                )?;
+                let rows = statement
+                    .query_map([], |row| row.get::<_, String>(0))?
+                    .collect::<rusqlite::Result<Vec<_>>>()?;
+                rows
+            };
+            let tx = conn.transaction()?;
+            crate::identity::mark_cluster_keys_dirty(&tx, server_ids.iter().map(String::as_str))?;
+            tx.commit()
+        })?;
+    }
     run_album_backfill_impl(store, app, 0, total_work, total_tracks)?;
     crate::composer_projection::run_backfill_with_progress(
         store,

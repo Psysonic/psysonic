@@ -500,3 +500,75 @@ fn ordinary_browse_keeps_ambiguous_physical_albums_separate() {
         vec!["s1-album", "s2-album"]
     );
 }
+
+#[test]
+fn composer_rebuild_after_v1_backfill_reads_native_composers_without_dirtying_clusters() {
+    // A database that finished the first composer backfill before native
+    // `participants.composer` credits were read: its projection is empty although
+    // the tracks carry composers (issue #1936).
+    let store = LibraryStore::open_in_memory();
+    insert_artist(&store, "s1", "artist-1", "Artist");
+    let mut row = album_track(
+        "s1", "t1", "Artist", "artist-1", "album-1", "Album", "Artist", "lib-a",
+    );
+    row.raw_json = serde_json::json!({
+        "participants": { "composer": [{ "id": "c1", "name": "Composer" }] }
+    })
+    .to_string();
+    TrackRepository::new(&store).upsert_batch(&[row]).unwrap();
+    crate::identity::rebuild_cluster_keys(&store, None).unwrap();
+    store
+        .with_conn_mut("test.v1_composer_backfill_done", |conn| {
+            conn.execute("DELETE FROM composer_album_projection", [])?;
+            conn.execute(
+                "DELETE FROM library_data_migration WHERE id = ?1",
+                params![crate::composer_projection::MIGRATION_ID],
+            )?;
+            conn.execute(
+                "INSERT INTO library_data_migration (id, cursor_rowid, started_at, completed_at) \
+                 VALUES ('scope_browse_composer_projection_v1', 0, 1, 1)",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    // Every cluster rebuild rewrites `build_at`; a sentinel shows whether one ran.
+    store
+        .with_conn_mut("test.cluster_build_sentinel", |conn| {
+            conn.execute(
+                "UPDATE cluster.cluster_meta SET value = 'sentinel' WHERE key = 'build_at'",
+                [],
+            )
+        })
+        .unwrap();
+    assert!(!crate::identity::identity_maintenance_needed(&store).unwrap());
+    assert!(inspect(&store).unwrap().needed);
+
+    run_backfill_impl(&store, None).unwrap();
+
+    assert!(is_ready(&store).unwrap());
+    assert!(!crate::identity::identity_maintenance_needed(&store).unwrap());
+    let build_at: String = store
+        .with_read_conn(|conn| {
+            conn.query_row(
+                "SELECT value FROM cluster.cluster_meta WHERE key = 'build_at'",
+                [],
+                |row| row.get(0),
+            )
+        })
+        .unwrap();
+    assert_eq!(build_at, "sentinel");
+    let composers = store
+        .with_read_conn(|conn| {
+            let mut statement =
+                conn.prepare("SELECT composer_id, composer_name FROM composer_album_projection")?;
+            let rows = statement
+                .query_map([], |row| {
+                    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            Ok(rows)
+        })
+        .unwrap();
+    assert_eq!(composers, vec![("c1".to_string(), "Composer".to_string())]);
+}
