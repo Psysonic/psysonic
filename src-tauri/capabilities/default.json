@@ -25,8 +25,6 @@
     "fs:allow-remove",
     "fs:allow-read-dir",
     "fs:allow-app-write-recursive",
-    "fs:scope-download-recursive",
-    "fs:scope-home-recursive",
     "window-state:allow-save-window-state",
     "window-state:allow-restore-state",
     "core:window:allow-set-title",

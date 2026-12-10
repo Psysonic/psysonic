@@ -17,6 +17,7 @@ import StarRating from '@/ui/StarRating';
 import { isAlbumRecentlyAdded } from '@/features/album/utils/albumRecency';
 import { formatLongDuration } from '@/lib/format/formatDuration';
 import { sanitizeHtml } from '@/lib/util/sanitizeHtml';
+import { sanitizedHtmlLinkProps } from '@/lib/dom/sanitizedHtmlLinks';
 import { OpenArtistRefInline } from '@/ui/OpenArtistRefInline';
 import { offlineActionPolicy, type OfflineActionPolicy } from '@/features/offline';
 import { deriveAlbumGenreTags } from '@/lib/library/genreTags';
@@ -62,7 +63,7 @@ function BioModal({ bio, onClose }: { bio: string; onClose: () => void }) {
         <button className="modal-close" onClick={onClose} aria-label={t('albumDetail.bioClose')}><X size={18} /></button>
         <h3 className="modal-title">{t('albumDetail.bioModal')}</h3>
         <div className="bio-modal-body">
-          <div className="artist-bio" dangerouslySetInnerHTML={{ __html: sanitizeHtml(bio) }} data-selectable />
+          <div className="artist-bio" dangerouslySetInnerHTML={{ __html: sanitizeHtml(bio) }} {...sanitizedHtmlLinkProps} data-selectable />
         </div>
       </div>
     </div>,
