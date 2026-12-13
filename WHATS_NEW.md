@@ -61,6 +61,15 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 
 - Hover a card in **Continue listening** on Mainstage and click the **X** to remove that album or playlist, or use **Clear** to empty the row. The notice that follows has an **Undo** button.
 
+### Sonosphere scrobbling
+
+- **Settings → Integrations → Music Network** adds Sonosphere, a Last.fm-compatible scrobbling service. Enter the API key and shared secret from your Sonosphere account, then authorize Psysonic in your browser.
+
+### Mini player — back to its compact size
+
+- A new button in the mini player's title bar puts it back to its compact size in the bottom-right corner, for when a window manager such as PowerToys FancyZones opened it in a large zone.
+- The mini player stays clear of the taskbar wherever it is docked.
+
 ### Back and forward from the header
 
 - Header arrows revisit pages, with **Alt+← / Alt+→** or **⌘[ / ⌘]** on macOS. Change the shortcuts under **Settings → Input**; existing assignments keep priority.
@@ -88,10 +97,18 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 
 - The Orbit start dialog offers **Automatic reshuffle**, off by default, and remembers your choice for next time. You can still change it in the session settings while listening.
 
+### Subsonic proxies with a streaming catalogue
+
+- Streaming albums and artists from a Subsonic proxy in front of your server show up in search with the local index on, their pages open and their covers load.
+- Skipping no longer jumps back to the first track after the proxy downloads a song, and adding its streaming tracks to a playlist no longer times out.
+- Orbit guests can suggest the proxy's streaming tracks, and the host gets them within seconds.
+
 ## Improved
 
+- Tour dates are gone: Bandsintown no longer provides them to apps like Psysonic. The tour card, the tour section in the queue's info tab and its setting are removed, and Psysonic no longer contacts Bandsintown. A saved Now Playing layout keeps its other cards.
 - Large album and playlist pages settle much faster: covers that finish loading no longer make every cover on screen redraw. A big playlist that took about 30 seconds now settles in about a second and a half.
 - The Playlists page no longer downloads every playlist's songs on each visit, so it opens faster.
+- **Settings → System → About** shows the motto “Unleash Your Music” under the app name.
 - The Italian translation has been rewritten from the English text. Wording has changed throughout; corrections from Italian speakers are welcome.
 
 ## Fixed
@@ -128,14 +145,17 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 - Originals and reissues tagged with the same original year remain separate when Navidrome reports their different release years. Libraries read through the Subsonic API still rely on the year tag; album groups rebuild once after updating.
 - Album covers recover after retagging: old server placeholders are checked again after 30 minutes, and an album's own cover takes priority over an earlier external image on its page.
 - Non-square covers and playlist cards stay sharp in grids. Existing cached covers are redrawn once in the background from local copies, including while offline.
+- The Composers view lists composers for Navidrome libraries synced through Navidrome's own API instead of showing none. The list rebuilds once on the next start.
 
 ### Other
 
+- In windows narrower than 800 px, a long song title no longer pushes the top bar buttons and playback controls off screen.
 - Device Sync lists tracks skipped because of filename conflicts, the track keeping each file and its path. An occupied destination path is identified correctly instead of being blamed on two tracks.
 - Radio station cards show a play button and use a radio icon when artwork is missing, instead of cast icons.
 - **Linux:** Media widgets can find Psysonic's icon instead of showing a generic or blank one.
 
 ## Under the hood
 
+- Artist biographies and album notes from the server are filtered more strictly, and their links open in your browser. The app window can only read and write files in its own data folder and in files you pick.
 - Theme imports, backups, network redirects, the in-app updater and the page router gain security fixes.
 - The Mainstage banner pauses while it is out of view, so scrolling does less background work.
