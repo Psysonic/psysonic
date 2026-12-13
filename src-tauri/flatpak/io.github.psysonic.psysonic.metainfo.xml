@@ -71,8 +71,8 @@
   </screenshots>
 
   <releases>
-    <release version="1.57.0-rc.4" date="2026-12-13">
-      <url type="details">https://github.com/Psysonic/psysonic/releases/tag/app-v1.57.0-rc.4</url>
+    <release version="1.57.0" date="2026-12-13">
+      <url type="details">https://github.com/Psysonic/psysonic/releases/tag/app-v1.57.0</url>
     </release>
     <release version="1.52.0" date="2026-08-31">
       <url type="details">https://github.com/Psysonic/psysonic/releases/tag/app-v1.52.0</url>
