@@ -1,10 +1,11 @@
 pub(crate) mod mini;
 
 pub(crate) use mini::{
-    close_mini_player, hide_main_window, open_mini_player, pause_rendering,
+    close_mini_player, get_mini_player_anchor, hide_main_window, open_mini_player, pause_rendering,
     persist_mini_pos_throttled, preload_mini_player, reset_mini_player_geometry,
     resize_mini_player, restore_main_window, resume_rendering, set_mini_player_always_on_top,
-    set_mini_player_decorations, show_main_window, PAUSE_RENDERING_JS, RESUME_RENDERING_JS,
+    set_mini_player_anchor, set_mini_player_decorations, show_main_window, PAUSE_RENDERING_JS,
+    RESUME_RENDERING_JS,
 };
 // Pre-create-on-startup is a Windows-only path (see `lib.rs:setup`); other
 // platforms create the mini-player webview lazily on first invoke. The
