@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * The `psysonic` AUR package now checks the sha256 of the downloaded release source instead of skipping the check. Already applied to 1.57.0; no rebuild needed.
 
+### AUR package builds in a clean chroot
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1954](https://github.com/Psysonic/psysonic/pull/1954), reported by nemonein on the AUR**
+
+* Building the `psysonic` AUR package with `extra-x86_64-build` no longer fails at the linking step.
+
 
 ## [1.57.0]
 
