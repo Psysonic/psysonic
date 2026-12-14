@@ -776,6 +776,8 @@ export const settings = {
   autoDjDesc: 'Nincs fix időtartam — az AutoDJ a tényleges hangot követi, valós fade-outokat és intrókat keverve egy beállított másodpercszám helyett. A megbízható eredményekért engedélyezd az aktív lejátszási gyorsítótárat.',
   autodjSmoothSkip: 'Sima átugrás',
   autodjSmoothSkipDesc: 'Amikor lejátszás közben a következő vagy előző számra ugrasz, ugyanazokkal az AutoDJ-szabályokkal (átfedéshossz, intró-vágás) tűnik át bele a jelenlegi pozíciódból, éles vágás helyett. Akkor működik a legjobban, ha a következő szám már pufferelt.',
+  autodjAlbumGapless: 'Album lejátszása szünet nélkül',
+  autodjAlbumGaplessDesc: 'Az album eredeti sorrendjében következő számok AutoDJ-átfedés nélkül szólalnak meg.',
   autodjOverlapCapTitle: 'Átfedési limit',
   autodjOverlapCapDesc: 'Korlátozza, meddig fedhetik egymást a számok AutoDJ mellett. Auto a tartalomelemzést követi (max. 12 s). Limit saját felső határt ad.',
   autodjOverlapCapAuto: 'Auto',

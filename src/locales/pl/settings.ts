@@ -776,6 +776,8 @@ export const settings = {
   autoDjDesc: 'Bez stałego czasu trwania — AutoDJ podąża za rzeczywistym dźwiękiem, łącząc prawdziwe wyciszenia i intra zamiast ustalonej liczby sekund. Dla niezawodnych wyników włącz pamięć podręczną szybkiego odtwarzania.',
   autodjSmoothSkip: ' Płynne pomijanie',
   autodjSmoothSkipDesc: 'Gdy podczas odtwarzania przeskoczysz do następnego lub poprzedniego utworu, przejdź do niego z użyciem tych samych reguł AutoDJ (długość nakładania, przycięcie intra) od bieżącej pozycji zamiast nagłego cięcia. Działa najlepiej, gdy następny utwór jest już zbuforowany.', // Propozycja: Gdy podczas odtwarzania przeskoczysz do następnego lub poprzedniego utworu, przejdź do niego z użyciem tych samych reguł AutoDJ (długość nakładania, przycięcie intra) od bieżącej pozycji zamiast nagłego cięcia. Działa najlepiej, gdy następny utwór jest już zbuforowany.
+  autodjAlbumGapless: 'Odtwarzanie albumu bez przerw',
+  autodjAlbumGaplessDesc: 'Kolejne utwory w oryginalnej kolejności albumu są odtwarzane bez nakładania AutoDJ.',
   autodjOverlapCapTitle: 'Limit nakładania',
   autodjOverlapCapDesc: 'Ogranicza, jak długo AutoDJ może nakładać utwory. Auto podąża za analizą treści (do 12 s). Limit ustawia własną maksymalną wartość.',
   autodjOverlapCapAuto: 'Auto',

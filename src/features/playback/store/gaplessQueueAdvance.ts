@@ -11,6 +11,7 @@ import {
 import { resolveQueueTrack } from '@/features/playback/store/queueTrackView';
 import {
   clearPreloadingIds,
+  getGaplessPreloadingId,
   getLastGaplessSwitchTime,
   markGaplessSwitch,
 } from '@/features/playback/store/gaplessPreloadState';
@@ -50,6 +51,7 @@ import { isSeekDebouncePending } from '@/features/playback/store/seekDebounce';
 import { getSeekTarget } from '@/features/playback/store/seekTargetState';
 import type { Track } from '@/lib/media/trackTypes';
 import {
+  queueItemIdentityKey,
   queueItemRefMatchesTrack,
   sameQueueTrack,
 } from '@/features/playback/utils/playback/queueIdentity';
@@ -216,7 +218,9 @@ export function maybeReconcileGaplessFromProgress(
   engineDuration: number,
   onBeforeAdvance?: () => void,
 ): boolean {
-  if (!useAuthStore.getState().gaplessEnabled) return false;
+  const { gaplessEnabled } = useAuthStore.getState();
+  const preloadingId = getGaplessPreloadingId();
+  if (!gaplessEnabled && !preloadingId) return false;
   if (isSeekDebouncePending() || getSeekTarget() !== null) return false;
   const store = usePlayerStore.getState();
   if (!store.isPlaying || store.currentRadio || !store.currentTrack) return false;
@@ -256,6 +260,8 @@ export function maybeReconcileGaplessFromProgress(
   const slotRef = store.queueItems[store.queueIndex];
   if (!queueItemRefMatchesTrack(slotRef, store.currentTrack)) return false;
   if (store.repeatMode !== 'one' && newIndex <= store.queueIndex) return false;
+  const nextRef = store.queueItems[newIndex];
+  if (!gaplessEnabled && (!nextRef || preloadingId !== queueItemIdentityKey(nextRef))) return false;
 
   onBeforeAdvance?.();
   applyGaplessQueueAdvance({

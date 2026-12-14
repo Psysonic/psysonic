@@ -245,7 +245,9 @@ pub(crate) async fn try_resume_after_device_change(
     let effective_volume = (snap.base_volume * snap.gain_linear).clamp(0.0, 1.0);
     sink.set_volume(effective_volume);
     sink.pause();
-    if engine.gapless_enabled.load(Ordering::Relaxed) {
+    if engine.gapless_enabled.load(Ordering::Relaxed)
+        || engine.album_gapless_source.load(Ordering::Relaxed)
+    {
         let config = engine
             .stream_handle
             .lock()

@@ -203,6 +203,8 @@ export interface AuthState {
    * playing (avoids an abrupt cut). Default on for new installs.
    */
   autodjSmoothSkip: boolean;
+  /** AutoDJ: use original album order and gapless transitions between adjacent album tracks. */
+  autodjAlbumGapless: boolean;
   /**
    * AutoDJ: upper bound for content-driven overlap. `auto` keeps the built-in
    * 12 s cap; `limit` uses `autodjOverlapCapSec` (2–30 s, default 15).
@@ -495,6 +497,7 @@ export interface AuthState {
   setPauseResumeFadeSecs: (v: number) => void;
   setCrossfadeTrimSilence: (v: boolean) => void;
   setAutodjSmoothSkip: (v: boolean) => void;
+  setAutodjAlbumGapless: (v: boolean) => void;
   setAutodjOverlapCapMode: (v: 'auto' | 'limit') => void;
   setAutodjOverlapCapSec: (v: number) => void;
   setGaplessEnabled: (v: boolean) => void;

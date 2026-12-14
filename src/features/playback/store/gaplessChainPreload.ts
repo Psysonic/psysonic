@@ -36,7 +36,10 @@ import {
   sameQueueTrack,
 } from '@/features/playback/utils/playback/queueIdentity';
 
+import { isAutoDjAlbumGaplessEnabled, isOrderedAlbumPair } from '@/features/playback/utils/playback/autodjAlbumGapless';
+
 export type GaplessChainPreloadContext = {
+  albumGapless?: boolean;
   currentTrack: Track;
   nextTrack: Track;
   nextRef: QueueItemRef | null;
@@ -91,6 +94,7 @@ function invokeGaplessChainPreload(
     analysisTrackId: prepared.id,
     serverId: analysisServerId || null,
     localOriginalVerified: localPlaybackOriginalVerifiedForUrl(prepared.id, serverId, nextUrl),
+    ...(ctx.albumGapless ? { albumGapless: true } : {}),
   }).catch(() => {});
 }
 
@@ -132,7 +136,8 @@ export function requestGaplessChainPreload(ctx: GaplessChainPreloadContext): voi
 
       const store = usePlayerStore.getState();
       if (!store.isPlaying || store.currentRadio) return;
-      if (!useAuthStore.getState().gaplessEnabled) return;
+      const settings = useAuthStore.getState();
+      if (ctx.albumGapless ? !isAutoDjAlbumGaplessEnabled(settings) : !settings.gaplessEnabled) return;
       if (store.repeatMode !== startRepeatMode) return;
       if (getPlayGeneration() !== startGeneration || getLastGaplessSwitchTime() !== startSwitchTime) return;
       if (store.queueIndex !== startIndex || store.currentTrack !== startTrack) return;
@@ -149,6 +154,9 @@ export function requestGaplessChainPreload(ctx: GaplessChainPreloadContext): voi
       if (ctx.nextRef
         ? !sameQueueItemRef(liveNextRef, ctx.nextRef)
         : !queueItemRefMatchesTrack(liveNextRef, prepared)) return;
+      if (ctx.albumGapless && !isOrderedAlbumPair(
+        ctx.currentTrack, store.queueItems[store.queueIndex], prepared, liveNextRef,
+      )) return;
       if (getGaplessPreloadingId() === preloadIdentity) return;
 
       setGaplessPreloadingId(preloadIdentity);

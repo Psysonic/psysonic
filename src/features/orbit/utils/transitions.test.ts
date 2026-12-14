@@ -9,6 +9,7 @@ const { store, setState } = vi.hoisted(() => {
       crossfadeSecs: 3,
       crossfadeTrimSilence: false,
       autodjSmoothSkip: true,
+      autodjAlbumGapless: false,
       gaplessEnabled: false,
       autodjOverlapCapMode: 'auto',
       autodjOverlapCapSec: 15,
@@ -37,6 +38,7 @@ const GUEST_OWN: OrbitTransitionSettings = {
   crossfadeSecs: 3,
   crossfadeTrimSilence: false,
   autodjSmoothSkip: true,
+  autodjAlbumGapless: false,
   gaplessEnabled: false,
   autodjOverlapCapMode: 'auto',
   autodjOverlapCapSec: 15,
@@ -46,6 +48,7 @@ const HOST: OrbitTransitionSettings = {
   crossfadeSecs: 8,
   crossfadeTrimSilence: true,
   autodjSmoothSkip: false,
+  autodjAlbumGapless: true,
   gaplessEnabled: false,
   autodjOverlapCapMode: 'limit',
   autodjOverlapCapSec: 20,
@@ -74,6 +77,15 @@ describe('read/apply transition settings', () => {
 });
 
 describe('guest snapshot save/restore', () => {
+  it('uses the default for an older host and restores the local album setting on leave', () => {
+    store.state = { ...GUEST_OWN, autodjAlbumGapless: true };
+    saveGuestTransitionsOnce();
+    applyOrbitTransitionSettings({ ...HOST, autodjAlbumGapless: undefined });
+    expect(readOrbitTransitionSettings().autodjAlbumGapless).toBe(false);
+    restoreGuestTransitions();
+    expect(readOrbitTransitionSettings().autodjAlbumGapless).toBe(true);
+  });
+
   it('snapshots the user own settings, adopts the host, then restores on leave', () => {
     saveGuestTransitionsOnce();
     expect(hasGuestTransitionsSnapshot()).toBe(true);

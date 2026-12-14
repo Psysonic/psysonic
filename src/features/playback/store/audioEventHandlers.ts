@@ -117,6 +117,11 @@ import {
 } from '@/features/playback/store/playbackAlternativeStore';
 import type { StreamProvenance } from '@/lib/media/streamFormat';
 import { parseChannelLayout, type ChannelLayout } from '@/lib/media/channelLayout';
+import {
+  isAutoDjAlbumGaplessEnabled,
+  isOrderedAlbumPair,
+  prepareAlbumDiscBoundaries,
+} from '@/features/playback/utils/playback/autodjAlbumGapless';
 
 // Silence-aware crossfade (A-tail): guards the early advance to once per play
 // generation so a single playback instance triggers at most one trim-advance
@@ -432,12 +437,13 @@ export function handleAudioProgress(
   if (handleSleepBoundaryProgress(current_time, dur)) return;
 
   // Pre-buffer / pre-chain next track for gapless and crossfade.
+  const transitionSettings = useAuthStore.getState();
   const {
     gaplessEnabled,
     crossfadeEnabled,
     crossfadeSecs,
     crossfadeTrimSilence,
-  } = useAuthStore.getState();
+  } = transitionSettings;
   const remaining = dur - current_time;
 
   // Silence-aware crossfade — current track's trailing silence, derived once
@@ -446,7 +452,18 @@ export function handleAudioProgress(
   // download, or its stream starts late and the fade has nothing to overlap).
   const trimActive =
     crossfadeEnabled && crossfadeTrimSilence && !gaplessEnabled && !store.currentRadio;
-  const curTrailSilenceSec = trimActive
+  const { queueItems, queueIndex, repeatMode } = store;
+  const albumNextRef = trimActive && isAutoDjAlbumGaplessEnabled(transitionSettings)
+    && repeatMode !== 'one' ? queueItems[queueIndex + 1] : undefined;
+  const albumNext = albumNextRef ? resolveQueueTrack(albumNextRef) : null;
+  if (albumNext && albumNextRef) {
+    prepareAlbumDiscBoundaries(track, queueItems[queueIndex], albumNext, albumNextRef);
+  }
+  const albumGapless = Boolean(albumNext && isOrderedAlbumPair(
+    track, queueItems[queueIndex], albumNext, albumNextRef,
+  ));
+  const useAutodjBlend = trimActive && !albumGapless;
+  const curTrailSilenceSec = useAutodjBlend
     ? computeWaveformSilence(store.waveformBins, dur).trailSilenceSec
     : 0;
 
@@ -454,13 +471,13 @@ export function handleAudioProgress(
   // Overlap is content-driven ("by fact"); loud→loud always uses the standard
   // ~2 s JS blend (not the engine crossfadeSecs slider). When JS drives we
   // suppress the engine's autonomous crossfade timer so B is readiness-gated.
-  let autodjSuppressWant = false;
-  const nextRef = trimActive && store.isPlaying && store.repeatMode !== 'one'
+  let autodjSuppressWant = albumGapless;
+  const nextRef = useAutodjBlend && store.isPlaying && repeatMode !== 'one'
     ? nextQueueRefForTransition(store.queueItems, store.queueIndex, store.repeatMode)
     : null;
   const nextTrackId = nextRef ? resolveQueueTrack(nextRef)?.id : undefined;
   const nextTrackIdentity = nextRef ? queueItemIdentityKey(nextRef) : undefined;
-  if (trimActive && store.isPlaying && store.repeatMode !== 'one') {
+  if (useAutodjBlend && store.isPlaying && repeatMode !== 'one') {
     if (nextTrackId) {
       const cf = clampCrossfadeSecs(crossfadeSecs);
       const plan = getCrossfadeTransition(nextTrackIdentity ?? nextTrackId);
@@ -515,7 +532,7 @@ export function handleAudioProgress(
   }
   syncAutodjSuppress(autodjSuppressWant);
 
-  if (trimActive && store.isPlaying && !autodjSuppressWant && nextTrackId) {
+  if (useAutodjBlend && store.isPlaying && !autodjSuppressWant && nextTrackId) {
     const cf = clampCrossfadeSecs(crossfadeSecs);
     if (remaining > 0 && remaining <= cf) {
       const gen = getPlayGeneration();
@@ -528,12 +545,12 @@ export function handleAudioProgress(
 
   // Crossfade pre-buffer (next-track byte download + leading-silence probe).
   // Self-gating; also invoked right after a seek into the window (see seekAction).
-  maybeCrossfadeBytePreload(current_time, dur);
+  if (!albumGapless) maybeCrossfadeBytePreload(current_time, dur);
 
-  const shouldChainGapless = gaplessEnabled && remaining < 30 && remaining > 0;
+  const useGapless = gaplessEnabled || albumGapless;
+  const shouldChainGapless = useGapless && remaining < 30 && remaining > 0;
 
-  if (gaplessEnabled) {
-    const { queueItems, queueIndex, repeatMode } = store;
+  if (useGapless) {
     // Next track for preload/chain. The resolver bridge keeps the window around
     // queueIndex warm, so the next ref is cache-hot; resolveQueueTrack falls
     // back to a placeholder (correct trackId, so URL building still works) on a
@@ -561,7 +578,7 @@ export function handleAudioProgress(
       const estDownloadSecs = estBytes / conservativeBytesPerSec;
       const gaplessBackupWindowSecs = Math.max(15, Math.min(60, Math.ceil(estDownloadSecs * 1.4 + 8)));
       const shouldBytePreloadForGaplessBackup =
-        gaplessEnabled && remaining < gaplessBackupWindowSecs && remaining > 0;
+        remaining < gaplessBackupWindowSecs && remaining > 0;
 
       const serverId = nextRef ? playbackCacheKeyForRef(nextRef) : getPlaybackCacheServerKey();
       const nextIdentity = nextRef ? queueItemIdentityKey(nextRef) : nextTrack.id;
@@ -608,6 +625,7 @@ export function handleAudioProgress(
       if (shouldChainGapless && nextIdentity !== getGaplessPreloadingId()) {
         requestGaplessChainPreload({
           currentTrack: track,
+          albumGapless,
           nextTrack,
           nextRef,
           nextIdx,

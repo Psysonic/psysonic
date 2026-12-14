@@ -687,6 +687,8 @@ export const settings = {
   autoDjDesc: 'Ingen fast varighet — AutoDJ følger selve lyden og overlapper ekte inn-/uttoninger i stedet for et fast antall sekunder. For pålitelige resultater bør du aktivere Varm avspillingsbuffer.',
   autodjSmoothSkip: 'Myk hopp',
   autodjSmoothSkipDesc: 'Når du hopper til neste eller forrige spor under avspilling, toner det pågående sporet kort ut i stedet for å kuttes brått.',
+  autodjAlbumGapless: 'Albumavspilling uten pauser',
+  autodjAlbumGaplessDesc: 'Sammenhengende spor i albumets opprinnelige rekkefølge spilles uten AutoDJ-overlapping.',
   autodjOverlapCapTitle: 'Overlappgrense',
   autodjOverlapCapDesc: 'Begrenser hvor lenge AutoDJ kan overlappe spor. Auto følger innholdsanalyse (opptil 12 s). Grense setter ditt eget maksimum.',
   autodjOverlapCapAuto: 'Auto',

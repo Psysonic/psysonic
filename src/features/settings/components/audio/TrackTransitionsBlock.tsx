@@ -133,6 +133,13 @@ export function TrackTransitionsBlock({ t }: Props) {
             disabled={hostControlled}
             onChange={auth.setAutodjSmoothSkip}
           />
+          <SettingsToggle
+            label={t('settings.autodjAlbumGapless')}
+            desc={t('settings.autodjAlbumGaplessDesc')}
+            checked={auth.autodjAlbumGapless}
+            disabled={hostControlled}
+            onChange={auth.setAutodjAlbumGapless}
+          />
         </SettingsSubCard>
       )}
       <SettingsSubCard style={{ marginTop: '0.85rem' }}>

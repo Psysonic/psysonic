@@ -688,6 +688,8 @@ export const settings = {
   autoDjDesc: 'Sans durée fixe : AutoDJ suit l’audio réel et se superpose aux vrais fondus et intros plutôt qu’à un nombre fixe de secondes. Pour un résultat fiable, activez le Cache de lecture à chaud.',
   autodjSmoothSkip: 'Passage en fondu',
   autodjSmoothSkipDesc: 'Lors d’un passage à la piste suivante ou précédente pendant la lecture, la piste en cours s’estompe brièvement au lieu d’être coupée net.',
+  autodjAlbumGapless: 'Lecture d’album sans interruption',
+  autodjAlbumGaplessDesc: 'Les pistes consécutives dans l’ordre original de l’album sont lues sans chevauchement AutoDJ.',
   autodjOverlapCapTitle: 'Limite de chevauchement',
   autodjOverlapCapDesc: 'Limite la durée de chevauchement AutoDJ. Auto suit l’analyse du contenu (jusqu’à 12 s). Limite fixe votre propre maximum.',
   autodjOverlapCapAuto: 'Auto',

@@ -106,6 +106,11 @@ pub async fn audio_play(
     // AutoDJ smooth skip: short outgoing fade when the user hits next/previous
     // while a track is playing. Optional; only honoured when `manual` is true.
     manual_autodj_blend: Option<bool>,
+    // An ordered album successor whose gapless preload missed the boundary.
+    album_gapless: Option<bool>,
+    // Keep this source at the sink's format so a later gapless successor can
+    // share its queue even if the current decoder reports an unbounded span.
+    prepare_album_gapless: Option<bool>,
     app: AppHandle,
     state: State<'_, AudioEngine>,
 ) -> Result<(), String> {
@@ -115,7 +120,9 @@ pub async fn audio_play(
     if require_start_seek && !start_secs.is_finite() {
         return Err("cold resume position must be finite".to_string());
     }
-    let gapless = state.gapless_enabled.load(Ordering::Relaxed);
+    let album_gapless = !manual && album_gapless.unwrap_or(false);
+    let prepare_album_gapless = album_gapless || prepare_album_gapless.unwrap_or(false);
+    let gapless = album_gapless || state.gapless_enabled.load(Ordering::Relaxed);
 
     // ── Ghost-command guard ───────────────────────────────────────────────────
     // After a gapless auto-advance, the frontend may fire a stale playTrack()
@@ -178,26 +185,16 @@ pub async fn audio_play(
     // Manual skip onto the gapless-pre-chained track: reuse raw bytes (no HTTP;
     // preload cache was already consumed when the chain was built). Otherwise
     // clear any stale chain metadata.
-    let reuse_chained_bytes: Option<(Vec<u8>, Option<bool>)> = if gapless && manual {
-        let mut ci = state.chained_info.lock().unwrap();
-        if ci
-            .as_ref()
-            .is_some_and(|c| same_playback_target(&c.url, &url))
-        {
-            ci.take().map(|info| {
+    let reuse_chained_bytes: Option<(Vec<u8>, Option<bool>)> =
+        state.chained_info.lock().unwrap().take().and_then(|info| {
+            info.cancel.store(true, Ordering::Release);
+            (manual && same_playback_target(&info.url, &url)).then(|| {
                 (
                     Arc::try_unwrap(info.raw_bytes).unwrap_or_else(|a| (*a).clone()),
                     info.local_original_verified,
                 )
             })
-        } else {
-            *ci = None;
-            None
-        }
-    } else {
-        *state.chained_info.lock().unwrap() = None;
-        None
-    };
+        });
 
     // Stop fading-out sink from previous crossfade.
     if let Some(old) = state.fading_out_sink.lock().unwrap().take() {
@@ -304,8 +301,9 @@ pub async fn audio_play(
 
     // Manual skips bypass crossfade unless AutoDJ smooth skip requests a full blend.
     let manual_blend = manual && manual_autodj_blend.unwrap_or(false);
-    let crossfade_enabled =
-        state.crossfade_enabled.load(Ordering::Relaxed) && (!manual || manual_blend);
+    let crossfade_enabled = !album_gapless
+        && state.crossfade_enabled.load(Ordering::Relaxed)
+        && (!manual || manual_blend);
     // Per-transition override (dynamic crossfade) caps the fade for this swap;
     // otherwise fall back to the global crossfade length. Both clamped the same.
     let crossfade_secs_val = if let Some(override_secs) = crossfade_secs_override {
@@ -333,6 +331,8 @@ pub async fn audio_play(
     //   hard cut  → 5 ms micro-fade to suppress DC-offset click
     let fade_in_dur = if crossfade_enabled {
         Duration::from_secs_f32(actual_fade_secs)
+    } else if album_gapless {
+        Duration::ZERO
     } else {
         Duration::from_millis(5)
     };
@@ -630,7 +630,7 @@ pub async fn audio_play(
         false
     };
 
-    if gapless {
+    if gapless || prepare_album_gapless {
         let config = state
             .stream_handle
             .lock()
@@ -680,6 +680,9 @@ pub async fn audio_play(
         return Ok(());
     }
 
+    state
+        .album_gapless_source
+        .store(prepare_album_gapless, Ordering::Relaxed);
     swap_in_new_sink(
         &state,
         SinkSwapInputs {
@@ -791,6 +794,7 @@ pub async fn audio_chain_preload(
     analysis_track_id: Option<String>,
     server_id: Option<String>,
     local_original_verified: Option<bool>,
+    album_gapless: Option<bool>,
     app: AppHandle,
     state: State<'_, AudioEngine>,
 ) -> Result<(), String> {
@@ -805,8 +809,9 @@ pub async fn audio_chain_preload(
         }
     }
 
-    // Gapless must be enabled and a sink must exist.
-    if !state.gapless_enabled.load(Ordering::Relaxed) {
+    // Global Gapless and a per-pair AutoDJ exception use the same chain.
+    let album_gapless = album_gapless.unwrap_or(false);
+    if !album_gapless && !state.gapless_enabled.load(Ordering::Relaxed) {
         return Ok(());
     }
 
@@ -1066,6 +1071,19 @@ pub async fn audio_chain_preload(
     };
     let mut chained = state.chained_info.lock().unwrap();
     if !snapshot.is_current(&state) || chained.is_some() {
+        return Ok(());
+    }
+    // A track loaded before the album toggle changed may still be in the
+    // mixer's outer converter. Appending a different format to that queue can
+    // change the successor's pitch; keep its bytes for a clean natural start.
+    if album_gapless
+        && !state.album_gapless_source.load(Ordering::Relaxed)
+        && (state.current_sample_rate.load(Ordering::Relaxed) != config.sample_rate().get()
+            || state.current_channels.load(Ordering::Relaxed)
+                != u32::from(config.channel_count().get()))
+    {
+        drop(chained);
+        restore_chain_preload_if_current(&state, snapshot, &url, &raw_bytes, local_original_verified);
         return Ok(());
     }
     {

@@ -242,6 +242,7 @@ pub(crate) mod tests {
             interrupt_outgoing_duck_active: Arc::new(AtomicBool::new(false)),
             fading_out_sink: Arc::new(Mutex::new(None)),
             gapless_enabled: Arc::new(AtomicBool::new(false)),
+            album_gapless_source: AtomicBool::new(false),
             normalization_engine: Arc::new(AtomicU32::new(0)),
             normalization_target_lufs: Arc::new(AtomicU32::new(0)),
             loudness_pre_analysis_attenuation_db: Arc::new(AtomicU32::new(0)),

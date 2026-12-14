@@ -687,6 +687,8 @@ export const settings = {
   autoDjDesc: '没有固定时长——AutoDJ 跟随实际音频，叠加在真实的淡入淡出上，而不是固定的秒数。为获得稳定效果，请启用「热播放缓存」。',
   autodjSmoothSkip: '平滑跳过',
   autodjSmoothSkipDesc: '播放中跳到下一首或上一首时，当前歌曲会短暂淡出，而不是突然切断。',
+  autodjAlbumGapless: '专辑无缝播放',
+  autodjAlbumGaplessDesc: '按专辑原始顺序连续播放相邻曲目，不使用 AutoDJ 重叠。',
   autodjOverlapCapTitle: '重叠上限',
   autodjOverlapCapDesc: '限制 AutoDJ 轨道重叠的最长时间。自动模式按内容分析（最多 12 秒）。上限由您自行设定。',
   autodjOverlapCapAuto: '自动',

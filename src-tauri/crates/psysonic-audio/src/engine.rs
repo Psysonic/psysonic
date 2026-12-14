@@ -116,6 +116,8 @@ pub struct AudioEngine {
     /// When true, audio_play chains sources to the existing Sink instead of
     /// creating a new one, achieving sample-accurate gapless transitions.
     pub gapless_enabled: Arc<AtomicBool>,
+    /// The current track was prepared for an AutoDJ album chain.
+    pub(crate) album_gapless_source: AtomicBool,
     /// 0=off, 1=replaygain, 2=loudness (future runtime loudness engine).
     pub normalization_engine: Arc<AtomicU32>,
     /// Target loudness in LUFS for loudness engine (future use).
@@ -426,6 +428,7 @@ pub fn create_engine() -> (AudioEngine, std::thread::JoinHandle<()>) {
         interrupt_outgoing_duck_active: Arc::new(AtomicBool::new(false)),
         fading_out_sink: Arc::new(Mutex::new(None)),
         gapless_enabled: Arc::new(AtomicBool::new(false)),
+        album_gapless_source: AtomicBool::new(false),
         normalization_engine: Arc::new(AtomicU32::new(0)),
         normalization_target_lufs: Arc::new(AtomicU32::new((-16.0f32).to_bits())),
         loudness_pre_analysis_attenuation_db: Arc::new(AtomicU32::new((-4.5f32).to_bits())),

@@ -20,6 +20,7 @@ import { analysisTrackRef } from '@/features/playback/store/analysisTrackRef';
 import { playbackSourceHintForResolvedUrl, recordEnginePlayUrl } from '@/features/playback/store/playbackUrlRouting';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { queueTrackIdentityMatches } from '@/features/playback/utils/playback/queueIdentity';
+import { isAutoDjAlbumGaplessEnabled } from '@/features/playback/utils/playback/autodjAlbumGapless';
 
 /**
  * Load a track into the Rust engine at `atSeconds`, optionally leaving transport
@@ -67,6 +68,7 @@ export function engineLoadTrackAtPosition(opts: {
     preGainDb: authState.replayGainPreGainDb,
     fallbackDb: authState.replayGainFallbackDb,
     manual: false,
+    ...(isAutoDjAlbumGaplessEnabled(authState) ? { prepareAlbumGapless: true } : {}),
     ...audioPlayHiResBlendArgs(authState),
     analysisTrackId: track.id,
     serverId: playbackIndexKey || null,

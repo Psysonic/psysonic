@@ -454,6 +454,7 @@ export function computeAuthStoreRehydration(state: AuthState): Partial<AuthState
     autodjOverlapCapSec: sanitizeAutodjOverlapCapSec(
       (state as { autodjOverlapCapSec?: unknown }).autodjOverlapCapSec,
     ),
+    autodjAlbumGapless: (state as { autodjAlbumGapless?: unknown }).autodjAlbumGapless === true,
     pauseResumeFadeSecs: sanitizePauseResumeFadeSecs(
       (state as { pauseResumeFadeSecs?: unknown }).pauseResumeFadeSecs,
     ),

@@ -709,6 +709,8 @@ export const settings = {
   autoDjDesc: 'Keine feste Dauer — AutoDJ richtet sich nach dem tatsächlichen Klang und überlappt echte Aus- und Einblendungen statt einer festen Sekundenzahl. Für zuverlässige Ergebnisse den Hot-Playback-Cache aktivieren.',
   autodjSmoothSkip: 'Weicher Skip',
   autodjSmoothSkipDesc: 'Beim Wechsel zum nächsten oder vorherigen Titel während der Wiedergabe blendet der aktuelle Song kurz aus, statt abrupt abgeschnitten zu werden.',
+  autodjAlbumGapless: 'Albumwiedergabe ohne Pausen',
+  autodjAlbumGaplessDesc: 'Aufeinanderfolgende Titel in der ursprünglichen Albumreihenfolge werden ohne AutoDJ-Überblendung wiedergegeben.',
   autodjOverlapCapTitle: 'Überlappungslimit',
   autodjOverlapCapDesc: 'Begrenzt, wie lange AutoDJ Titel überlappen darf. Auto folgt der Inhaltsanalyse (bis 12 s). Limit setzt Ihr eigenes Maximum.',
   autodjOverlapCapAuto: 'Auto',

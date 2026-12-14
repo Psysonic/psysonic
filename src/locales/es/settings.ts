@@ -708,6 +708,8 @@ export const settings = {
   autoDjDesc: 'Sin duración fija: AutoDJ se adapta al audio real y se solapa con los fundidos e introducciones reales en lugar de un número fijo de segundos. Para resultados fiables, activa la Caché de reproducción activa.',
   autodjSmoothSkip: 'Salto suave',
   autodjSmoothSkipDesc: 'Al pasar a la siguiente o anterior pista mientras suena una canción, esta se desvanece brevemente en lugar de cortarse de golpe.',
+  autodjAlbumGapless: 'Reproducción de álbum sin pausas',
+  autodjAlbumGaplessDesc: 'Las pistas consecutivas en el orden original del álbum se reproducen sin solapamiento de AutoDJ.',
   autodjOverlapCapTitle: 'Límite de solapamiento',
   autodjOverlapCapDesc: 'Limita cuánto pueden solaparse las pistas con AutoDJ. Auto sigue el análisis del contenido (hasta 12 s). Límite fija su propio máximo.',
   autodjOverlapCapAuto: 'Auto',

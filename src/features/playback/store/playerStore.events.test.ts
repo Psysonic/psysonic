@@ -119,6 +119,54 @@ afterEach(() => {
 });
 
 describe('audio:progress', () => {
+  it.each([
+    { enabled: true, nextNumber: 4, chained: true },
+    { enabled: true, nextNumber: 5, chained: false },
+    { enabled: false, nextNumber: 4, chained: false },
+  ])('uses the gapless chain for ordered album pairs only: %j', async ({ enabled, nextNumber, chained }) => {
+    const first = makeTrack({ albumId: 'suite', track: 3, duration: 100 });
+    const next = makeTrack({ albumId: 'suite', track: nextNumber, duration: 100 });
+    seedQueue([first, next], { index: 0, currentTrack: first });
+    usePlayerStore.setState({ isPlaying: true });
+    useAuthStore.setState({
+      crossfadeEnabled: true, crossfadeTrimSilence: true,
+      gaplessEnabled: false, autodjAlbumGapless: enabled,
+    });
+    const chain = vi.fn();
+    onInvoke('audio_chain_preload', chain);
+    onInvoke('audio_preload', () => undefined);
+    onInvoke('audio_set_autodj_suppress', () => undefined);
+
+    emitTauriEvent('audio:progress', { current_time: 80, duration: 100 });
+    await vi.advanceTimersByTimeAsync(100);
+
+    if (!chained) {
+      expect(chain).not.toHaveBeenCalled();
+      return;
+    }
+    expect(chain).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ albumGapless: true }));
+    emitTauriEvent('audio:track_switched', 100);
+    expect(usePlayerStore.getState().currentTrack?.id).toBe(next.id);
+  });
+
+  it('starts an ordered album successor without intro trimming if the chain missed the boundary', async () => {
+    const first = makeTrack({ albumId: 'suite', track: 3 });
+    const next = makeTrack({ albumId: 'suite', track: 4 });
+    seedQueue([first, next], { currentTrack: first });
+    usePlayerStore.setState({ isPlaying: true });
+    useAuthStore.setState({ crossfadeEnabled: true, crossfadeTrimSilence: true, autodjAlbumGapless: true });
+    const play = vi.fn();
+    onInvoke('audio_play', play);
+
+    emitTauriEvent('audio:ended', null);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(play).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      analysisTrackId: next.id, albumGapless: true, manual: false,
+      startSecs: null, crossfadeSecsOverride: null,
+    }));
+  });
+
   it.each(['one', 'off', 'all'] as const)('pre-chains identical successor with repeat=%s', async (repeatMode) => {
     const track = makeTrack({ duration: 100 });
     seedQueue(repeatMode === 'off' ? [track, track, track] : [track], { index: 0, currentTrack: track });
