@@ -786,6 +786,8 @@ export const settings = {
   autoDjDesc: 'Nessuna durata fissa: AutoDJ segue l’audio reale, fondendo dissolvenze finali e intro effettive invece di un numero prefissato di secondi. Per risultati affidabili, attiva la cache di riproduzione rapida.',
   autodjSmoothSkip: 'Salto morbido',
   autodjSmoothSkipDesc: 'Quando passi al brano successivo o precedente durante la riproduzione, sfuma nel nuovo brano con le stesse regole di AutoDJ (durata della sovrapposizione, taglio dell’intro) dalla posizione attuale invece di un taglio netto. Funziona meglio quando il brano successivo è già nel buffer.',
+  autodjAlbumGapless: 'Riproduzione album senza pause',
+  autodjAlbumGaplessDesc: 'I brani consecutivi nell’ordine originale dell’album vengono riprodotti senza sovrapposizione AutoDJ.',
   autodjOverlapCapTitle: 'Limite di sovrapposizione',
   autodjOverlapCapDesc: 'Limita quanto a lungo AutoDJ può sovrapporre i brani. Automatico segue l’analisi del contenuto (fino a 12 s). Limite imposta un tuo massimo.',
   autodjOverlapCapAuto: 'Automatico',

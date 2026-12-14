@@ -784,6 +784,8 @@ export const settings = {
   autoDjDesc: 'No fixed duration — AutoDJ follows the actual audio, blending real fade-outs and intros instead of a set number of seconds. For reliable results, enable the Hot playback cache.',
   autodjSmoothSkip: 'Smooth skip',
   autodjSmoothSkipDesc: 'When you skip to the next or previous track while playing, blend into it with the same AutoDJ rules (overlap length, intro trim) from your current position instead of an abrupt cut. Works best when the next track is already buffered.',
+  autodjAlbumGapless: 'Gapless album playback',
+  autodjAlbumGaplessDesc: 'Adjacent tracks in original album order play without AutoDJ overlap.',
   autodjOverlapCapTitle: 'Overlap limit',
   autodjOverlapCapDesc: 'Caps how long AutoDJ may overlap tracks. Auto follows content analysis (up to 12 s). Limit sets your own maximum.',
   autodjOverlapCapAuto: 'Auto',

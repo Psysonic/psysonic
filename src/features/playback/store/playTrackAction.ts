@@ -95,6 +95,7 @@ import { stopRadio } from '@/features/playback/store/radioPlayer';
 import { clearAllPlaybackScheduleTimers } from '@/features/playback/store/scheduleTimers';
 import { hintIfVolumeIsZero } from '@/features/playback/store/volumeZeroHint';
 import { clearSeekDebounce } from '@/features/playback/store/seekDebounce';
+import { isAutoDjAlbumGaplessEnabled, isOrderedAlbumPair } from '@/features/playback/utils/playback/autodjAlbumGapless';
 import {
   getSeekFallbackVisualTarget,
   resetSeekStateForPlaybackChange,
@@ -443,6 +444,10 @@ export function runPlayTrack(
   const runPlayTrackBody = (trackForPlay: Track) => {
     const playNormWindow = normWindow.map((t, i) => (i === normIdx ? trackForPlay : t));
     const authStateNow = useAuthStore.getState();
+    const prepareAlbumGapless = isAutoDjAlbumGaplessEnabled(authStateNow);
+    const albumGapless = !manual && prevTrack && !replacing && playIdx === state.queueIndex + 1
+      && prepareAlbumGapless
+      && isOrderedAlbumPair(prevTrack, prevPlayingRef, trackForPlay, playingRef);
     const playbackSid = playbackProfileIdForTrack(trackForPlay, playingRef);
     const playbackCacheSid = playbackCacheKeyForTrack(trackForPlay, playingRef);
     const analysisRef = analysisTrackRef(trackForPlay.id, playbackCacheSid);
@@ -497,7 +502,7 @@ export function runPlayTrack(
       : queueTrackIdentityKey(trackForPlay.id, playbackCacheSid);
     const hasJsAutoHandoff = !manual && peekArmedCrossfadeDynamicOverlap(trackIdentity);
     const wantInterruptBlend = Boolean(
-      shouldAutodjInterruptBlend(wasPlayingBeforeSkip, hasJsAutoHandoff)
+      !albumGapless && shouldAutodjInterruptBlend(wasPlayingBeforeSkip, hasJsAutoHandoff)
       && prevTrack
       && !sameQueueTrack(prevTrack, trackForPlay),
     );
@@ -593,6 +598,7 @@ export function runPlayTrack(
       // same rules from the current playback position on manual next/previous.
       const useTrimAuto =
         !manual
+        && !albumGapless
         && authStateNow.crossfadeEnabled
         && authStateNow.crossfadeTrimSilence
         && !authStateNow.gaplessEnabled
@@ -643,6 +649,8 @@ export function runPlayTrack(
         crossfadeSecsOverride,
         outgoingFadeSecsOverride,
         manualAutodjBlend: useManualBlend ? true : null,
+        ...(albumGapless ? { albumGapless: true } : {}),
+        ...(prepareAlbumGapless ? { prepareAlbumGapless: true } : {}),
       })
         .then(() => {
           if (getPlayGeneration() !== gen) return;

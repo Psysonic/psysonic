@@ -86,6 +86,7 @@ export const useAuthStore = create<AuthState>()(
       pauseResumeFadeSecs: PAUSE_RESUME_FADE_DEFAULT_SECS,
       crossfadeTrimSilence: false,
       autodjSmoothSkip: true,
+      autodjAlbumGapless: false,
       autodjOverlapCapMode: 'auto',
       autodjOverlapCapSec: 15,
       gaplessEnabled: false,

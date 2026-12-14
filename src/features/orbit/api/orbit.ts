@@ -130,6 +130,7 @@ export interface OrbitTransitionSettings {
   crossfadeSecs: number;
   crossfadeTrimSilence: boolean;
   autodjSmoothSkip: boolean;
+  autodjAlbumGapless?: boolean;
   gaplessEnabled: boolean;
   /** Optional — absent on sessions hosted by builds before overlap-cap sync. */
   autodjOverlapCapMode?: 'auto' | 'limit';

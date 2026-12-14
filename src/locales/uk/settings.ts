@@ -787,6 +787,8 @@ export const settings = {
   autoDjDesc: 'AutoDJ аналізує аудіо та плавно зводить реальні затухання та вступи пісень. Рекомендується увімкнути гарячий кеш.',
   autodjSmoothSkip: 'Плавний пропуск',
   autodjSmoothSkipDesc: 'При пропуску треку плавно переходить до наступного за правилами AutoDJ замість різкого обриву звуку.',
+  autodjAlbumGapless: 'Відтворення альбому без пауз',
+  autodjAlbumGaplessDesc: 'Сусідні треки в початковому порядку альбому відтворюються без накладання AutoDJ.',
   autodjOverlapCapTitle: 'Обмеження перекриття',
   autodjOverlapCapDesc: 'Максимальний час перекриття треків для AutoDJ.',
   autodjOverlapCapAuto: 'Авто',

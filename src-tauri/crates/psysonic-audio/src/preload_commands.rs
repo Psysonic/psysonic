@@ -461,6 +461,8 @@ mod tests {
             duration_secs: 60.0,
             replay_gain_linear: 1.0,
             base_volume: 1.0,
+            fadeout_trigger: std::sync::Arc::new(AtomicBool::new(false)),
+            fadeout_samples: std::sync::Arc::new(AtomicU64::new(0)),
             source_done: std::sync::Arc::new(AtomicBool::new(false)),
             cancel: cancel.clone(),
             sample_counter: std::sync::Arc::new(AtomicU64::new(0)),

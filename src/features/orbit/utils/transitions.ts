@@ -32,6 +32,7 @@ export function readOrbitTransitionSettings(): OrbitTransitionSettings {
     crossfadeSecs: s.crossfadeSecs,
     crossfadeTrimSilence: s.crossfadeTrimSilence,
     autodjSmoothSkip: s.autodjSmoothSkip,
+    autodjAlbumGapless: s.autodjAlbumGapless,
     gaplessEnabled: s.gaplessEnabled,
     autodjOverlapCapMode: s.autodjOverlapCapMode,
     autodjOverlapCapSec: s.autodjOverlapCapSec,
@@ -42,6 +43,7 @@ export function readOrbitTransitionSettings(): OrbitTransitionSettings {
 function alreadyInSync(t: OrbitTransitionSettings): boolean {
   const s = useAuthStore.getState();
   if (!FIELDS.every(f => s[f] === t[f])) return false;
+  if (s.autodjAlbumGapless !== (t.autodjAlbumGapless === true)) return false;
   if (t.autodjOverlapCapMode !== undefined
     && s.autodjOverlapCapMode !== sanitizeAutodjOverlapCapMode(t.autodjOverlapCapMode)) {
     return false;
@@ -65,6 +67,7 @@ export function applyOrbitTransitionSettings(t: OrbitTransitionSettings): void {
     crossfadeSecs: t.crossfadeSecs,
     crossfadeTrimSilence: t.crossfadeTrimSilence,
     autodjSmoothSkip: t.autodjSmoothSkip,
+    autodjAlbumGapless: t.autodjAlbumGapless === true,
     gaplessEnabled: t.gaplessEnabled,
     ...(t.autodjOverlapCapMode !== undefined
       ? { autodjOverlapCapMode: sanitizeAutodjOverlapCapMode(t.autodjOverlapCapMode) }

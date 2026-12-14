@@ -719,6 +719,8 @@ export const settings = {
   autoDjDesc: 'Fără durată fixă — AutoDJ urmează sunetul real și se suprapune peste estompările și introducerile reale, în loc de un număr fix de secunde. Pentru rezultate fiabile, activează Cache-ul hot playback.',
   autodjSmoothSkip: 'Salt lin',
   autodjSmoothSkipDesc: 'La trecerea la piesa următoare sau anterioară în timpul redării, piesa curentă se estompează scurt în loc să fie tăiată brusc.',
+  autodjAlbumGapless: 'Redare album fără pauze',
+  autodjAlbumGaplessDesc: 'Piesele consecutive în ordinea originală a albumului sunt redate fără suprapunere AutoDJ.',
   autodjOverlapCapTitle: 'Limită suprapunere',
   autodjOverlapCapDesc: 'Limitează cât pot suprapune piesele cu AutoDJ. Auto urmează analiza conținutului (până la 12 s). Limită setează maximul dvs.',
   autodjOverlapCapAuto: 'Auto',

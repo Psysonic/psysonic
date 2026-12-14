@@ -230,6 +230,8 @@ pub(crate) fn spawn_progress_task<E: ProgressEmitter>(
                                 .clamp(0.0, 1.0);
                         cur.replay_gain_linear = info.replay_gain_linear;
                         cur.base_volume = info.base_volume;
+                        cur.fadeout_trigger = Some(info.fadeout_trigger);
+                        cur.fadeout_samples = Some(info.fadeout_samples);
                         cur.duration_secs = info.duration_secs;
                         cur.seek_offset = 0.0;
                         cur.play_started = Some(Instant::now());

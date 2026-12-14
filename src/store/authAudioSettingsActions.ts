@@ -40,6 +40,7 @@ export function createAudioSettingsActions(set: SetState): Pick<
   | 'setPauseResumeFadeSecs'
   | 'setCrossfadeTrimSilence'
   | 'setAutodjSmoothSkip'
+  | 'setAutodjAlbumGapless'
   | 'setAutodjOverlapCapMode'
   | 'setAutodjOverlapCapSec'
   | 'setGaplessEnabled'
@@ -89,6 +90,7 @@ export function createAudioSettingsActions(set: SetState): Pick<
     setPauseResumeFadeSecs: (v) => set({ pauseResumeFadeSecs: sanitizePauseResumeFadeSecs(v) }),
     setCrossfadeTrimSilence: (v) => set({ crossfadeTrimSilence: v }),
     setAutodjSmoothSkip: (v) => set({ autodjSmoothSkip: v }),
+    setAutodjAlbumGapless: (v) => set({ autodjAlbumGapless: v }),
     setAutodjOverlapCapMode: (v) => set({ autodjOverlapCapMode: sanitizeAutodjOverlapCapMode(v) }),
     setAutodjOverlapCapSec: (v) => set({ autodjOverlapCapSec: sanitizeAutodjOverlapCapSec(v) }),
     setGaplessEnabled: (v) => set({ gaplessEnabled: v }),

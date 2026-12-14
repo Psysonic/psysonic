@@ -778,6 +778,8 @@ export const settings = {
   autoDjDesc: '固定時間ではありません。AutoDJ は実際の音声に追従し、秒数固定ではなく本物のフェードアウトとイントロをブレンドします。安定した結果にはホット再生キャッシュを有効にしてください。',
   autodjSmoothSkip: 'スムーズスキップ',
   autodjSmoothSkipDesc: '再生中に次または前のトラックへスキップすると、突然切り替えず、現在位置から同じ AutoDJ ルール (重なり長、イントロトリム) でブレンドします。次のトラックがすでにバッファ済みだと最も安定します。',
+  autodjAlbumGapless: 'アルバムをギャップレス再生',
+  autodjAlbumGaplessDesc: 'アルバム本来の順序で連続するトラックを、AutoDJ の重なりなしで再生します。',
   autodjOverlapCapTitle: '重なり上限',
   autodjOverlapCapDesc: 'AutoDJ の重なり時間の上限です。自動はコンテンツ分析に従います (最大 12 秒)。上限は自分で設定します。',
   autodjOverlapCapAuto: '自動',
