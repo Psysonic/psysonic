@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## Added
+
+### AutoDJ — gapless album playback
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1956](https://github.com/Psysonic/psysonic/pull/1956)**
+
+* Enable **Gapless album playback** in AutoDJ to preserve the original joins between consecutive tracks on an album, even when only part of the album is queued.
+
 ## Fixed
 
 ### AUR package verifies its source

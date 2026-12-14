@@ -222,6 +222,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Responsive off-thread seeking for streamed lossless audio (PR #1633)',
       'Lyrics size, compact zoom controls and primary pronunciation preference (PR #1863)',
       'Song Info channel counts and verified speaker layouts (PR #1867)',
+      'AutoDJ — gapless album playback (PR #1956)',
     ],
   },
   {

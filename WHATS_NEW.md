@@ -8,6 +8,14 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 `CHANGELOG.md` keeps strict PR order inside Added / Changed / Fixed.
 
 
+## [1.58.0]
+
+## Highlights
+
+### AutoDJ — gapless album playback
+
+- Turn on **Gapless album playback** under **Settings → Audio → Track transitions → AutoDJ** to preserve the original joins between consecutive tracks on an album. This also works for part of an album in your queue; AutoDJ handles the other transitions as usual.
+
 ## [1.57.0]
 
 ## Highlights
