@@ -62,7 +62,6 @@ describe('trivial pass-through setters', () => {
     ['setClockFormat', 'clockFormat', '24h'],
     ['setShowOrbitTrigger', 'showOrbitTrigger', false],
     ['setDiscordRichPresence', 'discordRichPresence', true],
-    ['setEnableBandsintown', 'enableBandsintown', true],
     ['setUseCustomTitlebar', 'useCustomTitlebar', true],
     ['setWindowButtonStyle', 'windowButtonStyle', 'flat'],
     ['setShowMinimizeButton', 'showMinimizeButton', false],

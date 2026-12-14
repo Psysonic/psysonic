@@ -3,7 +3,6 @@ import { getArtistInfoForServer } from '@/lib/api/subsonicArtists';
 import type { SubsonicAlbum, SubsonicArtistInfo, SubsonicOpenArtistRef, SubsonicSong } from '@/lib/api/subsonicTypes';
 import { firstArtistName, structuredArtistNames } from '@/lib/api/openArtistRefs';
 import { resolveNpAlbum, resolveNpDiscography, resolveNpSongMeta, resolveNpTopSongs } from '@/features/nowPlaying/utils/nowPlayingMetadataResolve';
-import { fetchBandsintownEvents, type BandsintownEvent, type TourEventsResult } from '@/lib/api/bandsintown';
 import type { ArtistStats, TrackStats } from '@/music-network';
 import { getMusicNetworkRuntimeOrNull } from '@/music-network';
 import { makeCache } from '@/lib/cache/nowPlayingCache';
@@ -15,7 +14,6 @@ const songMetaCache    = makeCache<SubsonicSong | null>();
 const artistInfoCache  = makeCache<SubsonicArtistInfo | null>();
 const albumCache       = makeCache<{ album: SubsonicAlbum; songs: SubsonicSong[] } | null>();
 const topSongsCache    = makeCache<SubsonicSong[]>();
-const tourCache        = makeCache<TourEventsResult>();
 const discographyCache = makeCache<SubsonicAlbum[]>();
 const networkTrackCache    = makeCache<TrackStats | null>();
 const networkArtistCache   = makeCache<ArtistStats | null>();
@@ -25,7 +23,6 @@ export interface NowPlayingFetchersDeps {
   artistId: string | undefined;
   albumId: string | undefined;
   artistName: string;
-  enableBandsintown: boolean;
   audiomuseNavidromeEnabled: boolean;
   enrichmentKey: string;
   currentTrack: { artist: string; artists?: SubsonicOpenArtistRef[]; title: string } | null;
@@ -45,10 +42,6 @@ export interface NowPlayingFetchersResult {
   artistInfo: SubsonicArtistInfo | null;
   albumData: { album: SubsonicAlbum; songs: SubsonicSong[] } | null;
   topSongs: SubsonicSong[];
-  tourEvents: BandsintownEvent[];
-  tourLoading: boolean;
-  /** The tour-date source gave no usable answer; hide the tour section. */
-  tourUnavailable: boolean;
   discography: SubsonicAlbum[];
   networkTrack: TrackStats | null;
   networkArtist: ArtistStats | null;
@@ -82,7 +75,7 @@ export async function prewarmNowPlayingFetchers(
   deps: NowPlayingFetchersDeps,
 ): Promise<void> {
   const {
-    songId, artistId, albumId, artistName, enableBandsintown, audiomuseNavidromeEnabled,
+    songId, artistId, albumId, artistName, audiomuseNavidromeEnabled,
     enrichmentKey, currentTrack, subsonicServerId, fetchEnabled = true,
   } = deps;
 
@@ -145,13 +138,6 @@ export async function prewarmNowPlayingFetchers(
           .catch(() => topSongsCache.set(cacheKey, [])),
       );
     }
-    if (enableBandsintown && tourCache.get(artistName) === undefined) {
-      jobs.push(
-        fetchBandsintownEvents(artistName)
-          .then(v => tourCache.set(artistName, v))
-          .catch(() => tourCache.set(artistName, null)),
-      );
-    }
   }
 
   const prewarmRuntime = getMusicNetworkRuntimeOrNull();
@@ -186,7 +172,7 @@ export async function prewarmNowPlayingFetchers(
 
 export function useNowPlayingFetchers(deps: NowPlayingFetchersDeps): NowPlayingFetchersResult {
   const {
-    songId, artistId, albumId, artistName, enableBandsintown, audiomuseNavidromeEnabled,
+    songId, artistId, albumId, artistName, audiomuseNavidromeEnabled,
     enrichmentKey, currentTrack, subsonicServerId, fetchEnabled = true,
   } = deps;
 
@@ -203,12 +189,8 @@ export function useNowPlayingFetchers(deps: NowPlayingFetchersDeps): NowPlayingF
 
   // Name-keyed / global state — no cacheKey/persistence hazard, kept as plain state.
   const topSongsKey = artistName && subsonicServerId ? subsonicCacheKey(subsonicServerId, artistName) : '';
-  const tourKey = enableBandsintown && artistName ? artistName : '';
   const [topSongsEntry, setTopSongsEntry] = useState<KeySlot<SubsonicSong[]>>(() =>
     seedKeySlot(topSongsKey, k => topSongsCache.get(k)));
-  const [tourEventsEntry, setTourEventsEntry] = useState<KeySlot<TourEventsResult>>(() =>
-    seedKeySlot(tourKey, k => tourCache.get(k)));
-  const [tourLoading, setTourLoading] = useState(false);
   const primaryTrackArtist = currentTrack ? firstArtistName(currentTrack.artist, currentTrack.artists) : '';
   const networkTrackKey = currentTrack ? `${primaryTrackArtist} ${currentTrack.title} ${enrichmentKey}` : '';
   const networkArtistKey = artistName ? `${artistName} ${enrichmentKey}` : '';
@@ -225,7 +207,7 @@ export function useNowPlayingFetchers(deps: NowPlayingFetchersDeps): NowPlayingF
   const indexFetchAllowed = fetchEnabled && !!subsonicServerId;
   const networkOnlyAllowed = indexFetchAllowed && shouldAttemptSubsonicForServer(subsonicServerId);
 
-  // Fetch batch per entity change (not per song switch — same-artist songs share artist/top/tour fetches)
+  // Fetch batch per entity change (not per song switch — same-artist songs share artist/top-song fetches)
   useEffect(() => {
     // React Compiler set-state-in-effect rule: state set from an async result resolved in this effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -284,21 +266,6 @@ export function useNowPlayingFetchers(deps: NowPlayingFetchersDeps): NowPlayingF
       .catch(() => { if (!cancelled) { topSongsCache.set(topSongsKey, []); setTopSongsEntry({ key: topSongsKey, value: [] }); } });
     return () => { cancelled = true; };
   }, [indexFetchAllowed, topSongsKey, subsonicServerId, artistId, artistName, connStatus]);
-
-  useEffect(() => {
-    // React Compiler set-state-in-effect rule: state set from an async result resolved in this effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (!tourKey) { setTourEventsEntry(null); setTourLoading(false); return; }
-    const cached = tourCache.get(tourKey);
-    if (cached !== undefined) { setTourEventsEntry({ key: tourKey, value: cached }); setTourLoading(false); return; }
-    let cancelled = false;
-    setTourLoading(true);
-    setTourEventsEntry(null);
-    fetchBandsintownEvents(artistName)
-      .then(v => { if (!cancelled) { tourCache.set(tourKey, v); setTourEventsEntry({ key: tourKey, value: v }); } })
-      .finally(() => { if (!cancelled) setTourLoading(false); });
-    return () => { cancelled = true; };
-  }, [tourKey, artistName]);
 
   // Discography via getArtist
   useEffect(() => {
@@ -361,11 +328,8 @@ export function useNowPlayingFetchers(deps: NowPlayingFetchersDeps): NowPlayingF
   const albumData   = albumDataEntry   && albumDataEntry.id   === albumId  ? albumDataEntry.value   : null;
   const discography = discographyEntry && discographyEntry.id === artistId ? discographyEntry.value : [];
   const topSongs = topSongsEntry && topSongsEntry.key === topSongsKey ? topSongsEntry.value : [];
-  const tourResult = tourEventsEntry && tourEventsEntry.key === tourKey ? tourEventsEntry.value : [];
-  const tourEvents = tourResult ?? [];
-  const tourUnavailable = tourResult === null;
   const networkTrack = networkTrackEntry && networkTrackEntry.key === networkTrackKey ? networkTrackEntry.value : null;
   const networkArtist = networkArtistEntry && networkArtistEntry.key === networkArtistKey ? networkArtistEntry.value : null;
 
-  return { songMeta, artistInfo, albumData, topSongs, tourEvents, tourLoading, tourUnavailable, discography, networkTrack, networkArtist };
+  return { songMeta, artistInfo, albumData, topSongs, discography, networkTrack, networkArtist };
 }

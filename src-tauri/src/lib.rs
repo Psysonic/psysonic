@@ -320,6 +320,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             crate::lib_commands::app_api::core::get_logging_mode,
             crate::lib_commands::app_api::core::tail_runtime_logs,
             crate::lib_commands::app_api::core::export_runtime_logs,
+            crate::lib_commands::app_api::export_files::write_export_png,
             crate::lib_commands::app_api::core::frontend_debug_log,
             crate::lib_commands::app_api::core::set_subsonic_wire_user_agent,
             crate::lib_commands::app_api::perf::performance_cpu_snapshot,
@@ -380,7 +381,6 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             // passthrough), and discord_update_presence (>10 args) — noted at their defs.
             // resolve_apple_cover / resolve_lastfm_cover are the new cover-chain steps
             // (Option<String> — collected here, not excluded).
-            psysonic_integration::bandsintown::fetch_bandsintown_events,
             psysonic_integration::navidrome::covers::upload_playlist_cover,
             psysonic_integration::navidrome::covers::upload_radio_cover,
             psysonic_integration::navidrome::covers::upload_artist_image,
@@ -632,6 +632,7 @@ pub fn run() {
             get_logging_mode,
             tail_runtime_logs,
             export_runtime_logs,
+            write_export_png,
             frontend_debug_log,
             performance_cpu_snapshot,
             set_subsonic_wire_user_agent,
@@ -949,7 +950,6 @@ pub fn run() {
             cover_cache::library_cover_backfill_run_full_pass,
             cover_cache::cover_revalidate_enqueue,
             cover_cache::cover_revalidate_tick,
-            psysonic_integration::bandsintown::fetch_bandsintown_events,
             // psysonic-burn — audio CD-R burning with CD-TEXT, on Windows,
             // macOS and Linux.
             psysonic_burn::commands::burn_list_recorders,

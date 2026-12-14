@@ -60,6 +60,43 @@ pub struct UpdateDownloadProgress {
     total: Option<u64>,
 }
 
+/// Owner and repository whose GitHub release assets `download_update` accepts.
+const RELEASE_REPO_PATH_PREFIX: [&str; 4] = ["psysonic", "psysonic", "releases", "download"];
+
+/// Accepts only an asset URL of this app's GitHub releases
+/// (`https://github.com/<owner>/<repo>/releases/download/<tag>/<asset>`).
+/// GitHub then redirects to its own download host.
+pub(crate) fn release_asset_url(raw: &str) -> Result<reqwest::Url, String> {
+    let url = reqwest::Url::parse(raw).map_err(|_| "UPDATE_URL_INVALID".to_string())?;
+    let segments: Vec<&str> = url.path_segments().map(|s| s.collect()).unwrap_or_default();
+    let prefix_matches = segments.len() >= RELEASE_REPO_PATH_PREFIX.len() + 2
+        && segments
+            .iter()
+            .zip(RELEASE_REPO_PATH_PREFIX)
+            .all(|(segment, expected)| segment.eq_ignore_ascii_case(expected));
+    let ok = url.scheme() == "https"
+        && url.host_str() == Some("github.com")
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && prefix_matches
+        && segments.iter().all(|s| !s.is_empty() && *s != "..");
+    if ok {
+        Ok(url)
+    } else {
+        Err("UPDATE_URL_NOT_ALLOWED".to_string())
+    }
+}
+
+/// ZIP downloads come from the user's server, so any host is fine, but only
+/// over HTTP(S).
+pub(crate) fn zip_source_url(raw: &str) -> Result<(), String> {
+    match reqwest::Url::parse(raw) {
+        Ok(url) if matches!(url.scheme(), "http" | "https") => Ok(()),
+        _ => Err("DOWNLOAD_URL_NOT_ALLOWED".to_string()),
+    }
+}
+
 /// Downloads an update installer/package to the user's Downloads folder.
 /// Emits `update:download:progress` events with `{ bytes, total }` every 250 ms.
 /// Returns the final absolute file path on success.
@@ -76,6 +113,8 @@ pub async fn download_update(
 
     const EMIT_INTERVAL: Duration = Duration::from_millis(250);
 
+    let url = release_asset_url(&url)?;
+    let filename = psysonic_core::path_guard::plain_file_name(&filename)?;
     let dest_dir = app.path().download_dir().map_err(|e| e.to_string())?;
     let dest_path = dest_dir.join(&filename);
     let part_path = dest_dir.join(format!("{}.part", filename));
@@ -87,7 +126,7 @@ pub async fn download_update(
         .build()
         .map_err(|e| e.to_string())?;
 
-    let response = client.get(&url).send().await.map_err(|e| e.to_string())?;
+    let response = client.get(url).send().await.map_err(|e| e.to_string())?;
     if !response.status().is_success() {
         return Err(format!("HTTP {}", response.status().as_u16()));
     }
@@ -348,9 +387,12 @@ pub fn get_embedded_lyrics(path: String) -> Option<String> {
 /// Opens a directory in the OS file manager (Explorer / Finder / Nautilus).
 /// Uses platform-specific process spawning — tauri-plugin-shell's open() only
 /// allows https:// URLs per the capability scope and fails silently for paths.
+/// Only plain directories are accepted: the same launchers would run a file
+/// or an app bundle.
 #[tauri::command]
 #[specta::specta]
 pub fn open_folder(path: String) -> Result<(), String> {
+    psysonic_core::path_guard::require_plain_directory(std::path::Path::new(&path))?;
     #[cfg(target_os = "windows")]
     {
         std::process::Command::new("explorer.exe")
@@ -389,6 +431,8 @@ pub struct ZipProgress {
 /// Downloads a server-generated ZIP (album/playlist) directly to disk via streaming.
 /// Emits `download:zip:progress` events every 500 ms so the frontend can show
 /// live MB-counter without holding any binary data in the WebView process.
+/// The target must be a `.zip` file in an existing folder; an existing file is
+/// never overwritten (the download gets a ` (n)` suffix instead).
 /// Returns the final destination path on success.
 #[tauri::command]
 #[specta::specta]
@@ -403,6 +447,12 @@ pub async fn download_zip(
     use tokio::io::AsyncWriteExt;
 
     const EMIT_INTERVAL: Duration = Duration::from_millis(500);
+
+    zip_source_url(&url)?;
+    let dest_path =
+        psysonic_core::path_guard::fresh_file_target(std::path::Path::new(&dest_path), &["zip"])?
+            .to_string_lossy()
+            .into_owned();
 
     let client = reqwest::Client::builder()
         .user_agent(subsonic_wire_user_agent())

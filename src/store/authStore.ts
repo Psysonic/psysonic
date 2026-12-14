@@ -109,8 +109,6 @@ export const useAuthStore = create<AuthState>()(
       discordRichPresence: false,
       discordCoverSource: DEFAULT_DISCORD_COVER_SOURCE,
       coverSources: DEFAULT_COVER_SOURCES,
-      enableBandsintown: false,
-      bandsintownPromptDismissed: false,
       discordTemplateDetails: DEFAULT_DISCORD_TEMPLATE_DETAILS,
       discordTemplateState: DEFAULT_DISCORD_TEMPLATE_STATE,
       discordTemplateLargeText: '{album}',

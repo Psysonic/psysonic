@@ -32,7 +32,6 @@ import ArtistCard from '@/features/nowPlaying/components/ArtistCard';
 import AlbumCard from '@/features/nowPlaying/components/AlbumCard';
 import TopSongsCard from '@/features/nowPlaying/components/TopSongsCard';
 import CreditsCard from '@/features/nowPlaying/components/CreditsCard';
-import TourCard from '@/features/nowPlaying/components/TourCard';
 import DiscographyCard from '@/features/nowPlaying/components/DiscographyCard';
 import { VisualizerPanel, useVisualizerStore } from '@/features/visualizer';
 import { useNowPlayingFetchers } from '@/features/nowPlaying/hooks/useNowPlayingFetchers';
@@ -61,8 +60,6 @@ export default function NowPlaying() {
   const isQueueVisible          = usePlayerStore(s => s.isQueueVisible);
   const isFullscreenOpen        = usePlayerStore(s => s.isFullscreenOpen);
   const toggleQueue             = usePlayerStore(s => s.toggleQueue);
-  const enableBandsintown    = useAuthStore(s => s.enableBandsintown);
-  const setEnableBandsintown = useAuthStore(s => s.setEnableBandsintown);
   const enrichmentPrimaryId  = useAuthStore(s => s.enrichmentPrimaryId);
   const playTrackFn          = usePlayerStore(s => s.playTrack);
 
@@ -83,12 +80,11 @@ export default function NowPlaying() {
 
   // Entity fetchers (8 cached useEffects + their state)
   const {
-    songMeta, artistInfo, albumData, topSongs,
-    tourEvents, tourLoading, tourUnavailable, discography,
+    songMeta, artistInfo, albumData, topSongs, discography,
     networkTrack, networkArtist,
   } = useNowPlayingFetchers({
     songId, artistId, albumId, artistName,
-    enableBandsintown, audiomuseNavidromeEnabled,
+    audiomuseNavidromeEnabled,
     enrichmentKey: enrichmentPrimaryId ?? '', currentTrack,
     subsonicServerId: playbackServerId,
     // `fetchEnabled` = "we have a playback server id". The reachability decision
@@ -155,8 +151,6 @@ export default function NowPlaying() {
       };
     });
   }, [trackArtistRefs, artistInfoById, effectiveArtistInfo]);
-
-  const handleEnableBandsintown = useCallback(() => setEnableBandsintown(true), [setEnableBandsintown]);
 
   const handlePlayTopSong = useCallback((song: SubsonicSong) => {
     if (topSongs.length === 0) return;
@@ -265,9 +259,6 @@ export default function NowPlaying() {
           !!currentTrack,
           !!currentRadio,
           activeLayoutCards,
-          enableBandsintown,
-          tourEvents.length,
-          tourUnavailable,
           discography.length,
           topSongs.length,
         ]}
@@ -365,16 +356,6 @@ export default function NowPlaying() {
                       onNavigate={stableNavigate}
                     />
                   );
-                  case 'tour': return (
-                    <TourCard
-                      artistName={artistName}
-                      enabled={enableBandsintown}
-                      loading={tourLoading}
-                      events={tourEvents}
-                      unavailable={tourUnavailable}
-                      onEnable={handleEnableBandsintown}
-                    />
-                  );
                   case 'visualizer': return (
                     <VisualizerPanel surface="nowPlaying" paused={isFullscreenOpen} />
                   );
@@ -387,7 +368,6 @@ export default function NowPlaying() {
                   credits: 'nowPlayingInfo.songInfo',
                   artist: 'nowPlaying.aboutArtist',
                   discography: 'nowPlaying.discography',
-                  tour: 'nowPlayingInfo.onTour',
                   visualizer: 'visualizer.title',
                 };
                 return t(k[id]);

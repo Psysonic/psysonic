@@ -419,7 +419,7 @@ export async function warmHeroArtistBackdrops(
 }
 
 /** Decode the on-disk hero backdrop of every slide already warmed, so the first
- *  `HeroBg` paint is hitch-free (Frank, 2026-06: every slide on disk). */
+ *  `HeroBg` paint is hitch-free (every slide on disk). */
 async function predecodeHeroBackdrops(heroAlbums: ReadonlyArray<SubsonicAlbum>): Promise<void> {
   if (typeof window === 'undefined') return;
   const urls: string[] = [];

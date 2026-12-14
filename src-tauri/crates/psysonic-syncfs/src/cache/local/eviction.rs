@@ -191,18 +191,61 @@ fn prune_parents_after_media_file_delete(
     }
 }
 
+/// Tier folders (`cache`, `library`, `favorites`) of the active media root and
+/// of the default `{app_data}/media` root: the only places media files live.
+fn media_tier_roots(media_dir: Option<&str>, app: &AppHandle) -> Vec<PathBuf> {
+    let mut media_roots = Vec::new();
+    if let Ok(root) = resolve_media_dir(media_dir, app) {
+        media_roots.push(root);
+    }
+    if let Ok(default_root) = resolve_media_dir(None, app) {
+        if !media_roots.contains(&default_root) {
+            media_roots.push(default_root);
+        }
+    }
+    media_roots
+        .iter()
+        .flat_map(|root| {
+            [
+                LocalTier::Ephemeral,
+                LocalTier::Library,
+                LocalTier::Favorites,
+            ]
+            .map(|tier| root.join(tier.subdir()))
+        })
+        .collect()
+}
+
+/// Removes `file_path` if it is a regular file inside one of `tier_roots`.
+/// Returns whether the parent folder may be pruned afterwards: only when it
+/// lies inside a tier root. A path outside the roots is refused untouched.
+pub(super) async fn remove_media_file_under_roots(
+    file_path: &Path,
+    tier_roots: &[PathBuf],
+) -> Result<bool, String> {
+    match psysonic_core::path_guard::existing_file_under_roots(file_path, tier_roots)? {
+        Some(canonical) => {
+            tokio::fs::remove_file(&canonical)
+                .await
+                .map_err(|e| e.to_string())?;
+            Ok(true)
+        }
+        None => Ok(file_path.parent().is_some_and(|parent| {
+            psysonic_core::path_guard::directory_is_within_roots(parent, tier_roots)
+        })),
+    }
+}
+
 pub(super) async fn delete_media_file(
     local_path: String,
     media_dir: Option<String>,
     app: AppHandle,
 ) -> Result<(), String> {
     let file_path = PathBuf::from(&local_path);
-    if file_path.is_file() {
-        tokio::fs::remove_file(&file_path)
-            .await
-            .map_err(|e| e.to_string())?;
+    let tier_roots = media_tier_roots(media_dir.as_deref(), &app);
+    if remove_media_file_under_roots(&file_path, &tier_roots).await? {
+        prune_parents_after_media_file_delete(&file_path, media_dir.as_deref(), &app);
     }
-    prune_parents_after_media_file_delete(&file_path, media_dir.as_deref(), &app);
     Ok(())
 }
 
@@ -398,5 +441,73 @@ mod tests {
 
         assert!(removed.is_empty());
         assert!(part.is_file());
+    }
+
+    fn media_tier_fixture() -> (tempfile::TempDir, Vec<PathBuf>) {
+        let base = tempfile::tempdir().unwrap();
+        let media = base.path().join("media");
+        let roots: Vec<PathBuf> = ["cache", "library", "favorites"]
+            .iter()
+            .map(|tier| media.join(tier))
+            .collect();
+        for root in &roots {
+            std::fs::create_dir_all(root).unwrap();
+        }
+        (base, roots)
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn remove_media_file_deletes_a_file_inside_a_tier_root() {
+        let (_base, roots) = media_tier_fixture();
+        let file = roots[1].join("srv").join("Band").join("01.flac");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, b"x").unwrap();
+
+        assert_eq!(remove_media_file_under_roots(&file, &roots).await, Ok(true));
+        assert!(!file.exists());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn remove_media_file_refuses_files_outside_the_tier_roots() {
+        let (base, roots) = media_tier_fixture();
+        let outside = base.path().join("documents").join("notes.txt");
+        std::fs::create_dir_all(outside.parent().unwrap()).unwrap();
+        std::fs::write(&outside, b"keep").unwrap();
+        let escaped = roots[0]
+            .join("..")
+            .join("..")
+            .join("documents")
+            .join("notes.txt");
+        let media_root_file = base.path().join("media").join("settings.json");
+        std::fs::write(&media_root_file, b"keep").unwrap();
+
+        for path in [&outside, &escaped, &media_root_file] {
+            assert_eq!(
+                remove_media_file_under_roots(path, &roots).await,
+                Err("PATH_OUTSIDE_ALLOWED_ROOTS".to_string()),
+                "{}",
+                path.display()
+            );
+        }
+        assert!(outside.is_file());
+        assert!(media_root_file.is_file());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn remove_media_file_allows_pruning_only_inside_the_roots_when_the_file_is_gone() {
+        let (base, roots) = media_tier_fixture();
+        let inside_dir = roots[2].join("srv").join("Band");
+        std::fs::create_dir_all(&inside_dir).unwrap();
+        let outside_dir = base.path().join("elsewhere");
+        std::fs::create_dir_all(&outside_dir).unwrap();
+
+        assert_eq!(
+            remove_media_file_under_roots(&inside_dir.join("gone.flac"), &roots).await,
+            Ok(true)
+        );
+        assert_eq!(
+            remove_media_file_under_roots(&outside_dir.join("gone.flac"), &roots).await,
+            Ok(false)
+        );
     }
 }

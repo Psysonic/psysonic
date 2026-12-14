@@ -3,6 +3,7 @@ mod cli_bridge;
 // `pub(crate)` so tauri-specta's `collect_commands!` can reach the `#[specta::specta]`
 // helper macro by full path (a `pub use` of the fn does not carry the macro).
 pub(crate) mod core;
+pub(crate) mod export_files;
 pub(crate) mod flatpak;
 pub(crate) mod integration;
 pub(crate) mod migration;
@@ -30,6 +31,7 @@ pub(crate) use core::{
     window_lifecycle_update_fallback_policy, LifecycleRequest, MainWindowLifecycleState,
     PendingLifecycleAction,
 };
+pub(crate) use export_files::write_export_png;
 pub(crate) use flatpak::flatpak_update_info;
 pub(crate) use integration::{
     check_dir_accessible, mpris_set_metadata, mpris_set_playback, mpris_set_volume,
@@ -53,6 +55,6 @@ pub(crate) use platform::{
     sync_wayland_text_profile_cache_from_disk,
 };
 
-// Discord, Navidrome admin, last.fm + radio-browser + CORS proxy, bandsintown,
+// Discord, Navidrome admin, last.fm + radio-browser + CORS proxy,
 // and analysis admin commands now live in their domain crates. invoke_handler!
 // in lib.rs registers them with full paths so Tauri's `__cmd__*` macros resolve.

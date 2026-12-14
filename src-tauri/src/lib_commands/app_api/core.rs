@@ -179,7 +179,17 @@ pub(crate) fn get_logging_mode() -> String {
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn export_runtime_logs(path: String) -> Result<usize, String> {
+    require_log_export_target(&path)?;
     crate::logging::export_logs_to_file(&path)
+}
+
+/// The save dialog offers `.log` / `.txt`; anything else (or a directory, a
+/// symlink, a relative path) is refused before the file is written.
+fn require_log_export_target(path: &str) -> Result<(), String> {
+    psysonic_core::path_guard::require_writable_file_target(
+        std::path::Path::new(path),
+        &["log", "txt"],
+    )
 }
 
 #[derive(serde::Serialize, specta::Type)]
@@ -291,5 +301,51 @@ pub(crate) fn restore_wire_user_agent(app_handle: &tauri::AppHandle) {
     let ua = saved.trim();
     if !ua.is_empty() {
         let _ = apply_wire_user_agent(app_handle, ua);
+    }
+}
+
+#[cfg(test)]
+mod log_export_target_tests {
+    use super::require_log_export_target;
+
+    fn temp_dir(label: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "psysonic-log-export-{label}-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn accepts_log_and_txt_files_in_an_existing_folder() {
+        let dir = temp_dir("ok");
+        for name in ["psysonic-logs.log", "psysonic-logs.TXT"] {
+            let path = dir.join(name);
+            assert_eq!(require_log_export_target(path.to_str().unwrap()), Ok(()));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn refuses_other_extensions_relative_paths_and_directories() {
+        let dir = temp_dir("refuse");
+        let script = dir.join("startup.bat");
+        assert_eq!(
+            require_log_export_target(script.to_str().unwrap()),
+            Err("FILE_EXTENSION_NOT_ALLOWED".to_string())
+        );
+        assert_eq!(
+            require_log_export_target("relative.log"),
+            Err("PATH_NOT_ABSOLUTE".to_string())
+        );
+        let folder = dir.join("logs.log");
+        std::fs::create_dir_all(&folder).unwrap();
+        assert_eq!(
+            require_log_export_target(folder.to_str().unwrap()),
+            Err("TARGET_NOT_A_REGULAR_FILE".to_string())
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -4,9 +4,7 @@ import i18n from '@/lib/i18n';
 import { usableLocale } from '@/lib/format/localeTag';
 import { albumArtistDisplayName } from '@/features/album/utils/deriveAlbumHeaderArtistRefs';
 import { loadWordmark } from '@/features/album/utils/exportAlbumCard';
-import { writeFile } from '@tauri-apps/plugin-fs';
-import { join } from '@tauri-apps/api/path';
-import { resolveNewAlbumsExportFolder } from './newAlbumsExportFolder';
+import { resolveNewAlbumsExportFolder, writeNewAlbumsExportPng } from './newAlbumsExportFolder';
 import {
   NEW_ALBUMS_EXPORT_GEOMETRY,
   NEW_ALBUMS_EXPORT_PALETTES,
@@ -107,8 +105,11 @@ export async function exportNewAlbumsImage(opts: ExportNewAlbumsOptions): Promis
     covers.forEach(c => c?.close());
     const blob = await canvasToPng(canvas);
     const suffix = pages.length > 1 ? `-${p + 1}` : '';
-    const filePath = await join(folder, `psysonic-new-albums-${timestamp}${suffix}.png`);
-    await writeFile(filePath, new Uint8Array(await blob.arrayBuffer()));
+    const filePath = await writeNewAlbumsExportPng(
+      folder,
+      `psysonic-new-albums-${timestamp}${suffix}.png`,
+      new Uint8Array(await blob.arrayBuffer()),
+    );
     paths.push(filePath);
     offset += page.length;
   }

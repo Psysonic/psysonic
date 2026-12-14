@@ -144,3 +144,45 @@ fn vorbis_synced_lyrics_wins_over_plain_lyrics() {
 fn missing_file_yields_none() {
     assert!(get_embedded_lyrics("does/not/exist.mp3".into()).is_none());
 }
+
+#[test]
+fn release_asset_url_accepts_github_release_assets() {
+    let url = super::release_asset_url(
+        "https://github.com/Psysonic/psysonic/releases/download/v1.0.0/Psysonic_1.0.0_x64-setup.exe",
+    )
+    .unwrap();
+    assert_eq!(url.host_str(), Some("github.com"));
+}
+
+#[test]
+fn release_asset_url_rejects_other_hosts_repos_and_schemes() {
+    for raw in [
+        "http://github.com/Psysonic/psysonic/releases/download/v1.0.0/a.exe",
+        "https://example.org/Psysonic/psysonic/releases/download/v1.0.0/a.exe",
+        "https://github.com.example.org/Psysonic/psysonic/releases/download/v1.0.0/a.exe",
+        "https://user@github.com/Psysonic/psysonic/releases/download/v1.0.0/a.exe",
+        "https://github.com:8443/Psysonic/psysonic/releases/download/v1.0.0/a.exe",
+        "https://github.com/someone/else/releases/download/v1.0.0/a.exe",
+        "https://github.com/Psysonic/psysonic/archive/refs/heads/main.zip",
+        "https://github.com/Psysonic/psysonic/releases/download/v1.0.0",
+        "file:///C:/Windows/notepad.exe",
+        "not a url",
+    ] {
+        assert!(super::release_asset_url(raw).is_err(), "{raw}");
+    }
+}
+
+#[test]
+fn zip_source_url_accepts_only_http_and_https() {
+    assert_eq!(
+        super::zip_source_url("https://music.example/rest/download?id=1"),
+        Ok(())
+    );
+    assert_eq!(
+        super::zip_source_url("http://192.0.2.10/rest/download?id=1"),
+        Ok(())
+    );
+    for raw in ["file:///etc/passwd", "ftp://example.org/a.zip", "nonsense"] {
+        assert!(super::zip_source_url(raw).is_err(), "{raw}");
+    }
+}

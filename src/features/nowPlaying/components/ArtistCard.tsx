@@ -4,6 +4,7 @@ import { ExternalLink } from 'lucide-react';
 import type { SubsonicArtistInfo } from '@/lib/api/subsonicTypes';
 import { isRealArtistImage, isServerArtworkUrl } from '@/cover/isRealArtistImage';
 import { sanitizeHtml } from '@/features/nowPlaying/utils/nowPlayingHelpers';
+import { sanitizedHtmlLinkProps } from '@/lib/dom/sanitizedHtmlLinks';
 import CachedImage from '@/ui/CachedImage';
 import { buildArtistDetailPath } from '@/lib/navigation/detailServerScope';
 
@@ -163,6 +164,7 @@ const ArtistCard = memo(function ArtistCard({
                 ref={bioRef}
                 className={`np-bio-text${bioExpanded ? ' expanded' : ''}`}
                 dangerouslySetInnerHTML={{ __html: bioHtml }}
+                {...sanitizedHtmlLinkProps}
               />
               {(bioOverflows || bioExpanded) && (
                 <button className="np-bio-toggle" onClick={() => setBioExpanded(v => !v)}>

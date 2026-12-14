@@ -12,6 +12,7 @@ pub mod logging;
 pub mod media_layout;
 pub mod migration_write_barrier;
 pub mod navidrome_id_codec;
+pub mod path_guard;
 pub mod ports;
 pub mod server_http;
 pub mod track_analysis;

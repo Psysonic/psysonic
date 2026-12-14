@@ -15,6 +15,7 @@ import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { useAuthStore } from '@/store/authStore';
 import { useTranslation } from 'react-i18next';
 import { sanitizeHtml } from '@/lib/util/sanitizeHtml';
+import { sanitizedHtmlLinkProps } from '@/lib/dom/sanitizedHtmlLinks';
 import { usePerfProbeFlags } from '@/lib/perf/perfFlags';
 import { albumGridWarmCovers } from '@/cover/layoutSizes';
 import { VirtualCardGrid } from '@/ui/VirtualCardGrid';
@@ -305,6 +306,7 @@ export default function ComposerDetail() {
               <div
                 className={`np-bio-text${bioExpanded ? ' expanded' : ''}`}
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(info.biography) }}
+                {...sanitizedHtmlLinkProps}
               />
               <button className="np-bio-toggle" onClick={() => setBioExpanded(v => !v)}>
                 {bioExpanded ? t('nowPlaying.showLess') : t('nowPlaying.readMore')}

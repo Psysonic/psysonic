@@ -11,7 +11,12 @@ use crate::artist_sort::{sort_key_for_display_name, DEFAULT_IGNORED_ARTICLES};
 use crate::browse_projection::{logical_progress, AlbumScope, ScopeBrowseProjectionInspectDto};
 use crate::store::LibraryStore;
 
-pub const MIGRATION_ID: &str = "scope_browse_composer_projection_v1";
+/// `v2` rebuilds the projection once on existing databases: `v1` only read
+/// OpenSubsonic `contributors`, so natively synced Navidrome libraries finished
+/// it with no composer rows although their tracks carry
+/// `participants.composer` (issue #1936). Fresh databases are still marked
+/// complete when schema 24 applies to an empty track table.
+pub const MIGRATION_ID: &str = "scope_browse_composer_projection_v2";
 const BACKFILL_BATCH_SIZE: i64 = 10_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,32 +33,58 @@ fn trimmed_string(value: Option<&Value>) -> Option<String> {
         .map(str::to_string)
 }
 
+/// Composer credits from both shapes a track `raw_json` can carry:
+///
+/// - OpenSubsonic `contributors[]` (`{ role, artist: { id, name } }`), written by
+///   the Subsonic ingest paths;
+/// - Navidrome's native `participants.composer[]`, written by the `/api/song`
+///   ingest. Navidrome serializes each entry as a flattened artist (`id`, `name`,
+///   optional `subRole`; `model/participants.go`, v0.65.0) and never sends
+///   `contributors` on that endpoint, so reading only the OpenSubsonic shape left
+///   every natively synced library without composers (issue #1936).
+///
+/// A composer present in both shapes is the same server artist id and is kept once.
 fn extract_composer_credits(raw_json: &str) -> Vec<ComposerCredit> {
     let Ok(raw) = serde_json::from_str::<Value>(raw_json) else {
         return Vec::new();
     };
-    let Some(contributors) = raw.get("contributors").and_then(Value::as_array) else {
-        return Vec::new();
-    };
     let mut credits = BTreeMap::<String, String>::new();
-    for contributor in contributors {
-        let Some(role) = trimmed_string(contributor.get("role")) else {
-            continue;
-        };
-        if !role.eq_ignore_ascii_case("composer") {
-            continue;
-        }
-        let artist = contributor.get("artist");
+    let mut add_credit = |entry: &Value| {
+        let artist = entry.get("artist");
         let id = artist
             .and_then(|value| trimmed_string(value.get("id")))
-            .or_else(|| trimmed_string(contributor.get("artistId")));
+            .or_else(|| trimmed_string(entry.get("id")))
+            .or_else(|| trimmed_string(entry.get("artistId")));
         let name = artist
             .and_then(|value| trimmed_string(value.get("name")))
-            .or_else(|| trimmed_string(contributor.get("name")));
+            .or_else(|| trimmed_string(entry.get("name")));
         if let (Some(id), Some(name)) = (id, name) {
             credits.entry(id).or_insert(name);
         }
+    };
+
+    if let Some(contributors) = raw.get("contributors").and_then(Value::as_array) {
+        for contributor in contributors {
+            let is_composer = trimmed_string(contributor.get("role"))
+                .is_some_and(|role| role.eq_ignore_ascii_case("composer"));
+            if is_composer {
+                add_credit(contributor);
+            }
+        }
     }
+
+    if let Some(participants) = raw.get("participants").and_then(Value::as_object) {
+        let composers = participants
+            .iter()
+            .filter(|(role, _)| role.trim().eq_ignore_ascii_case("composer"))
+            .filter_map(|(_, entries)| entries.as_array());
+        for entries in composers {
+            for entry in entries {
+                add_credit(entry);
+            }
+        }
+    }
+
     credits
         .into_iter()
         .map(|(id, name)| ComposerCredit { id, name })

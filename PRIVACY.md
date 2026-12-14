@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated: 28 October 2026
+Last updated: 10 December 2026
 
 This policy covers the Psysonic desktop apps (Windows, macOS, Linux) and the mobile apps (iOS and Android).
 
@@ -46,9 +46,6 @@ If you enable Apple Music or Last.fm as a cover source in Settings → Integrati
 
 ### Artist images: fanart.tv and MusicBrainz
 If you enable external artist artwork in Settings → Integrations, Psysonic requests artist images from [fanart.tv](https://fanart.tv) using the artist's MusicBrainz ID, plus your personal fanart.tv key if you entered one. When your server's tags carry no MusicBrainz ID, Psysonic first looks it up on [MusicBrainz](https://musicbrainz.org) by artist and album name.
-
-### Tour dates: Bandsintown
-If you enable tour dates, Psysonic sends the artist name to the [Bandsintown](https://www.bandsintown.com) API to list upcoming concerts.
 
 ### Discord Rich Presence (desktop)
 If you enable Rich Presence, Psysonic connects to the local Discord client via its IPC socket to show the current track (title, artist, album, and play state). This data is sent to Discord and subject to [Discord's privacy policy](https://discord.com/privacy). Covers stay off by default. If you choose a cover source, Discord fetches the image through its own proxy: either a public share link of your server (credential parameters, LAN addresses, and non-HTTPS URLs are never published) or an Apple Music / Last.fm cover found as described above. Nothing is sent in Private Mode, or if Discord is not installed or not running.

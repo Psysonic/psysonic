@@ -96,14 +96,25 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/pkg
+          # Pin the source tarball the gate step downloaded, so makepkg verifies
+          # what users build instead of skipping the integrity check.
+          sum=$(sha256sum /tmp/src.tar.gz | awk '{print $1}')
+          echo "source sha256: $sum"
           sed -e "s/^pkgver=.*/pkgver=$VERSION/" -e "s/^pkgrel=.*/pkgrel=1/" \
+            -e "s/^sha256sums=.*/sha256sums=('$sum')/" \
             repo/packages/aur/PKGBUILD > /tmp/pkg/PKGBUILD
           grep -q "^pkgver=$VERSION$" /tmp/pkg/PKGBUILD
+          grep -q "^sha256sums=('$sum')$" /tmp/pkg/PKGBUILD
           # makepkg refuses to run as root.
           useradd -m builder
           chown -R builder /tmp/pkg
           su builder -c "cd /tmp/pkg && makepkg --printsrcinfo > .SRCINFO"
           grep -q "pkgver = $VERSION" /tmp/pkg/.SRCINFO
+          grep -q "sha256sums = $sum" /tmp/pkg/.SRCINFO
+          if grep -n SKIP /tmp/pkg/PKGBUILD /tmp/pkg/.SRCINFO; then
+            echo "::error::checksum still SKIP - refusing to publish"
+            exit 1
+          fi
           cat /tmp/pkg/.SRCINFO
 
       - name: Push to the AUR
@@ -125,7 +136,10 @@ jobs:
             exit 1
           fi
           cp /tmp/aur_host ~/.ssh/known_hosts
-          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          # The job runs in a container where HOME is /github/home, but ssh
+          # looks up ~/.ssh by the root user's home (/root). Point it at the
+          # pinned file explicitly so strict host key checking can find it.
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes"
           git clone ssh://aur@aur.archlinux.org/psysonic.git /tmp/aur
           echo "--- AUR clone vs. new PKGBUILD:"
           diff -u /tmp/aur/PKGBUILD /tmp/pkg/PKGBUILD || true
@@ -152,8 +166,8 @@ jobs:
         run: |
           set -euo pipefail
           cd repo
-          if grep -q "^pkgver=$VERSION$" packages/aur/PKGBUILD; then
-            echo "packages/aur/PKGBUILD already at $VERSION."
+          if cmp -s /tmp/pkg/PKGBUILD packages/aur/PKGBUILD; then
+            echo "packages/aur/PKGBUILD already matches the AUR package for $VERSION."
             exit 0
           fi
           branch="chore/aur-pkgbuild-$VERSION"

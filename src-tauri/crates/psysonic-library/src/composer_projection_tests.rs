@@ -68,6 +68,89 @@ fn parses_nested_and_flat_composer_credits() {
 }
 
 #[test]
+fn parses_navidrome_native_participant_composers() {
+    // Navidrome's native `/api/song` row: `participants` is keyed by role and each
+    // entry is a flattened artist (`id`, `name`, optional `subRole`), not an
+    // OpenSubsonic `contributors` entry.
+    let raw = serde_json::json!({
+        "participants": {
+            "artist": [{ "id": "a1", "name": "Performer" }],
+            "composer": [
+                { "id": "c1", "name": "One", "missing": false },
+                { "id": "c2", "name": "Two", "subRole": "music" },
+                { "artist": { "id": "c3", "name": "Three" } },
+                { "id": "", "name": "Missing" }
+            ],
+            "lyricist": [{ "id": "l1", "name": "Lyricist" }]
+        }
+    });
+    assert_eq!(
+        extract_composer_credits(&raw.to_string()),
+        vec![
+            ComposerCredit {
+                id: "c1".into(),
+                name: "One".into()
+            },
+            ComposerCredit {
+                id: "c2".into(),
+                name: "Two".into()
+            },
+            ComposerCredit {
+                id: "c3".into(),
+                name: "Three".into()
+            },
+        ]
+    );
+}
+
+#[test]
+fn native_and_open_subsonic_credits_for_one_composer_dedupe() {
+    let raw = serde_json::json!({
+        "contributors": [{ "role": "composer", "artist": { "id": "c1", "name": "One" } }],
+        "participants": { "composer": [{ "id": "c1", "name": "One" }] }
+    });
+    assert_eq!(
+        extract_composer_credits(&raw.to_string()),
+        vec![ComposerCredit {
+            id: "c1".into(),
+            name: "One".into()
+        }]
+    );
+}
+
+#[test]
+fn native_navidrome_ingest_projects_composers() {
+    let store = LibraryStore::open_in_memory();
+    let native = serde_json::json!({
+        "id": "t1",
+        "title": "Song",
+        "album": "Album",
+        "albumId": "a1",
+        "artist": "Performer",
+        "artistId": "p1",
+        "albumArtist": "Performer",
+        "duration": 120.0,
+        "libraryId": 1,
+        "participants": {
+            "artist": [{ "id": "p1", "name": "Performer" }],
+            "albumartist": [{ "id": "p1", "name": "Performer" }],
+            "composer": [{ "id": "c1", "name": "Composer", "missing": false }]
+        }
+    });
+    let row = crate::sync::mapping::navidrome_song_to_track_row("s1", &native, 1, None).unwrap();
+    TrackRepository::new(&store).upsert_batch(&[row]).unwrap();
+    let composers: Vec<(String, String)> = store
+        .with_conn("test", |conn| {
+            let mut stmt =
+                conn.prepare("SELECT composer_id, composer_name FROM composer_album_projection")?;
+            let mapped = stmt.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+            mapped.collect()
+        })
+        .unwrap();
+    assert_eq!(composers, vec![("c1".into(), "Composer".into())]);
+}
+
+#[test]
 fn ingest_dedupes_album_credit_and_removes_stale_composer() {
     let store = LibraryStore::open_in_memory();
     let repo = TrackRepository::new(&store);

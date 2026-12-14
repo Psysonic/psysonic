@@ -1,6 +1,6 @@
 // Module-level TTL caches (shared across mounts).
-// Used by NowPlaying subcomponents to avoid hammering Subsonic / Last.fm /
-// Bandsintown on every track / artist change.
+// Used by NowPlaying subcomponents to avoid hammering Subsonic / Last.fm
+// on every track / artist change.
 
 export const CACHE_TTL_MS = 5 * 60 * 1000;
 

@@ -126,8 +126,6 @@ export const help = {
   a39: '設定 → 連携 → Music Network。1 つ以上の scrobble サービス (Last.fm、Libre.fm、Rocksky、ListenBrainz、Maloja、または任意の GNU FM 互換サーバー) に接続できます。Navidrome 側の設定は不要です。scrobbling が有効な接続済みサービスはすべて再生を受け取ります。マスターの "Scrobble を有効化" スイッチで全体の送信をオン/オフします。Music Network で設定した割合 (デフォルト 50%) に達すると scrobble が送信されます。詳細設定では、現在のトラックをすぐに送信するプレイヤー操作も表示できます。対応サービスでは開始時に now-playing ping が送信されます。1 つのサービスをプライマリにします。お気に入りトラック、類似アーティスト、再生統計はそこから読み取られます。ヒント: Navidrome サーバーがすでにサービス (例: Maloja) へ scrobble している場合、同じサービスをここでも接続しないでください。重複 scrobble になります。',
   q40: 'Discord Rich Presence は？',
   a40: '設定 → 連携 → Discord で現在のトラックを Discord プロフィールに表示します。アプリアイコン、サーバーのカバーアート (getAlbumInfo2 経由。公開到達可能なサーバーが必要)、Apple Music カバーから選べます。表示文字列 (details、state、tooltip) はトークンテンプレートでカスタマイズできます。',
-  q41: 'Bandsintown ツアー日程は？',
-  a41: '設定 → 連携 → Now-Playing Info でオプトインします。すると Now Playing ページの Now Playing タブに、再生中アーティストの今後のツアー日程が Bandsintown widget API 経由で表示されます。既定ではオフで、有効にするまでリクエストは行われません。',
   q42: 'インターネットラジオでライブストリームを再生できますか？',
   a42: 'インターネットラジオ (サイドバー) は、Navidrome サーバーに保存された任意のライブストリームを再生します (ラジオ局は Navidrome 管理 UI から追加)。再生はブラウザーの HTML5 オーディオエンジンを通るため、ほとんどの EQ / Replay Gain / Loudness 設定はラジオには適用されませんが、ICY メタデータ (現在の曲名) は表示されます。MP3、AAC、OGG Vorbis、多くの HLS ストリームに対応します。コーデック対応はプラットフォームに依存します。',
   q43: '接続テストに失敗します。どうすればいいですか？',

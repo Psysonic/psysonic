@@ -6,14 +6,12 @@
 //! - `navidrome`   — Navidrome's native REST API (admin: users/playlists/covers/queries)
 //! - `subsonic`    — Subsonic REST surface for the library-sync engine
 //! - `remote`      — radio-browser, last.fm, ICY-meta probe, generic CORS proxy
-//! - `bandsintown` — bandsintown events for an artist
 
 // Re-export the logging facade so submodules keep using
 // `crate::app_eprintln!()` and `crate::app_deprintln!()`.
 pub use psysonic_core::{app_deprintln, app_eprintln, logging};
 
 pub mod album_art;
-pub mod bandsintown;
 pub mod discord;
 pub mod navidrome;
 pub mod remote;

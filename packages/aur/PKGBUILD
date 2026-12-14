@@ -1,6 +1,6 @@
 # Maintainer: Psychotoxic <psychotoxic@gmx.de>
 pkgname=psysonic
-pkgver=1.56.0
+pkgver=1.57.0
 pkgrel=1
 pkgdesc="Desktop music player for Subsonic API-compatible servers (Navidrome, Gonic, etc.)"
 arch=('x86_64')
@@ -31,7 +31,7 @@ makedepends=(
   'cmake'
 )
 source=("$pkgname-$pkgver.tar.gz::https://github.com/Psysonic/psysonic/archive/refs/tags/app-v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('db050c6b17a25b25df0004ce9abcd2850de27a7a261edd1b56e3cead3bff0a94')
 
 build() {
   cd "psysonic-app-v$pkgver"
@@ -44,6 +44,12 @@ build() {
   # is hardcoded into rustc itself (not just makepkg.conf RUSTFLAGS), so a
   # string substitution is a no-op.  Appending -C link-arg=-fuse-ld=bfd works
   # because the last -fuse-ld=* flag passed to cc wins.
+  #
+  # Arch's clean-chroot build config (devtools, extra-x86_64-build) adds
+  # -Wl,--icf=safe to RUSTFLAGS. That option exists only in lld, so ld.bfd
+  # rejects it; drop it before switching the linker.
+  RUSTFLAGS="${RUSTFLAGS//-C link-arg=-Wl,--icf=safe/}"
+  RUSTFLAGS="${RUSTFLAGS//-Clink-arg=-Wl,--icf=safe/}"
   export RUSTFLAGS="${RUSTFLAGS} -C link-arg=-fuse-ld=bfd"
 
   # CachyOS sets -flto=auto in CFLAGS.  ring compiles its C/asm objects via the

@@ -44,6 +44,8 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          # Match the LLVM tools used by the Rust coverage runtime.
+          coverageLlvm = pkgs.rustc.llvmPackages.llvm;
           gstPlugins = with pkgs.gst_all_1; [
             gstreamer
             gst-plugins-base
@@ -60,7 +62,7 @@
             clippy
             rustfmt
             cargo-llvm-cov
-            llvmPackages.llvm
+            coverageLlvm
             jq
             cmake
             pkg-config
@@ -88,8 +90,8 @@
             export LD_LIBRARY_PATH="${pkgs.libayatana-appindicator}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
             export GST_PLUGIN_PATH="${gstPluginPath}''${GST_PLUGIN_PATH:+:$GST_PLUGIN_PATH}"
             export GIO_EXTRA_MODULES="${pkgs.glib-networking}/lib/gio/modules''${GIO_EXTRA_MODULES:+:$GIO_EXTRA_MODULES}"
-            export LLVM_COV="${pkgs.llvmPackages.llvm}/bin/llvm-cov"
-            export LLVM_PROFDATA="${pkgs.llvmPackages.llvm}/bin/llvm-profdata"
+            export LLVM_COV="${coverageLlvm}/bin/llvm-cov"
+            export LLVM_PROFDATA="${coverageLlvm}/bin/llvm-profdata"
             unset CI
           '';
 

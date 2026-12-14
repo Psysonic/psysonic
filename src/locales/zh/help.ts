@@ -116,8 +116,6 @@ export const help = {
   a39: '设置 → 集成 → Music Network。连接一个或多个 scrobble 服务（Last.fm、Libre.fm、Rocksky、ListenBrainz、Maloja 或任何兼容 GNU FM 的服务器）— 无需 Navidrome 配置。每个启用了 scrobble 的已连接服务都会收到播放记录；主开关“启用 scrobble”可统一开启或关闭整个分发。播放进度达到 Music Network 中设置的百分比（默认 50 %）后发送一次 scrobble；高级设置还可显示一个播放器控件，用于立即提交当前曲目。在支持的服务上，now-playing 状态在开始时发送。其中一个服务是您的主服务 — 喜欢的曲目、相似艺术家和收听统计都来自它。提示：如果您的 Navidrome 服务器已经向某个服务（如 Maloja）scrobble，请不要在此再连接同一服务，否则会产生重复的 scrobble。',
   q40: 'Discord Rich Presence？',
   a40: '设置 → 集成 → Discord 在您的 Discord 个人资料上显示当前曲目。在应用图标、您服务器的封面（通过 getAlbumInfo2 — 需要可公开访问的服务器）或 Apple Music 封面之间选择。使用令牌模板自定义显示字符串（详细信息、状态、提示）。',
-  q41: 'Bandsintown 巡演日期？',
-  a41: '在设置 → 集成 → Now-Playing Info 中选择启用。然后 Now Playing 页面上的 Now Playing 选项卡通过 Bandsintown widget API 显示正在播放艺术家的即将到来的巡演日期。默认关闭 — 在您启用之前不发出任何请求。',
   q42: 'Internet Radio — 播放实时流？',
   a42: 'Internet Radio（侧边栏）播放存储在您 Navidrome 服务器上的任何实时流（通过 Navidrome 管理 UI 添加电台）。播放通过浏览器 HTML5 音频引擎运行 — 大多数 EQ / Replay Gain / Loudness 设置不适用于电台，但 ICY 元数据（当前歌曲名）会显示。支持 MP3、AAC、OGG Vorbis 和大多数 HLS 流；编解码器支持取决于平台。',
   q43: '连接测试失败 — 怎么办？',

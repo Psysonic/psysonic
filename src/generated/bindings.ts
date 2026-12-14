@@ -425,6 +425,8 @@ export const commands = {
 	 *  Downloads a server-generated ZIP (album/playlist) directly to disk via streaming.
 	 *  Emits `download:zip:progress` events every 500 ms so the frontend can show
 	 *  live MB-counter without holding any binary data in the WebView process.
+	 *  The target must be a `.zip` file in an existing folder; an existing file is
+	 *  never overwritten (the download gets a ` (n)` suffix instead).
 	 *  Returns the final destination path on success.
 	 */
 	downloadZip: (id: string, url: string, destPath: string) => typedError<string, string>(__TAURI_INVOKE("download_zip", { id, url, destPath })),
@@ -443,6 +445,8 @@ export const commands = {
 	 *  Opens a directory in the OS file manager (Explorer / Finder / Nautilus).
 	 *  Uses platform-specific process spawning — tauri-plugin-shell's open() only
 	 *  allows https:// URLs per the capability scope and fails silently for paths.
+	 *  Only plain directories are accepted: the same launchers would run a file
+	 *  or an app bundle.
 	 */
 	openFolder: (path: string) => typedError<null, string>(__TAURI_INVOKE("open_folder", { path })),
 	/**
@@ -569,6 +573,12 @@ export const commands = {
 	 */
 	tailRuntimeLogs: (afterSeq: number | null, max: number | null) => __TAURI_INVOKE<LogTailDto>("tail_runtime_logs", { afterSeq, max }),
 	exportRuntimeLogs: (path: string) => typedError<number, string>(__TAURI_INVOKE("export_runtime_logs", { path })),
+	/**
+	 *  Saves a PNG as a new file in `folder` and returns its path. The name is
+	 *  reduced to a plain `.png` file name, an existing file is never replaced
+	 *  (a ` (n)` suffix is added instead), and the bytes must be a PNG.
+	 */
+	writeExportPng: (folder: string, fileName: string, bytes: number[]) => typedError<string, string>(__TAURI_INVOKE("write_export_png", { folder, fileName, bytes })),
 	frontendDebugLog: (scope: string, message: string) => typedError<null, string>(__TAURI_INVOKE("frontend_debug_log", { scope, message })),
 	setSubsonicWireUserAgent: (userAgent: string, windowLabel: string) => typedError<null, string>(__TAURI_INVOKE("set_subsonic_wire_user_agent", { userAgent, windowLabel })),
 	performanceCpuSnapshot: (includeThreadGroups: boolean | null) => typedError<PerformanceCpuSnapshot, string>(__TAURI_INVOKE("performance_cpu_snapshot", { includeThreadGroups })),
@@ -846,13 +856,6 @@ export const commands = {
 	colors: { [key in string]: string },
 } | null, string>(__TAURI_INVOKE("read_desktop_palette")),
 	libraryAnalysisBackfillConfigure: (enabled: boolean, serverIndexKey: string, libraryServerId: string, serverUrl: string, username: string, password: string, workers: number) => typedError<null, string>(__TAURI_INVOKE("library_analysis_backfill_configure", { enabled, serverIndexKey, libraryServerId, serverUrl, username, password, workers })),
-	/**
-	 *  Fetch upcoming Bandsintown events for an artist by name.
-	 *  `Ok(vec![])` means the artist has no upcoming shows. Any failure (network,
-	 *  non-2xx status, unexpected body, withheld list) is an error, so the UI can
-	 *  hide the tour section instead of claiming there are no shows.
-	 */
-	fetchBandsintownEvents: (artistName: string) => typedError<BandsintownEvent[], string>(__TAURI_INVOKE("fetch_bandsintown_events", { artistName })),
 	uploadPlaylistCover: (serverUrl: string, playlistId: string, username: string, password: string, fileBytes: number[], mimeType: string) => typedError<null, string>(__TAURI_INVOKE("upload_playlist_cover", { serverUrl, playlistId, username, password, fileBytes, mimeType })),
 	uploadRadioCover: (serverUrl: string, radioId: string, username: string, password: string, fileBytes: number[], mimeType: string) => typedError<null, string>(__TAURI_INVOKE("upload_radio_cover", { serverUrl, radioId, username, password, fileBytes, mimeType })),
 	uploadArtistImage: (serverUrl: string, artistId: string, username: string, password: string, fileBytes: number[], mimeType: string) => typedError<null, string>(__TAURI_INVOKE("upload_artist_image", { serverUrl, artistId, username, password, fileBytes, mimeType })),
@@ -1087,17 +1090,6 @@ export type ArtifactInputDto = {
 export type AudioOutputDeviceEntry = {
 	key: string,
 	label: string,
-};
-
-export type BandsintownEvent = {
-	datetime: string,
-	venue_name: string,
-	venue_city: string,
-	venue_region: string,
-	venue_country: string,
-	url: string,
-	on_sale_datetime: string,
-	lineup: string[],
 };
 
 /**

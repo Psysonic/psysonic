@@ -9,7 +9,6 @@ export type NpCardId =
   | 'credits'
   | 'artist'
   | 'discography'
-  | 'tour'
   | 'visualizer';
 
 export interface NpCardConfig {
@@ -18,7 +17,7 @@ export interface NpCardConfig {
   visible: boolean;
 }
 
-export const NP_CARD_IDS: NpCardId[] = ['album', 'topSongs', 'credits', 'artist', 'discography', 'tour', 'visualizer'];
+export const NP_CARD_IDS: NpCardId[] = ['album', 'topSongs', 'credits', 'artist', 'discography', 'visualizer'];
 
 export const DEFAULT_NP_LAYOUT: NpCardConfig[] = [
   { id: 'visualizer',  column: 'left',  visible: true },
@@ -27,7 +26,6 @@ export const DEFAULT_NP_LAYOUT: NpCardConfig[] = [
   { id: 'credits',     column: 'left',  visible: true },
   { id: 'artist',      column: 'right', visible: true },
   { id: 'discography', column: 'right', visible: true },
-  { id: 'tour',        column: 'right', visible: true },
 ];
 
 /** Runtime feature filtering keeps optional cards out of the layout UI without

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Check, Image as ImageIcon, Info, Sparkles, Wifi } from 'lucide-react';
+import { AlertTriangle, Check, Image as ImageIcon, Sparkles, Wifi } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import {
   DEFAULT_DISCORD_TEMPLATE_DETAILS,
@@ -215,23 +215,6 @@ export function IntegrationsTab() {
               }}
               moveUpLabel={t('settings.backdropMoveUp')}
               moveDownLabel={t('settings.backdropMoveDown')}
-            />
-          </SettingsGroup>
-        </div>
-      </SettingsSubSection>
-
-      {/* Bandsintown */}
-      <SettingsSubSection
-        title={t('settings.enableBandsintown')}
-        icon={<Info size={16} />}
-      >
-        <div className="settings-card">
-          <SettingsGroup>
-            <SettingsToggle
-              desc={t('settings.enableBandsintownDesc')}
-              ariaLabel={t('settings.enableBandsintown')}
-              checked={auth.enableBandsintown}
-              onChange={auth.setEnableBandsintown}
             />
           </SettingsGroup>
         </div>
