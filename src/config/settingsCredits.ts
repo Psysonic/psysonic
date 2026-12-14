@@ -709,6 +709,7 @@ const CONTRIBUTOR_ENTRIES = [
     since: '1.57.0',
     contributions: [
       'Mini player — button to reset its size and position (PR #1938)',
+      'Mini player — choose where it opens on screen (PR #1940)',
     ],
   },
 ] as const;

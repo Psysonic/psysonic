@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Added
 
+### Mini player: choose where it opens
+
+**By [@NachoPola16](https://github.com/NachoPola16), PR [#1940](https://github.com/Psysonic/psysonic/pull/1940), requested in [#1892](https://github.com/Psysonic/psysonic/issues/1892)**
+
+* **Settings → Appearance → Mini player position** places the mini player in one of the four corners or centred at the top or bottom of the screen. It opens there, the reset button sends it there, and changing the setting moves it right away. Bottom right stays the default.
+* Not shown on tiling window managers, which place windows themselves.
+
 ### AutoDJ — gapless album playback
 
 **By [@cucadmuh](https://github.com/cucadmuh), PR [#1956](https://github.com/Psysonic/psysonic/pull/1956)**
