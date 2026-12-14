@@ -1113,6 +1113,8 @@ pub async fn audio_chain_preload(
         duration_secs,
         replay_gain_linear: gain_linear,
         base_volume: volume.clamp(0.0, 1.0),
+        fadeout_trigger: built.fadeout_trigger,
+        fadeout_samples: built.fadeout_samples,
         source_done: done_next,
         cancel,
         sample_counter: chain_counter,

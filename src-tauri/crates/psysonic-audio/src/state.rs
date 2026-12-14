@@ -86,6 +86,9 @@ pub(crate) struct ChainedInfo {
     pub(crate) duration_secs: f64,
     pub(crate) replay_gain_linear: f32,
     pub(crate) base_volume: f32,
+    /// Outgoing fade controls when this successor later leaves via AutoDJ.
+    pub(crate) fadeout_trigger: Arc<AtomicBool>,
+    pub(crate) fadeout_samples: Arc<AtomicU64>,
     /// Set by NotifyingSource when this chained track's source is exhausted.
     pub(crate) source_done: Arc<AtomicBool>,
     /// Stops this queued source when preload configuration is invalidated,

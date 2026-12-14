@@ -322,6 +322,8 @@ async fn done_with_chained_info_swaps_to_chain_and_emits_track_switched() {
     h.done.store(true, Ordering::SeqCst);
     let chain_url = "psysonic-local:///next/track.flac".to_string();
     let chained_done = Arc::new(AtomicBool::new(false));
+    let chained_fade_trigger = Arc::new(AtomicBool::new(false));
+    let chained_fade_samples = Arc::new(AtomicU64::new(0));
     *h.chained.lock().unwrap() = Some(ChainedInfo {
         url: chain_url.clone(),
         analysis_track_id: Some("next-track".into()),
@@ -342,6 +344,8 @@ async fn done_with_chained_info_swaps_to_chain_and_emits_track_switched() {
         duration_secs: 200.0,
         replay_gain_linear: 1.0,
         base_volume: 1.0,
+        fadeout_trigger: chained_fade_trigger.clone(),
+        fadeout_samples: chained_fade_samples.clone(),
         source_done: chained_done.clone(),
         cancel: Arc::new(AtomicBool::new(false)),
         sample_counter: Arc::new(AtomicU64::new(0)),
@@ -356,6 +360,18 @@ async fn done_with_chained_info_swaps_to_chain_and_emits_track_switched() {
     assert!(h.gapless_switch_at.load(Ordering::SeqCst) > 0);
     assert_eq!(h.sample_rate.load(Ordering::Relaxed), 96_000);
     assert_eq!(h.channels.load(Ordering::Relaxed), 1);
+    {
+        let current = h.current.lock().unwrap();
+        // A later AutoDJ sink swap must trigger the successor's fade.
+        assert!(Arc::ptr_eq(
+            current.fadeout_trigger.as_ref().unwrap(),
+            &chained_fade_trigger
+        ));
+        assert!(Arc::ptr_eq(
+            current.fadeout_samples.as_ref().unwrap(),
+            &chained_fade_samples
+        ));
+    }
     {
         let formats = emitter.formats.lock().unwrap();
         assert_eq!(formats.len(), 1);
@@ -386,6 +402,8 @@ async fn gapless_transition_publishes_the_successor_counter() {
         duration_secs: 200.0,
         replay_gain_linear: 1.0,
         base_volume: 1.0,
+        fadeout_trigger: Arc::new(AtomicBool::new(false)),
+        fadeout_samples: Arc::new(AtomicU64::new(0)),
         source_done: Arc::new(AtomicBool::new(false)),
         cancel: Arc::new(AtomicBool::new(false)),
         sample_counter: successor_counter.clone(),
@@ -425,6 +443,8 @@ async fn gapless_transition_clears_stale_streaming_seek() {
         duration_secs: 200.0,
         replay_gain_linear: 1.0,
         base_volume: 1.0,
+        fadeout_trigger: Arc::new(AtomicBool::new(false)),
+        fadeout_samples: Arc::new(AtomicU64::new(0)),
         source_done: chained_done.clone(),
         cancel: Arc::new(AtomicBool::new(false)),
         sample_counter: Arc::new(AtomicU64::new(0)),
