@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## Fixed
+
+### AUR package verifies its source
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1952](https://github.com/Psysonic/psysonic/pull/1952)**
+
+* The `psysonic` AUR package now checks the sha256 of the downloaded release source instead of skipping the check. Already applied to 1.57.0; no rebuild needed.
+
 
 ## [1.57.0]
 
