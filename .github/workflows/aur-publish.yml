@@ -125,7 +125,10 @@ jobs:
             exit 1
           fi
           cp /tmp/aur_host ~/.ssh/known_hosts
-          export GIT_SSH_COMMAND="ssh -i ~/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          # The job runs in a container where HOME is /github/home, but ssh
+          # looks up ~/.ssh by the root user's home (/root). Point it at the
+          # pinned file explicitly so strict host key checking can find it.
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes"
           git clone ssh://aur@aur.archlinux.org/psysonic.git /tmp/aur
           echo "--- AUR clone vs. new PKGBUILD:"
           diff -u /tmp/aur/PKGBUILD /tmp/pkg/PKGBUILD || true
