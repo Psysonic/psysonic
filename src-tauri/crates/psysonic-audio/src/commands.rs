@@ -1083,7 +1083,13 @@ pub async fn audio_chain_preload(
                 != u32::from(config.channel_count().get()))
     {
         drop(chained);
-        restore_chain_preload_if_current(&state, snapshot, &url, &raw_bytes, local_original_verified);
+        restore_chain_preload_if_current(
+            &state,
+            snapshot,
+            &url,
+            &raw_bytes,
+            local_original_verified,
+        );
         return Ok(());
     }
     {
