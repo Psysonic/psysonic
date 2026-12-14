@@ -40,6 +40,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Building the `psysonic` AUR package with `extra-x86_64-build` no longer fails at the linking step.
 
+### Gapless — no Hi-Res stutter while the next track loads
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1957](https://github.com/Psysonic/psysonic/pull/1957)**
+
+* Preparing the next track no longer interrupts the current song to change the audio output rate.
+
 
 ## [1.57.0]
 
