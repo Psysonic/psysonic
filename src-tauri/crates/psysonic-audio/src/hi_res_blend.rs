@@ -3,17 +3,15 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tauri::{AppHandle, State};
 
 use super::engine::AudioEngine;
 use super::play_input::{url_format_hint, PlayInput};
-use super::playback_rate::raw_counter_samples_for_content_position;
 use super::source_build::{
     build_playback_source_with_probe_fallback, BuildSourceArgs, PlaybackSource,
 };
-use super::state::install_current_source_done;
 use super::stream::LocalFileSource;
 
 const BLEND_44100: u32 = 44_100;
@@ -34,6 +32,20 @@ pub(crate) fn blend_rate_hz(
         BLEND_44100 | BLEND_88200 | BLEND_96000 => Some(raw),
         _ => Some(BLEND_44100),
     }
+}
+
+/// AutoDJ album chaining keeps the rate of the playing source: entering an
+/// album run may follow a manual native-rate start or an AutoDJ blend.
+pub(crate) fn gapless_preload_rate_hz(
+    hi_res_enabled: bool,
+    configured_rate: Option<u32>,
+    album_only: bool,
+    requested_stream_rate: u32,
+) -> Option<u32> {
+    if hi_res_enabled && album_only && requested_stream_rate > 0 {
+        return Some(requested_stream_rate);
+    }
+    blend_rate_hz(hi_res_enabled, true, configured_rate)
 }
 
 pub(crate) struct OutgoingBlendSnapshot {
@@ -243,147 +255,26 @@ pub(crate) async fn spawn_outgoing_blend_resample(
     Ok(())
 }
 
-/// Rebuild the **current** track on a freshly opened blend-rate stream (gapless
-/// chain realign) so the next source can append to the same sink.
-pub(crate) async fn rebuild_current_track_at_blend_rate(
-    app: &AppHandle,
-    state: &State<'_, AudioEngine>,
-    snap: &OutgoingBlendSnapshot,
-    blend_rate: u32,
-    gen: u64,
-) -> Result<(), String> {
-    if state.generation.load(Ordering::SeqCst) != gen {
-        return Ok(());
-    }
-
-    let play_input = resolve_cached_play_input(state, &snap.url).ok_or_else(|| {
-        format!(
-            "[hi-res-blend] current track not cached for gapless realign: {}",
-            snap.url
-        )
-    })?;
-
-    let done_flag = Arc::new(AtomicBool::new(false));
-    let format_hint = url_format_hint(&snap.url);
-    let stream_format_suffix: Option<String> = snap
-        .url
-        .rsplit('.')
-        .next()
-        .and_then(|e| e.split('?').next())
-        .map(|s| s.to_lowercase());
-    let resume_server = super::helpers::current_playback_server_id_str(state);
-
-    let ps: PlaybackSource = build_playback_source_with_probe_fallback(
-        play_input,
-        BuildSourceArgs {
-            url: &snap.url,
-            gen,
-            clock_generation: snap.clock_generation,
-            cache_id_for_tasks: snap.analysis_track_id.as_deref(),
-            server_id: Some(resume_server.as_str()),
-            url_format_hint: format_hint.as_deref(),
-            stream_format_suffix: stream_format_suffix.as_deref(),
-            done_flag: done_flag.clone(),
-            fade_in_dur: Duration::from_millis(5),
-            hi_res_enabled: true,
-            resample_target_hz: blend_rate,
-            duration_hint: snap.duration_secs,
-        },
-        state,
-        app,
-    )
-    .await?;
-
-    if state.generation.load(Ordering::SeqCst) != gen {
-        return Ok(());
-    }
-
-    state
-        .current_sample_rate
-        .store(ps.built.output_rate, Ordering::Relaxed);
-    state
-        .current_channels
-        .store(ps.built.output_channels as u32, Ordering::Relaxed);
-
-    let (sink, stream_attach) = super::engine::connect_new_player(state)?;
-    if state.generation.load(Ordering::SeqCst) != gen {
-        return Ok(());
-    }
-    let effective_volume = (snap.base_volume * snap.gain_linear).clamp(0.0, 1.0);
-    sink.set_volume(effective_volume);
-    sink.pause();
-    let config = state
-        .stream_handle
-        .lock()
-        .unwrap()
-        .as_ref()
-        .map(|handle| *handle.config())
-        .ok_or_else(|| "[hi-res-blend] gapless realign lost its output stream".to_string())?;
-    sink.append(super::sources::gapless_output_source(
-        ps.built.source,
-        config.channel_count(),
-        config.sample_rate(),
-    ));
-
-    if ps.is_seekable && snap.position_secs > 0.05 {
-        let target = Duration::from_secs_f64(snap.position_secs.max(0.0));
-        sink.try_seek(target)
-            .map_err(|e| format!("[hi-res-blend] gapless realign seek failed: {e}"))?;
-    }
-
-    let commit_guard = state.playback_commit_lock.lock().unwrap();
-    if state.generation.load(Ordering::SeqCst) != gen {
-        return Ok(());
-    }
-    state.pending_seek.lock().unwrap().clear_generation(gen);
-
-    {
-        let mut cur = state.current.lock().unwrap();
-        cur.sink = Some(sink.clone());
-        cur.duration_secs = ps.built.duration_secs;
-        cur.seek_offset = snap.position_secs;
-        cur.play_started = Some(Instant::now());
-        cur.paused_at = None;
-        cur.replay_gain_linear = snap.gain_linear;
-        cur.base_volume = snap.base_volume;
-        cur.fadeout_trigger = Some(ps.built.fadeout_trigger);
-        cur.fadeout_samples = Some(ps.built.fadeout_samples);
-        cur.streaming_seek = None;
-        // The rebuilt source counts into `samples_played` again, in the same generation.
-        *state.chained_sample_counter.lock().unwrap() = None;
-        // Publish the recovered offset before releasing the paused source.
-        state.samples_played.store(
-            raw_counter_samples_for_content_position(
-                snap.position_secs,
-                ps.built.output_rate,
-                ps.built.output_channels as u32,
-                &state.playback_rate,
-            ),
-            Ordering::Relaxed,
-        );
-        sink.play();
-    }
-    drop(stream_attach);
-    drop(commit_guard);
-    if !install_current_source_done(
-        &state.current_source_done,
-        &state.generation,
-        gen,
-        done_flag,
-    ) {
-        return Ok(());
-    }
-
-    crate::app_deprintln!(
-        "[hi-res-blend] gapless realigned current track at {blend_rate} Hz from {:.2}s",
-        snap.position_secs
-    );
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn album_gapless_preload_preserves_the_active_rate() {
+        assert_eq!(
+            gapless_preload_rate_hz(true, Some(96_000), true, 44_100),
+            Some(44_100)
+        );
+        assert_eq!(
+            gapless_preload_rate_hz(true, Some(96_000), false, 44_100),
+            Some(96_000)
+        );
+        assert_eq!(
+            gapless_preload_rate_hz(false, Some(96_000), true, 44_100),
+            None
+        );
+    }
+    use std::time::Instant;
 
     #[test]
     fn blend_rate_inactive_without_hi_res_or_transition() {
