@@ -816,7 +816,7 @@ mod tests {
     #[test]
     fn resolve_cache_dir_uses_default_root_when_custom_dir_is_empty_string() {
         let dir = tempfile::tempdir().unwrap();
-        // Empty custom_dir is treated as None — Frank's frontend may pass "".
+        // Empty custom_dir is treated as None — the frontend may pass "".
         let resolved = resolve_offline_cache_dir(Some(""), "server-A", dir.path()).unwrap();
         assert_eq!(resolved, dir.path().join(legacy_safe_segment("server-A")));
     }

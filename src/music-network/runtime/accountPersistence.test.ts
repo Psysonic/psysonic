@@ -7,7 +7,7 @@ const newId = () => 'fixed-id';
 describe('migrateLegacyLastfm', () => {
   it('creates a Last.fm account and primary from a legacy session, without data loss', () => {
     const result = migrateLegacyLastfm(
-      { lastfmSessionKey: 'sk-abc', lastfmUsername: 'frank', scrobblingEnabled: true },
+      { lastfmSessionKey: 'sk-abc', lastfmUsername: 'user', scrobblingEnabled: true },
       newId,
     );
     expect(result.accounts).toHaveLength(1);
@@ -15,7 +15,7 @@ describe('migrateLegacyLastfm', () => {
     expect(acc.presetId).toBe('lastfm');
     expect(acc.wireId).toBe('audioscrobbler_v2');
     expect(acc.sessionKey).toBe('sk-abc');
-    expect(acc.username).toBe('frank');
+    expect(acc.username).toBe('user');
     // bundled Last.fm credentials are filled from the preset
     expect(acc.apiKey).not.toBe('');
     expect(acc.apiSecret).not.toBe('');
