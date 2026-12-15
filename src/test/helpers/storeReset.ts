@@ -30,6 +30,7 @@ import { resetServerReachabilitySnapshot } from '@/lib/network/serverReachabilit
 import { _resetPlaybackAlternativeStoreForTest } from '@/features/playback/store/playbackAlternativeStore';
 import { _resetShareSettingsStoreForTest } from '@/features/share/store/shareSettingsStore';
 import { _resetPlayQueueSyncSettingsStoreForTest } from '@/features/playback/store/playQueueSyncSettingsStore';
+import { _resetOwedServerPlaysForTest } from '@/features/playback/store/owedServerPlaysStore';
 import { _resetPrivateModeForTest } from '@/features/privateMode/privateModeStore';
 
 const INITIAL_PLAYER_STATE = usePlayerStore.getState();
@@ -66,4 +67,5 @@ export function resetAllStores(): void {
   _resetShareSettingsStoreForTest();
   _resetPlayQueueSyncSettingsStoreForTest();
   _resetPrivateModeForTest();
+  _resetOwedServerPlaysForTest();
 }

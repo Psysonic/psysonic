@@ -23,7 +23,7 @@ import {
 const testState = vi.hoisted(() => ({ windowHidden: false }));
 const canvasProps = vi.hoisted(() => vi.fn());
 
-vi.mock('@/features/visualizer/components/VisualizerCanvas', () => ({
+vi.mock('@/features/visualizer/components/LazyVisualizerCanvas', () => ({
   default: (props: { paused?: boolean; className?: string; artUrl: string; artKey: string }) => {
     canvasProps(props);
     return (

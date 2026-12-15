@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Enable **Gapless album playback** in AutoDJ to preserve the original joins between consecutive tracks on an album, even when only part of the album is queued.
 
+### Themes: spectrum analyzer in the home hero
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1960](https://github.com/Psysonic/psysonic/pull/1960)**
+
+* A theme can now show the live spectrum analyzer in the large album banner on the home page. It runs while music plays, with or without the banner's background image. Themes that don't use it look the same as before.
+
 ## Fixed
 
 ### AUR package verifies its source
@@ -45,6 +51,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **By [@cucadmuh](https://github.com/cucadmuh), PR [#1957](https://github.com/Psysonic/psysonic/pull/1957)**
 
 * Preparing the next track no longer interrupts the current song to change the audio output rate.
+
+### Offline plays reach your server later
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1958](https://github.com/Psysonic/psysonic/pull/1958), reported by HiveMind on Discord**
+
+* Songs you play while your server is unreachable are now reported once the connection returns, with the time you actually listened, so they show up in Navidrome's recently played list and play counts. They are kept across restarts.
 
 
 ## [1.57.0]

@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware';
 import {
   VISUALIZER_MODES,
   type VisualizerMode,
-} from '@/features/visualizer/utils/visualizerRenderers';
+} from '@/features/visualizer/utils/visualizerModes';
 
 /** Emit rates offered in settings. Rust clamps to 10..90 regardless. */
 export const VISUALIZER_FPS_OPTIONS = [30, 45, 60] as const;

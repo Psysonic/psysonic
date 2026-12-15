@@ -89,6 +89,23 @@
   transform: scale(1.05);
 }
 
+/* Optional spectrum analyzer slot, independent of the backdrop. Hidden unless a
+   theme sets `display` and gives it a position and size; while it is hidden the
+   canvas is neither loaded nor drawn (see HeroSpectrum.tsx). */
+.hero-spectrum {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Drawing area, present while the slot is on screen. It fills the slot by
+   default so the canvas always has a definite size; themes may inset it to
+   leave room for a frame. */
+.hero-spectrum-display {
+  position: absolute;
+  inset: 0;
+}
+
 .hero-overlay {
   position: absolute;
   inset: 0;

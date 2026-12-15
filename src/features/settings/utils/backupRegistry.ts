@@ -224,6 +224,9 @@ export const BACKUP_EXCLUSIONS: Readonly<Record<string, string>> = {
   // canonical migration, so a restored list could point at ids that no longer
   // resolve.
   'psysonic_burn_list': 'work in progress for the next disc, not a setting',
+  // Restoring it would submit plays again that this or another machine has
+  // delivered since the backup was taken.
+  'psysonic_owed_server_plays': 'plays waiting to be submitted to the server',
   // Histories and caches that rebuild themselves.
   'psysonic_playlists_recent': 'history, rebuilds itself',
   'psysonic_recent_searches': 'history, and search terms are private',

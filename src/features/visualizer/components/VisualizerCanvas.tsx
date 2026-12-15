@@ -13,8 +13,8 @@ import {
   renderFrame,
   resetRendererState,
   setupCanvas,
-  type VisualizerMode,
 } from '@/features/visualizer/utils/visualizerRenderers';
+import type { VisualizerMode } from '@/features/visualizer/utils/visualizerModes';
 
 interface VisualizerCanvasProps {
   /** Cover art URL used to derive the palette. */

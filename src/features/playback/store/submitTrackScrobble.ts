@@ -2,7 +2,13 @@ import { scrobbleSong } from '@/lib/api/subsonicScrobble';
 import { structuredArtistNames } from '@/lib/api/openArtistRefs';
 import type { Track } from '@/lib/media/trackTypes';
 import type { TrackPlayStats } from '@/lib/media/trackPlayStats';
+import { patchLibraryTrackOnUse } from '@/lib/library/patchOnUse';
 import { getMusicNetworkRuntimeOrNull } from '@/music-network';
+import {
+  beginLiveServerPlay,
+  hasOwedServerPlay,
+  oweServerPlay,
+} from '@/features/playback/store/owedServerPlays';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { ownedEntityKey } from '@/lib/util/ownedEntityKey';
 
@@ -13,10 +19,23 @@ import { ownedEntityKey } from '@/lib/util/ownedEntityKey';
  * multi-server rows carry a `serverId`, and a list that renders neither would
  * never find a scoped entry.
  */
-function rememberPlayStats(trackId: string, serverId: string, stats: TrackPlayStats): void {
+export function rememberPlayStats(trackId: string, serverId: string, stats: TrackPlayStats): void {
   const setPlayStatsOverride = usePlayerStore.getState().setPlayStatsOverride;
   setPlayStatsOverride(ownedEntityKey({ id: trackId, serverId }), stats);
   setPlayStatsOverride(trackId, stats);
+}
+
+/** Submit to the media server; a play it cannot take right now is kept for later. */
+function submitToServer(trackId: string, serverId: string, startedAtMs: number): void {
+  if (hasOwedServerPlay(serverId, trackId)) {
+    patchLibraryTrackOnUse(serverId, trackId, { playedAt: startedAtMs });
+    oweServerPlay(serverId, trackId, startedAtMs);
+    return;
+  }
+  const onSubmitted = beginLiveServerPlay(serverId, trackId, startedAtMs);
+  void scrobbleSong(trackId, startedAtMs, serverId, onSubmitted).then(stats => {
+    if (stats) rememberPlayStats(trackId, serverId, stats);
+  });
 }
 
 /** Submit one play to the owning media server and every enabled Music Network destination. */
@@ -29,9 +48,7 @@ export function submitTrackScrobble(
   // timestamp goes up immediately. The count is the server's own tally and can
   // only follow once it has been asked what that tally now is.
   rememberPlayStats(track.id, serverId, { played: new Date(startedAtMs).toISOString() });
-  void scrobbleSong(track.id, startedAtMs, serverId).then(stats => {
-    if (stats) rememberPlayStats(track.id, serverId, stats);
-  });
+  submitToServer(track.id, serverId, startedAtMs);
   const artists = structuredArtistNames(track.artists);
   void getMusicNetworkRuntimeOrNull()?.dispatchScrobble({
     title: track.title,

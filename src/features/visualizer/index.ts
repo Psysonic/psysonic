@@ -8,10 +8,12 @@
  * Internet radio, which plays through an `HTMLAudioElement`, is read from a
  * Web Audio `AnalyserNode` instead — both feeds land in the same frame shape.
  *
- * Cross-feature consumers mount `VisualizerPanel` (a player surface) or
- * `VisualizerPreview` (the settings page) and nothing else; the canvas, feed
- * hook and renderers are internal.
+ * Cross-feature consumers mount `VisualizerPanel` (a player surface),
+ * `VisualizerPreview` (the settings page) or `HeroSpectrum` (the theme-controlled
+ * Mainstage slot) and nothing else; the canvas, feed hook and renderers are
+ * internal and load on first use.
  */
+export { default as HeroSpectrum } from './components/HeroSpectrum';
 export { default as VisualizerPanel } from './components/VisualizerPanel';
 export { default as VisualizerPreview } from './components/VisualizerPreview';
 export {
@@ -22,4 +24,4 @@ export {
   DEFAULT_RESPONSIVENESS,
 } from './store/visualizerStore';
 export type { VisualizerColorSource, VisualizerSurface } from './store/visualizerStore';
-export type { VisualizerMode } from './utils/visualizerRenderers';
+export type { VisualizerMode } from './utils/visualizerModes';

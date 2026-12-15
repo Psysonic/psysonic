@@ -22,6 +22,7 @@
 
 import { applySensitivity, type SpectrumFrame } from './spectrumFrame';
 import { rgbToCss, spectrumColor, type VisualizerPalette } from './visualizerColors';
+import type { VisualizerMode } from './visualizerModes';
 
 export interface RenderOptions {
   palette: VisualizerPalette;
@@ -618,11 +619,6 @@ function drawChannelRing(
   }
   setGlow(ctx, 'transparent', 0, false);
 }
-
-
-export type VisualizerMode = 'bars' | 'scope' | 'radial' | 'stereo';
-
-export const VISUALIZER_MODES: VisualizerMode[] = ['bars', 'scope', 'radial', 'stereo'];
 
 /** True for modes that keep frame-to-frame history and must not be cleared. */
 export function modeKeepsHistory(mode: VisualizerMode): boolean {
