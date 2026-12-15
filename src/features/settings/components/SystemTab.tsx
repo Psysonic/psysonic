@@ -23,6 +23,7 @@ import LicensesPanel from '@/features/settings/components/LicensesPanel';
 import SettingsSubSection from '@/features/settings/components/SettingsSubSection';
 import { SettingsGroup } from '@/features/settings/components/SettingsGroup';
 import { SettingsToggle } from '@/features/settings/components/SettingsToggle';
+import { NvidiaWaylandRendererSetting } from './NvidiaWaylandRendererSetting';
 import { SettingsSubCard, SettingsField } from '@/features/settings/components/SettingsSubCard';
 import { BackupSection } from '@/features/settings/components/BackupSection';
 import { CONTRIBUTORS, MAINTAINERS, themeContributorsFromRegistry, type ThemeContributor } from '@/config/settingsCredits';
@@ -212,6 +213,7 @@ export function SystemTab() {
                 checked={auth.linuxWebkitInputForceRepaint}
                 onChange={auth.setLinuxWebkitInputForceRepaint}
               />
+              <NvidiaWaylandRendererSetting />
               {waylandTextRenderAvailable && (
                 <SettingsSubCard style={{ marginTop: '0.85rem' }}>
                   <SettingsField

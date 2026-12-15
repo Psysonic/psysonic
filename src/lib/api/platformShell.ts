@@ -8,6 +8,14 @@
  */
 import { commands } from '@/generated/bindings';
 
+export const NVIDIA_WAYLAND_RENDERER_CHANGED = 'psysonic:nvidia-wayland-renderer-changed';
+
+export async function confirmNvidiaWaylandRenderer(): Promise<void> {
+  const result = await commands.confirmNvidiaWaylandRenderer();
+  if (result.status === 'error') throw new Error(result.error);
+  window.dispatchEvent(new Event(NVIDIA_WAYLAND_RENDERER_CHANGED));
+}
+
 export async function setLoggingMode(args: { mode: string }): Promise<void> {
   const res = await commands.setLoggingMode(args.mode);
   if (res.status === 'error') throw new Error(res.error);

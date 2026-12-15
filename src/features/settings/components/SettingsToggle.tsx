@@ -4,6 +4,8 @@ interface Props {
   /** Bold label. Omit for a desc-only row whose title is the enclosing group
    *  header — pass `ariaLabel` then so the switch keeps an accessible name. */
   label?: string;
+  /** Short status badge displayed beside the label. */
+  badge?: string;
   /** Muted description under the label (string, or JSX for inline links). */
   desc?: ReactNode;
   /** Bold secondary note under the description (e.g. a requirement hint). */
@@ -25,11 +27,13 @@ interface Props {
  * on the right. Centralises the markup repeated across every settings tab so
  * sections only describe what they toggle, not how a toggle row looks.
  */
-export function SettingsToggle({ label, desc, note, checked, onChange, disabled, ariaLabel, searchText, id }: Props) {
+export function SettingsToggle({ label, badge, desc, note, checked, onChange, disabled, ariaLabel, searchText, id }: Props) {
   return (
     <div className="settings-toggle-row" data-settings-search={searchText} style={disabled ? { opacity: 0.45, pointerEvents: 'none' } : undefined}>
       <div>
-        {label && <div style={{ fontWeight: 500 }}>{label}</div>}
+        {label && <div style={{ fontWeight: 500 }}>
+          {label}{badge && <> <span className="settings-sub-section-advanced-badge">{badge}</span></>}
+        </div>}
         {desc && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{desc}</div>}
         {note && <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginTop: 4 }}>{note}</div>}
       </div>

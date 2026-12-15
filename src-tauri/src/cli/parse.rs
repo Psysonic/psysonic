@@ -169,6 +169,12 @@ pub fn wants_help(args: &[String]) -> bool {
     args.iter().skip(1).any(|a| a == "--help" || a == "-h")
 }
 
+pub fn wants_reset_nvidia_wayland_renderer(args: &[String]) -> bool {
+    args.iter()
+        .skip(1)
+        .any(|a| a == "--reset-nvidia-wayland-renderer")
+}
+
 pub fn wants_info(args: &[String]) -> bool {
     args.iter().skip(1).any(|a| a == "--info")
 }
@@ -193,6 +199,7 @@ pub fn wants_cli_argv(args: &[String]) -> bool {
         || wants_info(args)
         || wants_logs(args)
         || wants_tail(args)
+        || wants_reset_nvidia_wayland_renderer(args)
         || parse_cli_command(args).is_some()
 }
 
@@ -412,6 +419,14 @@ pub fn parse_cli_command(args: &[String]) -> Option<CliCommand> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn renderer_reset_is_a_cli_surface_not_a_player_command() {
+        let args = vec!["psysonic".into(), "--reset-nvidia-wayland-renderer".into()];
+        assert!(wants_reset_nvidia_wayland_renderer(&args));
+        assert!(wants_cli_argv(&args));
+        assert_eq!(parse_cli_command(&args), None);
+    }
 
     fn parse(args: &[&str]) -> Option<CliCommand> {
         let argv: Vec<String> = std::iter::once("psysonic")

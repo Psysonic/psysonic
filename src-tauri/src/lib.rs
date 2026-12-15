@@ -11,6 +11,7 @@ pub(crate) mod library_analysis_backfill;
 mod library_identity_maintenance;
 #[cfg(target_os = "linux")]
 mod linux_desktop_entry;
+pub mod linux_wayland_renderer;
 mod startup;
 pub mod theme_animation;
 pub(crate) mod theme_import;
@@ -331,6 +332,12 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             crate::lib_commands::app_api::platform::linux_wayland_text_render_settings_available,
             crate::lib_commands::app_api::platform::set_linux_wayland_text_render_profile,
             crate::lib_commands::app_api::platform::theme_animation_risk,
+            crate::linux_wayland_renderer::get_nvidia_wayland_renderer,
+            crate::linux_wayland_renderer::begin_nvidia_wayland_renderer_confirmation,
+            crate::linux_wayland_renderer::set_nvidia_wayland_renderer,
+            crate::linux_wayland_renderer::confirm_nvidia_wayland_renderer,
+            crate::linux_wayland_renderer::reject_nvidia_wayland_renderer_trial,
+            crate::linux_wayland_renderer::restart_nvidia_wayland_renderer,
             crate::lib_commands::app_api::flatpak::flatpak_update_info,
             crate::lib_commands::app_api::migration::migration_inspect,
             crate::lib_commands::app_api::migration::migration_run,
@@ -508,7 +515,7 @@ pub fn run() {
     #[cfg(all(not(target_os = "linux"), not(debug_assertions)))]
     let builder = builder.plugin(tauri_plugin_single_instance::init(on_second_instance));
 
-    builder
+    let builder = builder
         .on_page_load(|webview, payload| {
             if webview.label() == "main" && matches!(payload.event(), PageLoadEvent::Started) {
                 webview
@@ -517,6 +524,10 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            #[cfg(target_os = "linux")]
+            linux_wayland_renderer::arm_trial_timeout(app.handle().clone())
+                .map_err(std::io::Error::other)?;
+
             crate::lib_commands::app_api::core::restore_wire_user_agent(app.handle());
 
             #[cfg(debug_assertions)]
@@ -638,6 +649,12 @@ pub fn run() {
             set_subsonic_wire_user_agent,
             no_compositing_mode,
             theme_animation_risk,
+            linux_wayland_renderer::get_nvidia_wayland_renderer,
+            linux_wayland_renderer::begin_nvidia_wayland_renderer_confirmation,
+            linux_wayland_renderer::set_nvidia_wayland_renderer,
+            linux_wayland_renderer::confirm_nvidia_wayland_renderer,
+            linux_wayland_renderer::reject_nvidia_wayland_renderer_trial,
+            linux_wayland_renderer::restart_nvidia_wayland_renderer,
             linux_xdg_session_type,
             is_tiling_wm_cmd,
             open_mini_player,
@@ -963,7 +980,22 @@ pub fn run() {
             psysonic_burn::commands::burn_media_state,
             #[cfg(target_os = "windows")]
             taskbar_win::update_taskbar_icon,
-        ])
+        ]);
+
+    #[cfg(target_os = "linux")]
+    {
+        // Unlike spawn + exit, exec keeps the tauri:dev watcher's child PID (and
+        // Vite) alive. run_return delivers Exit to plugins, including the Linux
+        // single-instance D-Bus name release, and performs Tauri's usual cleanup.
+        let code = builder
+            .build(tauri::generate_context!())
+            .expect("error while building Psysonic")
+            .run_return(|_, _| {});
+        linux_wayland_renderer::exec_pending_restart(code);
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    builder
         .run(tauri::generate_context!())
         .expect("error while running Psysonic");
 }
