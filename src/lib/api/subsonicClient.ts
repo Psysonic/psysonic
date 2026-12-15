@@ -3,6 +3,7 @@ import { getLuckyMixLibraryScopeOverride } from '@/lib/library/luckyMixScopeOver
 import md5 from 'md5';
 import { SUBSONIC_CLIENT_ID } from '@/generated/appVersion';
 import { commands } from '@/generated/bindings';
+import { SubsonicApiError } from '@/lib/api/subsonicApiError';
 import { useAuthStore } from '@/store/authStore';
 import type { ServerProfile } from '@/store/authStoreTypes';
 import { connectBaseUrlForServer } from '@/lib/server/serverEndpoint';
@@ -56,11 +57,17 @@ export function serializeSubsonicParams(params: Record<string, unknown>): string
 }
 
 function parseSubsonicResponse<T>(respData: unknown): T {
-  const data = (respData as { ['subsonic-response']?: { status?: string; error?: { message?: string } } })?.[
+  const data = (respData as { ['subsonic-response']?: { status?: string; error?: { code?: number | string; message?: string } } })?.[
     'subsonic-response'
   ];
   if (!data) throw new Error('Invalid response from server (possibly not a Subsonic server)');
-  if (data.status !== 'ok') throw new Error(data.error?.message ?? 'Subsonic API error');
+  if (data.status !== 'ok') {
+    const code = Number(data.error?.code ?? NaN);
+    throw new SubsonicApiError(
+      data.error?.message ?? 'Subsonic API error',
+      Number.isFinite(code) ? code : undefined,
+    );
+  }
   return data as T;
 }
 

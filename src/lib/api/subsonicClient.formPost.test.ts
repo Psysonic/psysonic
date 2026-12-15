@@ -42,6 +42,17 @@ describe('apiPostFormWithCredentials', () => {
     vi.clearAllMocks();
   });
 
+  it('passes on the code of an error the server answered with', async () => {
+    const { apiPostFormWithCredentials } = await import('@/lib/api/subsonicClient');
+    vi.mocked(axios.post).mockResolvedValue({
+      data: { 'subsonic-response': { status: 'failed', error: { code: 70, message: 'not found' } } },
+    });
+
+    await expect(
+      apiPostFormWithCredentials('https://music.example', 'user', 'pass', 'ping.view', {}),
+    ).rejects.toMatchObject({ name: 'SubsonicApiError', code: 70, message: 'not found' });
+  });
+
   it('POSTs form-urlencoded body with path-only URL', async () => {
     const { apiPostFormWithCredentials } = await import('@/lib/api/subsonicClient');
     vi.mocked(axios.post).mockResolvedValue({

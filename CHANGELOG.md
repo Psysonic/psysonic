@@ -46,6 +46,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Preparing the next track no longer interrupts the current song to change the audio output rate.
 
+### Offline plays reach your server later
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1958](https://github.com/Psysonic/psysonic/pull/1958), reported by HiveMind on Discord**
+
+* Songs you play while your server is unreachable are now reported once the connection returns, with the time you actually listened, so they show up in Navidrome's recently played list and play counts. They are kept across restarts.
+
 
 ## [1.57.0]
 

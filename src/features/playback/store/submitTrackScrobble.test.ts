@@ -32,7 +32,7 @@ describe('submitTrackScrobble', () => {
     const track = makeTrack({ id: 't1', title: 'Song', artist: 'A', album: 'B', duration: 200, serverId: 'srv-a' });
     submitTrackScrobble(track, 'srv-queue', 1234);
 
-    expect(scrobbleSong).toHaveBeenCalledWith('t1', 1234, 'srv-queue');
+    expect(scrobbleSong).toHaveBeenCalledWith('t1', 1234, 'srv-queue', expect.any(Function));
     expect(dispatchScrobble).toHaveBeenCalledWith({
       title: 'Song',
       artist: 'A',

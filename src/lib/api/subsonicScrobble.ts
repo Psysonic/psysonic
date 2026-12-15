@@ -1,3 +1,8 @@
+import {
+  SubsonicApiError,
+  isSubsonicAccessError,
+  isSubsonicNotFoundError,
+} from '@/lib/api/subsonicApiError';
 import { api, apiForServer } from '@/lib/api/subsonicClient';
 import type { PlaybackReportState, SubsonicNowPlaying } from '@/lib/api/subsonicTypes';
 import { libraryPatchReachesIndex, patchLibraryTrackOnUse } from '@/lib/library/patchOnUse';
@@ -79,32 +84,11 @@ async function readServerPlayStats(
   }
 }
 
-/**
- * Submit one play. Resolves with the server's own play statistics when it was
- * asked for them, so the caller can show the new tally on rows that are already
- * on screen; `null` whenever nothing fresh was read.
- */
-export async function scrobbleSong(
-  id: string,
-  time: number,
+/** Read the server's tally back after it took a play, and mirror it locally. */
+export async function refreshPlayStats(
   serverId: string,
+  id: string,
 ): Promise<TrackPlayStats | null> {
-  if (!serverId) return null;
-  let reachedServer = false;
-  try {
-    reachedServer = await scrobbleOnServer(serverId, id, true, time);
-  } catch {
-    // A refused scrobble — a server error, a stale credential, a timeout — is
-    // still a play that happened. Swallowed here rather than around everything
-    // below, so the local half runs either way.
-  }
-
-  // Patch-on-use (§6.5 / F3): reflect the play in the local index so the played
-  // surfaces aren't stale. The timestamp is a local truth — the listener did
-  // play it, whether or not the server took the scrobble — so it is written
-  // either way, and any resync overwrites it.
-  patchLibraryTrackOnUse(serverId, id, { playedAt: time });
-
   // The count is the server's own tally, and only the server can say what it is
   // now. Counting locally cannot work: the row holds a server total, a local
   // increment is measured in a different unit, and the two are indistinguishable
@@ -112,11 +96,9 @@ export async function scrobbleSong(
   // play or counts it twice. So the count is not derived here at all; it is read
   // back from the server that just accepted the scrobble.
   //
-  // Only when the scrobble actually arrived. A refused or skipped one leaves the
-  // server tally untouched, and re-reading it would just rewrite the value the
-  // row already has. And only when there is an index to write it to — otherwise
-  // the request is paid for and handed to a patch that returns immediately.
-  if (!reachedServer || !libraryPatchReachesIndex(serverId)) return null;
+  // Only when there is an index to write it to — otherwise the request is paid
+  // for and handed to a patch that returns immediately.
+  if (!libraryPatchReachesIndex(serverId)) return null;
 
   const generation = beginStatsRefresh(serverId, id);
   const refreshed = await readServerPlayStats(serverId, id);
@@ -139,6 +121,94 @@ export async function scrobbleSong(
     playCount: refreshed.playCount,
     ...(Number.isFinite(playedAt) ? { played: refreshed.played } : {}),
   };
+}
+
+/**
+ * What became of one submitted play.
+ *
+ * `undelivered` — certainly not counted: the call was never made, or the server
+ * turned the credentials away. `uncertain` — it was sent and no answer came back,
+ * so it may or may not have been counted. `refused` — the server answered with
+ * another error. `gone` — the server does not have this track.
+ */
+export type PlaySubmission = 'delivered' | 'undelivered' | 'uncertain' | 'refused' | 'gone';
+
+/** Submit one play and say what became of it. Never throws. */
+export async function submitPlay(
+  serverId: string,
+  id: string,
+  time: number,
+): Promise<PlaySubmission> {
+  try {
+    return await scrobbleOnServer(serverId, id, true, time) ? 'delivered' : 'undelivered';
+  } catch (error) {
+    if (!(error instanceof SubsonicApiError)) return 'uncertain';
+    if (isSubsonicNotFoundError(error)) return 'gone';
+    return isSubsonicAccessError(error) ? 'undelivered' : 'refused';
+  }
+}
+
+/**
+ * Whether the server already counted a play whose submission went unanswered.
+ *
+ * Servers do not recognise a repeated submission, but they report when a track
+ * was last played, and Navidrome stores the submitted time for it. An older time
+ * or no play at all therefore means this one never arrived. A newer time, or a
+ * server that keeps a count without a date, settles nothing: that reads as
+ * `counted`, because a missing play is the smaller error than a doubled one.
+ */
+export async function checkPlayCounted(
+  serverId: string,
+  id: string,
+  time: number,
+): Promise<'counted' | 'missing' | 'gone' | 'unknown'> {
+  if (!shouldAttemptSubsonicForServer(serverId)) return 'unknown';
+  try {
+    const { song } = await apiForServer<{ song?: { playCount?: number; played?: string } }>(
+      serverId,
+      'getSong.view',
+      { id },
+    );
+    if (!song) return 'unknown';
+    const played = song.played ? Date.parse(song.played) : NaN;
+    if (Number.isFinite(played)) {
+      // Compared in whole seconds: servers may store the time without fractions.
+      return Math.floor(played / 1000) >= Math.floor(time / 1000) ? 'counted' : 'missing';
+    }
+    return song.playCount ? 'counted' : 'missing';
+  } catch (error) {
+    return error instanceof SubsonicApiError && isSubsonicNotFoundError(error) ? 'gone' : 'unknown';
+  }
+}
+
+/**
+ * Submit one play. Resolves with the server's own play statistics when it was
+ * asked for them, so the caller can show the new tally on rows that are already
+ * on screen; `null` whenever nothing fresh was read.
+ *
+ * `onSubmitted` hears the outcome as soon as it is known, before the read-back.
+ */
+export async function scrobbleSong(
+  id: string,
+  time: number,
+  serverId: string,
+  onSubmitted?: (submission: PlaySubmission) => void,
+): Promise<TrackPlayStats | null> {
+  if (!serverId) return null;
+  // A refused scrobble — a server error, a stale credential, a timeout — is
+  // still a play that happened, so the local half below runs either way.
+  const submission = await submitPlay(serverId, id, time);
+  onSubmitted?.(submission);
+
+  // Patch-on-use (§6.5 / F3): reflect the play in the local index so the played
+  // surfaces aren't stale. The timestamp is a local truth — the listener did
+  // play it, whether or not the server took the scrobble — so it is written
+  // either way, and any resync overwrites it.
+  patchLibraryTrackOnUse(serverId, id, { playedAt: time });
+
+  // Only a delivered play moved the server tally; after any other outcome a
+  // read-back would just rewrite the value the row already has.
+  return submission === 'delivered' ? refreshPlayStats(serverId, id) : null;
 }
 
 export async function reportNowPlaying(id: string, serverId: string): Promise<void> {
