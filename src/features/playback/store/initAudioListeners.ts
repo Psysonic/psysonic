@@ -6,6 +6,8 @@ import { setupRadioMprisMetadata } from '@/features/playback/store/audioListener
 import { setupTrackChangeNotification } from '@/features/playback/store/audioListenerSetup/trackChangeNotification';
 import { setupDiscordPresence } from '@/features/playback/store/audioListenerSetup/discordPresence';
 import { setupPrivateModePresence } from '@/features/playback/store/audioListenerSetup/privateModePresence';
+import { setupOwedServerPlays } from '@/features/playback/store/owedServerPlays';
+import { rememberPlayStats } from '@/features/playback/store/submitTrackScrobble';
 import { setupEqDeviceSync } from '@/features/playback/store/audioListenerSetup/eqDeviceSync';
 import { bindRadioEqAttachOnEnable } from '@/features/playback/store/radioPlayer';
 import { bindRadioEqStore } from '@/features/playback/utils/audio/radioEqGraph';
@@ -28,6 +30,9 @@ export function initAudioListeners(): () => void {
   const stopTrackChangeNotification = setupTrackChangeNotification();
   const stopDiscordPresence = setupDiscordPresence();
   const stopPrivateModePresence = setupPrivateModePresence();
+  const stopOwedServerPlays = setupOwedServerPlays((play, stats) => {
+    rememberPlayStats(play.trackId, play.serverId, stats);
+  });
   const stopEqDeviceSync = setupEqDeviceSync();
   const stopRadioEqStore = bindRadioEqStore();
   const stopRadioEqAttach = bindRadioEqAttachOnEnable();
@@ -37,6 +42,7 @@ export function initAudioListeners(): () => void {
     stopMprisSync();
     stopDiscordPresence();
     stopPrivateModePresence();
+    stopOwedServerPlays();
     stopEngineListeners();
     stopRadioMprisMetadata();
     stopTrackChangeNotification();

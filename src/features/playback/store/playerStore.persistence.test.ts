@@ -41,6 +41,7 @@ vi.mock('@/lib/api/subsonicPlayQueue', () => ({
 }));
 vi.mock('@/lib/network/activeServerReachability', () => ({
   isActiveServerReachable: () => true,
+  onActiveServerBecameReachable: () => () => {},
 }));
 vi.mock('@/lib/api/subsonicStreamUrl', () => ({
   buildStreamUrl: vi.fn((id: string) => `https://mock/stream/${id}`),

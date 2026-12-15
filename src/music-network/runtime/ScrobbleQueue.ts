@@ -9,6 +9,9 @@
 // id, so they survive the disconnect-and-reconnect that repairs a rejected
 // session. One entry per (play, destination) pair: a play that reached two of
 // three destinations only retries the third.
+//
+// The retry mechanics live in `lib/util/owedQueue`; this module decides which
+// account an entry belongs to and how a delivery is judged.
 
 import type { MusicNetworkStore } from './store';
 import {
@@ -20,6 +23,16 @@ import {
 } from '../core/accounts';
 import type { ScrobbleEvent } from '../core/types';
 import { deliver, type OrchestratorDeps } from './ScrobbleOrchestrator';
+import {
+  backoffFor,
+  boundedOwed,
+  flushOwed,
+  flushOwedStorage,
+  type OwedPlan,
+  type OwedQueueSpec,
+} from '@/lib/util/owedQueue';
+
+export { backoffFor };
 
 /**
  * Last.fm rejects scrobbles older than 14 days and other providers are no more
@@ -29,18 +42,6 @@ export const SCROBBLE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** Ceiling on stored entries; the oldest play is dropped first. */
 export const SCROBBLE_QUEUE_MAX = 500;
-
-const BACKOFF_BASE_MS = 60_000;
-const BACKOFF_MAX_MS = 60 * 60_000;
-
-/** Doubling backoff, capped — 1, 2, 4 … 60 minutes. */
-export function backoffFor(attempts: number): number {
-  return Math.min(BACKOFF_BASE_MS * 2 ** Math.max(0, attempts - 1), BACKOFF_MAX_MS);
-}
-
-function isExpired(entry: QueuedScrobble, now: number): boolean {
-  return now - entry.event.timestamp > SCROBBLE_MAX_AGE_MS;
-}
 
 /**
  * Stable key for a destination. JSON rather than a separator character: account
@@ -67,19 +68,21 @@ function isSameEntry(a: QueuedScrobble, account: PersistedAccount, event: Scrobb
     && a.event.timestamp === event.timestamp;
 }
 
+const SPEC: OwedQueueSpec<QueuedScrobble> = {
+  playedAt: entry => entry.event.timestamp,
+  targetKey: entry => targetKey(entry.target),
+  identityOf,
+  maxAgeMs: SCROBBLE_MAX_AGE_MS,
+  maxEntries: SCROBBLE_QUEUE_MAX,
+};
+
 /**
- * Applies the two ceilings that keep the queue finite: expiry, then the entry cap
- * with the oldest play evicted first — a fresh scrobble is likelier to still be
- * accepted. Every write goes through here, including the flush's merge and the
- * rehydration sanitizer, or a stored queue could come back oversized or full of
- * plays no provider would still accept.
+ * Expiry and entry cap. Every write goes through here, including the rehydration
+ * sanitizer, or a stored queue could come back oversized or full of plays no
+ * provider would still accept.
  */
 export function bounded(queue: readonly QueuedScrobble[], now: number): QueuedScrobble[] {
-  const live = queue.filter(e => !isExpired(e, now));
-  if (live.length <= SCROBBLE_QUEUE_MAX) return live;
-  return [...live]
-    .sort((a, b) => a.event.timestamp - b.event.timestamp)
-    .slice(live.length - SCROBBLE_QUEUE_MAX);
+  return boundedOwed(queue, SPEC, now);
 }
 
 /**
@@ -123,129 +126,51 @@ export interface FlushDeps extends OrchestratorDeps {
   targets(): readonly PersistedAccount[];
 }
 
-/**
- * Attempts every entry that is due, sequentially — a queue that built up over an
- * offline stretch must not turn into a burst of parallel requests at one
- * provider. Returns the queue as it should be persisted.
- */
-export async function flushQueue(
+function planDelivery(entry: QueuedScrobble, deps: FlushDeps): OwedPlan<QueuedScrobble> {
+  // A destination can hold more than one account: self-hosted presets stay in
+  // the add-list after connecting, and with no reconnect button a user facing
+  // "Reconnect needed" plausibly just connects the same host again. Connect
+  // appends, so the stale flagged account comes first — prefer a healthy one,
+  // or the backlog would wait behind a dead account until it expired.
+  const matches = deps
+    .targets()
+    .filter(a => isSameScrobbleTarget(scrobbleTargetRef(a), entry.target));
+  const account = matches.find(a => !a.sessionError) ?? matches[0];
+  // No eligible destination right now: disconnected, switched off, or being
+  // reconnected. Keep the play — that is the whole point of keying on the
+  // destination instead of the account id — and let expiry bound the wait.
+  // A rejected session is held too: every entry would fail identically, and the
+  // reconnect can take the user days.
+  if (!account || account.sessionError) return 'hold';
+  return async () => {
+    const outcome = await deliver(account, 'scrobble', entry.event, deps);
+    return outcome === 'retry' ? { settled: false, entry } : { settled: true };
+  };
+}
+
+/** Attempts every entry that is due and returns the queue as it should be persisted. */
+export function flushQueue(
   queue: readonly QueuedScrobble[],
   deps: FlushDeps,
   clock: () => number = Date.now,
   onProgress?: (remaining: QueuedScrobble[]) => void,
 ): Promise<QueuedScrobble[]> {
-  const settled: QueuedScrobble[] = [];
-  const pending = [...queue];
-  /**
-   * Entries whose delivery failed this pass. They move to the back rather than
-   * staying in place: a play the provider rejects for good — a malformed tag, a
-   * bad signature — would otherwise sit at the head and, together with the
-   * refusal set below, block every other play to that destination until it
-   * expired a fortnight later.
-   */
-  const deferred: QueuedScrobble[] = [];
-  const report = () => onProgress?.([...settled, ...pending, ...deferred]);
-  // Destinations that already refused during this pass. Whatever the cause —
-  // rate limit, dead session, provider outage — it applies to every entry for
-  // that destination, so trying the rest would only add failed requests against
-  // a provider that has already said no, across a backlog of up to 500.
-  const refused = new Set<string>();
-
-  for (const entry of queue) {
-    pending.shift();
-    // Re-read per entry: a backlog against a slow provider can span many minutes,
-    // and one timestamp taken before the loop would make every retry due at once.
-    const now = clock();
-
-    if (isExpired(entry, now)) {
-      report();
-      continue;
-    }
-
-    if (refused.has(targetKey(entry.target))) {
-      settled.push(entry);
-      continue;
-    }
-
-    // A destination can hold more than one account: self-hosted presets stay in
-    // the add-list after connecting, and with no reconnect button a user facing
-    // "Reconnect needed" plausibly just connects the same host again. Connect
-    // appends, so the stale flagged account comes first — prefer a healthy one,
-    // or the backlog would wait behind a dead account until it expired.
-    const matches = deps
-      .targets()
-      .filter(a => isSameScrobbleTarget(scrobbleTargetRef(a), entry.target));
-    const account = matches.find(a => !a.sessionError) ?? matches[0];
-    // No eligible destination right now: disconnected, switched off, or being
-    // reconnected. Keep the play — that is the whole point of keying on the
-    // destination instead of the account id — and let expiry bound the wait.
-    if (!account) {
-      settled.push(entry);
-      continue;
-    }
-
-    // Session rejected and not repaired yet: every entry for this account would
-    // fail identically. Hold without attempting: no request, no backoff advance,
-    // and the entry waits for the reconnect, which can take the user days.
-    if (account.sessionError) {
-      settled.push(entry);
-      continue;
-    }
-
-    if (entry.nextAttemptAt > now) {
-      settled.push(entry);
-      continue;
-    }
-
-    const outcome = await deliver(account, 'scrobble', entry.event, deps);
-    if (outcome === 'ok' || outcome === 'drop') {
-      // Only a delivery changes what has to survive a crash, so only a delivery
-      // triggers a write. The skips above cost a comparison and nothing else —
-      // draining a 500-entry backlog while offline used to rewrite the whole
-      // persisted auth blob 500 times.
-      report();
-      continue;
-    }
-    refused.add(targetKey(entry.target));
-    // No attempt ceiling: NETWORK is also what an offline machine produces, so
-    // counting failures would delete the head of the queue after a day offline
-    // while the entry advertises a fortnight. Expiry bounds the lifetime, the
-    // refusal set bounds the request rate to one per destination per pass, and
-    // deferring keeps one bad play from blocking the rest.
-    const attempts = entry.attempts + 1;
-    deferred.push({ ...entry, attempts, nextAttemptAt: clock() + backoffFor(attempts) });
-    report();
-  }
-  return [...settled, ...deferred];
+  return flushOwed(queue, SPEC, entry => planDelivery(entry, deps), clock, onProgress);
 }
 
-/**
- * Store-bound wrapper: reads, delivers, persists.
- *
- * Persists after a delivery rather than once at the end. Delivery can span many
- * minutes, and a quit or crash mid-loop would otherwise leave every already-sent
- * play in the queue, to be sent a second time on the next launch. Each write is
- * merged against a fresh read, because the live path keeps enqueueing throughout —
- * writing the snapshot-derived list alone would drop the plays that failed while
- * the flush was running, the exact loss this feature exists to prevent.
- */
-export async function flushScrobbleQueue(
+/** Store-bound wrapper: reads, delivers, persists after every delivery. */
+export function flushScrobbleQueue(
   store: MusicNetworkStore,
   deps: FlushDeps,
   clock: () => number = Date.now,
 ): Promise<void> {
-  const before = store.getState().scrobbleQueue;
-  if (before.length === 0) return;
-  const seen = new Set(before.map(identityOf));
-
-  const persist = (remaining: readonly QueuedScrobble[]) => {
-    const live = store.getState().scrobbleQueue;
-    const arrivedDuringFlush = live.filter(e => !seen.has(identityOf(e)));
-    const merged = bounded([...remaining, ...arrivedDuringFlush], clock());
-    const unchanged =
-      merged.length === live.length && merged.every((e, i) => e === live[i]);
-    if (!unchanged) store.setScrobbleQueue(merged);
-  };
-
-  persist(await flushQueue(before, deps, clock, persist));
+  return flushOwedStorage(
+    {
+      read: () => store.getState().scrobbleQueue,
+      write: queue => store.setScrobbleQueue(queue),
+    },
+    SPEC,
+    entry => planDelivery(entry, deps),
+    clock,
+  );
 }
