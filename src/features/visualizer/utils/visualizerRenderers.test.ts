@@ -13,9 +13,9 @@ import {
   renderFrame,
   resetRendererState,
   setupCanvas,
-  VISUALIZER_MODES,
   type RenderOptions,
 } from './visualizerRenderers';
+import { VISUALIZER_MODES } from './visualizerModes';
 
 /** Minimal 2D-context stub that records the calls the renderers make. */
 function stubContext() {

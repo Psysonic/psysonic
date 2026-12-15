@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AudioLines, Contrast, Disc3, Maximize2, Minimize2, Waves } from 'lucide-react';
-import VisualizerCanvas from '@/features/visualizer/components/VisualizerCanvas';
+import VisualizerCanvas from '@/features/visualizer/components/LazyVisualizerCanvas';
 import { useVisualizerCoverArt } from '@/features/visualizer/hooks/useVisualizerCoverArt';
 import { useWindowVisibility } from '@/lib/hooks/useWindowVisibility';
 import {
