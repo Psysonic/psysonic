@@ -18,6 +18,7 @@ import { useWindowBlurred, useWindowVisibility } from '@/lib/hooks/useWindowVisi
 import { useAuthStore } from '@/store/authStore';
 import { useThemeStore } from '@/store/themeStore';
 import { filterAlbumsByMixRatings, getMixMinRatingsConfigFromAuth } from '@/features/playback/utils/mixRatingFilter';
+import { HeroSpectrum } from '@/features/visualizer';
 import { usePerfProbeFlags } from '@/lib/perf/perfFlags';
 import { playAlbum, playAlbumShuffled } from '@/features/playback/utils/playback/playAlbum';
 import { useLongPressAction } from '@/lib/hooks/useLongPressAction';
@@ -341,6 +342,7 @@ export default function Hero({ albums: albumsProp }: HeroProps = {}) {
     >
       {showHeroBackdrop && <HeroBg url={heroBackdrop.url} position={heroBackdrop.position} />}
       {showHeroBackdrop && <div className="hero-overlay" aria-hidden="true" />}
+      <HeroSpectrum />
 
       {/* key causes re-mount → animate-fade-in triggers on each album change */}
       <div className="hero-content" key={albumOwnerKey}>

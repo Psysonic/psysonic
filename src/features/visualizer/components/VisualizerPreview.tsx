@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import VisualizerCanvas from '@/features/visualizer/components/VisualizerCanvas';
+import VisualizerCanvas from '@/features/visualizer/components/LazyVisualizerCanvas';
 import { useVisualizerCoverArt } from '@/features/visualizer/hooks/useVisualizerCoverArt';
 import { useVisualizerStore } from '@/features/visualizer/store/visualizerStore';
 

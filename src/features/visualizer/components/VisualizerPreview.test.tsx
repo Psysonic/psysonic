@@ -11,7 +11,7 @@ const hoisted = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('@/features/visualizer/components/VisualizerCanvas', () => ({
+vi.mock('@/features/visualizer/components/LazyVisualizerCanvas', () => ({
   default: (props: NonNullable<typeof hoisted.canvasProps>) => {
     hoisted.canvasProps = props;
     return <canvas />;
