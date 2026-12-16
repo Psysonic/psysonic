@@ -71,6 +71,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * **All Artists → Track Artists** now applies the library's ignored articles consistently when sorting, grouping and filtering. For example, **The Rolling Stones** appears under **R** when the library ignores **The**.
 
+### Live search — show server errors instead of an empty result
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1965](https://github.com/Psysonic/psysonic/pull/1965), reported in [#1842](https://github.com/Psysonic/psysonic/issues/1842)**
+
+* If the server search fails and the local index finds nothing, live search now asks you to try again instead of saying there are no results. Local results are still available offline.
+
 
 ## [1.57.0]
 
