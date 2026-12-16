@@ -22,7 +22,12 @@ fn apply_nv_workaround_kind_silent(kind: WorkaroundKind) {
 
 #[cfg(target_os = "linux")]
 fn apply_linux_webkit_nvidia_quirk(silent: bool) {
+    // The alpha eligibility checks do not replace the ordinary workaround:
+    // e.g. EGL_PLATFORM=x11 still needs the forced-X11 mitigation below.
     if std::env::var("PSYSONIC_WEBKIT_GPU_ACCEL").is_ok() {
+        psysonic_lib::theme_animation::set_nvidia_quirk_active(
+            std::env::var("WEBKIT_DISABLE_DMABUF_RENDERER").as_deref() == Ok("1"),
+        );
         return;
     }
 
@@ -96,7 +101,33 @@ fn try_forward_linux_cli_player_argv(args: &[String]) {
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    psysonic_lib::linux_wayland_renderer::capture_startup_environment();
+
     let args: Vec<String> = std::env::args().collect();
+
+    // Reset-only: must work even when GTK/WebKit initialization crashes. Never
+    // launch a second GUI (or forward argv to a running trial that could confirm
+    // the old preference again). Close a live trial first if it holds the lock.
+    if psysonic_lib::cli::wants_reset_nvidia_wayland_renderer(&args) {
+        #[cfg(target_os = "linux")]
+        match psysonic_lib::linux_wayland_renderer::reset() {
+            Ok(()) => {
+                eprintln!("OK: NVIDIA Wayland renderer preference reset; launch Psysonic normally.")
+            }
+            Err(error) => {
+                eprintln!("NOT OK: {error}");
+                std::process::exit(1);
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            eprintln!("NOT OK: NVIDIA Wayland renderer is only available on Linux");
+            std::process::exit(2);
+        }
+        #[cfg(target_os = "linux")]
+        return;
+    }
 
     if psysonic_lib::cli::wants_version(&args) {
         psysonic_lib::cli::print_version();
@@ -132,7 +163,14 @@ fn main() {
     // Forced `GDK_BACKEND=x11` uses the X11-only mitigation path — see `apply_linux_webkit_nvidia_quirk`.
     // Skip the crate's stderr notes when argv is a CLI invocation (scripting noise).
     #[cfg(target_os = "linux")]
-    apply_linux_webkit_nvidia_quirk(psysonic_lib::cli::wants_cli_argv(&args));
+    {
+        let cli = psysonic_lib::cli::wants_cli_argv(&args);
+        if psysonic_lib::linux_wayland_renderer::prepare_startup(!cli) {
+            psysonic_lib::theme_animation::set_nvidia_quirk_active(false);
+        } else {
+            apply_linux_webkit_nvidia_quirk(cli);
+        }
+    }
 
     psysonic_lib::run();
 }

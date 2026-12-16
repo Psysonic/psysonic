@@ -10,6 +10,7 @@ import NewAlbumsExportModal from '@/features/album/components/NewAlbumsExportMod
 import { useNewAlbumsExportDialogStore } from '@/features/album/store/newAlbumsExportStore';
 import { ZipDownloadOverlay } from '@/features/offline/ui';
 import FpsOverlay from '@/app/FpsOverlay';
+import { NvidiaWaylandRendererNotice } from '@/app/NvidiaWaylandRendererNotice';
 import { useAuthStore } from '../store/authStore';
 import { useLibraryIndexStore } from '../store/libraryIndexStore';
 import { useGlobalShortcutsStore } from '../store/globalShortcutsStore';
@@ -207,6 +208,7 @@ export default function MainApp() {
       <BrowserRouter>
         <BlockingMigrationGate>
           <PasteClipboardHandler />
+          <NvidiaWaylandRendererNotice />
            <TauriEventBridge />
           <BenchmarkRunner />
           <Suspense fallback={null}>

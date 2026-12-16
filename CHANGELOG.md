@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * A theme can now show the live spectrum analyzer in the large album banner on the home page. It runs while music plays, with or without the banner's background image. Themes that don't use it look the same as before.
 
+### Linux — experimental NVIDIA Wayland acceleration
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1962](https://github.com/Psysonic/psysonic/pull/1962)**
+
+* Enable **Accelerated graphics on NVIDIA Wayland (Alpha)** under **Settings → System → Linux rendering** for smoother theme animations on supported setups. It is off by default and returns to compatibility mode if the trial is not saved.
+* If the app cannot open, run `psysonic --reset-nvidia-wayland-renderer` to reset the renderer preference.
+
 ## Fixed
 
 ### AUR package verifies its source

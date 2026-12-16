@@ -609,6 +609,18 @@ export const commands = {
 	 *  Always false off Linux.
 	 */
 	themeAnimationRisk: () => __TAURI_INVOKE<boolean>("theme_animation_risk"),
+	getNvidiaWaylandRenderer: () => typedError<NvidiaWaylandRendererStatus, string>(__TAURI_INVOKE("get_nvidia_wayland_renderer")),
+	/**
+	 *  Begin the full 15-second visible confirmation window once the main UI loads.
+	 *  Repeated calls return the existing countdown without resetting its deadline.
+	 */
+	beginNvidiaWaylandRendererConfirmation: () => typedError<NvidiaWaylandRendererStatus, string>(__TAURI_INVOKE("begin_nvidia_wayland_renderer_confirmation")),
+	setNvidiaWaylandRenderer: (enabled: boolean) => typedError<NvidiaWaylandRendererStatus, string>(__TAURI_INVOKE("set_nvidia_wayland_renderer", { enabled })),
+	confirmNvidiaWaylandRenderer: () => typedError<NvidiaWaylandRendererStatus, string>(__TAURI_INVOKE("confirm_nvidia_wayland_renderer")),
+	/**  Immediately reject the active trial and restart in compatibility mode. */
+	rejectNvidiaWaylandRendererTrial: () => typedError<null, string>(__TAURI_INVOKE("reject_nvidia_wayland_renderer_trial")),
+	/**  Restart only after an explicit UI action for a pending renderer change. */
+	restartNvidiaWaylandRenderer: () => typedError<null, string>(__TAURI_INVOKE("restart_nvidia_wayland_renderer")),
 	/**  Return update metadata from the repository backing the current Flatpak branch. */
 	flatpakUpdateInfo: () => __TAURI_INVOKE<{
 	branch: string,
@@ -2015,6 +2027,16 @@ export type NdLoginResult = {
 	token: string,
 	userId: string,
 	isAdmin: boolean,
+};
+
+export type NvidiaWaylandRendererStatus = {
+	available: boolean,
+	enabled: boolean,
+	active: boolean,
+	confirmationRequired: boolean,
+	recovered: boolean,
+	/**  Remaining visible confirmation time; null until confirmation begins. */
+	trialRemainingMs: number | null,
 };
 
 /**

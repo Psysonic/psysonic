@@ -11,6 +11,9 @@ pub fn print_help(program: &str) {
     eprintln!("  {program}");
     eprintln!("  {program} --version | -V     Print version and exit.");
     eprintln!("  {program} --help | -h        Show this help.\n");
+    eprintln!("  {program} --reset-nvidia-wayland-renderer");
+    eprintln!("      Linux: clear the experimental renderer preference and exit before GTK.");
+    eprintln!("      Close any running renderer trial first, then launch normally.\n");
     eprintln!("── Shell completion (scripts are embedded in the binary) ──");
     eprintln!("  {program} completions          How to enable tab completion in bash / zsh.");
     eprintln!("  {program} completions bash   Print bash completion script (stdout).");

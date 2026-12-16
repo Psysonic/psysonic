@@ -16,6 +16,11 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 
 - Turn on **Gapless album playback** under **Settings → Audio → Track transitions → AutoDJ** to preserve the original joins between consecutive tracks on an album. This also works for part of an album in your queue; AutoDJ handles the other transitions as usual.
 
+### Linux — smoother theme animations on NVIDIA Wayland
+
+- On supported setups, try **Accelerated graphics on NVIDIA Wayland (Alpha)** under **Settings → System → Linux rendering**. It is off by default. After restarting, save within 15 seconds of the trial dialog appearing to keep acceleration; otherwise Psysonic restarts in compatibility mode.
+- If Psysonic won't open, run `psysonic --reset-nvidia-wayland-renderer` to restore the default renderer.
+
 ## Fixed
 
 ### Playback and audio
