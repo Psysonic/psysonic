@@ -142,7 +142,7 @@ export default function Artists() {
     ignoredArticles,
   });
 
-  const { textSearchArtists, textSearchLoading, effectiveFilter } = useBrowseArtistTextSearch(
+  const { textSearchArtists, textSearchLoading, effectiveFilter, textSearchUsesIndexedSortKey } = useBrowseArtistTextSearch(
     artistsSearchQuery,
     indexEnabled,
     serverId,
@@ -194,7 +194,7 @@ export default function Artists() {
     filtered, visible, hasMore, groups, letters, artistListFlatRows,
   } = useArtistsFiltering({
     artists, filter: effectiveFilter, letterFilter, starredOnly, visibleCount, viewMode, ignoredArticles,
-    useIndexedSortKey: useIndexedSortKey && !textSearchActive,
+    useIndexedSortKey: textSearchActive ? textSearchUsesIndexedSortKey : useIndexedSortKey,
   });
 
   const pendingLetterMatch =

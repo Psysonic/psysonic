@@ -60,7 +60,7 @@ pub(crate) fn letter_bucket_filter(
     let sql = match bucket {
         "#" => format!("SUBSTR({column}, 1, 1) GLOB '[0-9]'"),
         "OTHER" => format!(
-            "LENGTH({column}) > 0 AND SUBSTR({column}, 1, 1) NOT GLOB '[0-9]' \
+            "SUBSTR({column}, 1, 1) NOT GLOB '[0-9]' \
              AND LOWER(SUBSTR({column}, 1, 1)) NOT GLOB '[a-z]'"
         ),
         letter if letter.len() == 1 && letter.as_bytes()[0].is_ascii_alphabetic() => {

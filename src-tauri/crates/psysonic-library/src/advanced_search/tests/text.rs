@@ -208,7 +208,14 @@ fn quoted_token_query_still_matches_clean_terms() {
 fn track_credit_artist_sort_buckets_and_pages_share_the_display_key() {
     use super::support::{scope_pair, scoped_track};
     let store = LibraryStore::open_in_memory();
-    let names = ["The Rolling Stones", "Rush", "The 1975", "The 北村", "Élan"];
+    let names = [
+        "The Rolling Stones",
+        "Rush",
+        "The 1975",
+        "The 北村",
+        "Élan",
+        "  ",
+    ];
     for (i, name) in names.iter().enumerate() {
         // Include both indexed performers and a track-only performer.
         if i != 0 {
@@ -238,16 +245,24 @@ fn track_credit_artist_sort_buckets_and_pages_share_the_display_key() {
         r.library_scopes = Some(scopes);
         r.artist_credit_mode = Some(ArtistCreditMode::Track);
         let all = run_advanced_search(&store, &r).unwrap();
-        assert_eq!(all.totals.artists, 5);
+        assert_eq!(all.totals.artists, 6);
         assert_eq!(
             all.artists
                 .iter()
                 .map(|a| a.name.as_str())
                 .collect::<Vec<_>>(),
-            vec!["The 1975", "The Rolling Stones", "Rush", "Élan", "The 北村"]
+            vec![
+                "  ",
+                "The 1975",
+                "The Rolling Stones",
+                "Rush",
+                "Élan",
+                "The 北村"
+            ]
         );
-        assert_eq!(all.artists[1].name_sort.as_deref(), Some("rolling stones"));
-        for (bucket, expected) in [("R", 2), ("T", 0), ("#", 1), ("OTHER", 2)] {
+        assert_eq!(all.artists[0].name_sort.as_deref(), Some(""));
+        assert_eq!(all.artists[2].name_sort.as_deref(), Some("rolling stones"));
+        for (bucket, expected) in [("R", 2), ("T", 0), ("#", 1), ("OTHER", 3)] {
             r.artist_letter_bucket = Some(bucket.into());
             let found = run_advanced_search(&store, &r).unwrap();
             assert_eq!(found.totals.artists, expected, "bucket {bucket}");
