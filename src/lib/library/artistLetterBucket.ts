@@ -43,18 +43,24 @@ export function artistBucketKey(
   name: string,
   ignoredArticles?: string | null,
 ): string {
-  const sortKey = sortKeyFromDisplayName(name, ignoredArticles);
-  const first = sortKey?.[0];
+  return bucketFromSortKey(sortKeyFromDisplayName(name, ignoredArticles));
+}
+
+function bucketFromSortKey(sortKey: string): string {
+  const first = sortKey[0];
   if (!first) return OTHER_BUCKET;
   if (/^[0-9]$/.test(first)) return '#';
-  const up = first.toUpperCase();
-  return /^[A-Z]$/.test(up) ? up : OTHER_BUCKET;
+  return /^[A-Za-z]$/.test(first) ? first.toUpperCase() : OTHER_BUCKET;
 }
 
 /** Letter bucket for a browse row — uses the server's `ignoredArticles` when known. */
 export function artistLetterBucket(
   artist: SubsonicArtist,
   ignoredArticles?: string | null,
+  useIndexedSortKey = false,
 ): string {
+  if (useIndexedSortKey && artist.nameSort !== undefined) {
+    return bucketFromSortKey(artist.nameSort);
+  }
   return artistBucketKey(artist.name, ignoredArticles);
 }

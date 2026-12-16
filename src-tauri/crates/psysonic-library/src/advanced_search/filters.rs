@@ -24,43 +24,16 @@ pub(super) fn album_artist_credit_mode(req: &LibraryAdvancedSearchRequest) -> bo
     !matches!(req.artist_credit_mode, Some(ArtistCreditMode::Track))
 }
 
-/// Letter bucket filter on track performer name (multi-scope artist browse).
-pub(super) fn push_artist_track_letter_bucket(
+pub(crate) fn push_artist_letter_bucket_for_column(
     w: &mut WhereBuilder,
+    column: &str,
     bucket: &str,
     applied: &mut BTreeSet<String>,
 ) {
-    if bucket.is_empty() || bucket.eq_ignore_ascii_case("ALL") {
-        return;
+    if let Some(fragment) = crate::artist_sort::letter_bucket_filter(column, bucket) {
+        w.push(fragment);
+        applied.insert("letter".to_string());
     }
-    let col = "t.artist";
-    match bucket {
-        "#" => {
-            w.push_raw(&format!("SUBSTR({col}, 1, 1) GLOB '[0-9]'"));
-        }
-        "OTHER" => {
-            w.push_raw(&format!(
-                "LENGTH({col}) > 0 \
-                 AND SUBSTR({col}, 1, 1) NOT GLOB '[0-9]' \
-                 AND LOWER(SUBSTR({col}, 1, 1)) NOT GLOB '[a-z]'"
-            ));
-        }
-        letter if letter.len() == 1 => {
-            let Some(ch) = letter.chars().next() else {
-                return;
-            };
-            if !ch.is_ascii_alphabetic() {
-                return;
-            }
-            let lower = ch.to_ascii_lowercase().to_string();
-            w.push_param(
-                &format!("LOWER(SUBSTR({col}, 1, 1)) = ?"),
-                SqlValue::Text(lower),
-            );
-        }
-        _ => return,
-    }
-    applied.insert("letter".to_string());
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -82,8 +55,12 @@ pub(super) fn multi_scope_track_filter_sql(
             );
             applied.insert("artist_credit_mode".to_string());
         }
-        if let Some(bucket) = req.artist_letter_bucket.as_deref() {
-            push_artist_track_letter_bucket(&mut w, bucket, applied);
+        // The letter belongs to the displayed representative. Filtering tracks
+        // here could promote a different folder/server before priority dedup.
+        if req.artist_letter_bucket.as_deref().is_some_and(|bucket| {
+            crate::artist_sort::letter_bucket_filter("name_sort", bucket).is_some()
+        }) {
+            applied.insert("letter".to_string());
         }
     }
     if let Some(t) = text {

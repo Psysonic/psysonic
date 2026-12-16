@@ -126,6 +126,7 @@ export default function Artists() {
     catalogHasMore,
     catalogLoadingMore,
     browseMode,
+    useIndexedSortKey,
     loadCatalogChunk,
     catalogLoadingRef,
   } = useArtistsBrowseCatalog({
@@ -191,7 +192,10 @@ export default function Artists() {
 
   const {
     filtered, visible, hasMore, groups, letters, artistListFlatRows,
-  } = useArtistsFiltering({ artists, filter: effectiveFilter, letterFilter, starredOnly, visibleCount, viewMode, ignoredArticles });
+  } = useArtistsFiltering({
+    artists, filter: effectiveFilter, letterFilter, starredOnly, visibleCount, viewMode, ignoredArticles,
+    useIndexedSortKey: useIndexedSortKey && !textSearchActive,
+  });
 
   const pendingLetterMatch =
     browseMode === 'slice'

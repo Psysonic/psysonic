@@ -12,6 +12,7 @@ interface UseArtistsFilteringArgs {
   viewMode: 'grid' | 'list';
   /** Server `ignoredArticles` when known (local index); omit for Navidrome default. */
   ignoredArticles?: string | null;
+  useIndexedSortKey?: boolean;
 }
 
 interface UseArtistsFilteringResult {
@@ -45,13 +46,14 @@ export function useArtistsFiltering({
   visibleCount,
   viewMode,
   ignoredArticles,
+  useIndexedSortKey,
 }: UseArtistsFilteringArgs): UseArtistsFilteringResult {
   const starredOverrides = usePlayerStore(s => s.starredOverrides);
 
   const filtered = useMemo(() => {
     let out = artists;
     if (letterFilter !== ALL_SENTINEL) {
-      out = out.filter(a => artistLetterBucket(a, ignoredArticles) === letterFilter);
+      out = out.filter(a => artistLetterBucket(a, ignoredArticles, useIndexedSortKey) === letterFilter);
     }
     if (filter) {
       const needle = filter.toLowerCase();
@@ -61,7 +63,7 @@ export function useArtistsFiltering({
       out = out.filter(a => a.id in starredOverrides ? starredOverrides[a.id] : !!a.starred);
     }
     return out;
-  }, [artists, letterFilter, filter, starredOnly, starredOverrides, ignoredArticles]);
+  }, [artists, letterFilter, filter, starredOnly, starredOverrides, ignoredArticles, useIndexedSortKey]);
 
   const visible = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
   const hasMore = visibleCount < filtered.length;
@@ -70,12 +72,12 @@ export function useArtistsFiltering({
     if (viewMode !== 'list') return { groups: {} as Record<string, SubsonicArtist[]>, letters: [] as string[] };
     const g: Record<string, SubsonicArtist[]> = {};
     for (const a of visible) {
-      const key = artistLetterBucket(a, ignoredArticles);
+      const key = artistLetterBucket(a, ignoredArticles, useIndexedSortKey);
       if (!g[key]) g[key] = [];
       g[key].push(a);
     }
     return { groups: g, letters: Object.keys(g).sort(compareBuckets) };
-  }, [visible, viewMode, ignoredArticles]);
+  }, [visible, viewMode, ignoredArticles, useIndexedSortKey]);
 
   const artistListFlatRows = useMemo((): ArtistListFlatRow[] => {
     if (viewMode !== 'list') return [];

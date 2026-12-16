@@ -1,105 +1,17 @@
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 
 use rusqlite::types::Value as SqlValue;
 use serde_json::Value;
 
-use super::filters::{
-    album_artist_credit_mode, push_artist_track_letter_bucket, resolve_clause, WhereBuilder,
-};
+use super::filters::{push_artist_letter_bucket_for_column, resolve_clause, WhereBuilder};
 use super::sql::{
-    order_clause, query_grouped_rows, scoped_fts_rowid_subquery_sql, scoped_fts_subquery_bind,
-    trimmed_nonempty,
+    query_rows, scoped_fts_rowid_subquery_sql, scoped_fts_subquery_bind,
+    track_credit_artist_order_sql, trimmed_nonempty,
 };
 use crate::dto::{LibraryAdvancedSearchRequest, LibraryArtistDto, LibraryFilterClause};
 use crate::filter::EntityKind;
 use crate::search::{library_scope_sargable_equals_sql, like_contains_folded};
 use crate::store::LibraryStore;
-
-type ArtistFtsRow = (String, String, Option<String>, Option<i64>, i64);
-
-/// Artist browse for a single scoped library — one `GROUP BY artist_id` over
-/// in-scope tracks (COALESCE/json `library_id` match), with `artist` table
-/// metadata when present.
-#[allow(dead_code)]
-#[allow(clippy::too_many_arguments)]
-fn build_artist_from_tracks_scoped(
-    store: &LibraryStore,
-    req: &LibraryAdvancedSearchRequest,
-    text: Option<&str>,
-    scalar: &[&LibraryFilterClause],
-    limit: u32,
-    offset: u32,
-    skip_totals: bool,
-    applied: &mut BTreeSet<String>,
-) -> Result<(Vec<LibraryArtistDto>, u32), String> {
-    let mut w = WhereBuilder::new();
-    w.push_raw("t.deleted = 0");
-    w.push_param("t.server_id = ?", SqlValue::Text(req.server_id.clone()));
-    w.push_raw("t.artist_id IS NOT NULL AND t.artist_id != ''");
-    if let Some(scope) = trimmed_nonempty(req.library_scope.as_deref()) {
-        let clause = library_scope_sargable_equals_sql("t");
-        w.push_param(&clause, SqlValue::Text(scope));
-        applied.insert("library_scope".to_string());
-    }
-    if album_artist_credit_mode(req) {
-        w.push_raw(
-            "EXISTS (SELECT 1 FROM artist ar WHERE ar.server_id = t.server_id \
-             AND ar.id = t.artist_id AND ar.album_count IS NOT NULL)",
-        );
-        applied.insert("artist_credit_mode".to_string());
-    }
-    if req.starred_only == Some(true) {
-        w.push_raw(
-            "EXISTS (SELECT 1 FROM artist starred_ar \
-             WHERE starred_ar.server_id = t.server_id \
-               AND starred_ar.id = t.artist_id \
-               AND starred_ar.starred_at IS NOT NULL)",
-        );
-        applied.insert("starred".to_string());
-    }
-    if let Some(bucket) = req.artist_letter_bucket.as_deref() {
-        push_artist_track_letter_bucket(&mut w, bucket, applied);
-    }
-    if let Some(t) = text {
-        w.push_param(
-            "t.artist LIKE ? ESCAPE '\\'",
-            SqlValue::Text(like_contains_folded(t)),
-        );
-        applied.insert("text".to_string());
-    }
-    for c in scalar {
-        if let Some(frag) = resolve_clause(c, EntityKind::Track)? {
-            applied.insert(c.field.clone());
-            w.push(frag);
-        }
-    }
-
-    let artist_name = "MAX(COALESCE((SELECT ar.name FROM artist ar \
-        WHERE ar.server_id = t.server_id AND ar.id = t.artist_id), t.artist))";
-    let select = format!(
-        "t.server_id, t.artist_id, {artist_name}, COUNT(DISTINCT t.album_id), \
-         MAX((SELECT ar.starred_at FROM artist ar \
-              WHERE ar.server_id = t.server_id AND ar.id = t.artist_id)), MAX(t.synced_at)"
-    );
-    let order = order_clause(&req.sort, EntityKind::Artist)
-        .map(|s| {
-            s.replace("COALESCE(ar.name_sort, ar.name)", artist_name)
-                .replace("ar.id", "t.artist_id")
-        })
-        .unwrap_or_else(|| format!("ORDER BY {artist_name} COLLATE NOCASE ASC, t.artist_id ASC"));
-    query_grouped_rows(
-        store,
-        &select,
-        "track t",
-        &w,
-        "GROUP BY t.artist_id",
-        &order,
-        limit,
-        offset,
-        skip_totals,
-        map_artist_from_tracks,
-    )
-}
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn build_artist_from_tracks(
@@ -141,23 +53,7 @@ pub(super) fn build_artist_from_tracks(
         }
     }
 
-    let select = "t.server_id, t.artist_id, MAX(t.artist), COUNT(DISTINCT t.album_id), \
-        NULL, MAX(t.synced_at)";
-    let order = order_clause(&req.sort, EntityKind::Artist).unwrap_or_else(|| {
-        "ORDER BY MAX(t.artist) COLLATE NOCASE ASC, t.artist_id ASC".to_string()
-    });
-    query_grouped_rows(
-        store,
-        select,
-        "track t",
-        &w,
-        "GROUP BY t.artist_id",
-        &order,
-        limit,
-        offset,
-        skip_totals,
-        map_artist_from_tracks,
-    )
+    query_artist_track_groups(store, req, w, limit, offset, skip_totals, applied)
 }
 
 /// Text search for artists when the `artist` table is empty — FTS + dedupe.
@@ -212,71 +108,60 @@ pub(super) fn build_artist_from_fts(
         }
     }
 
-    let where_sql = w.where_sql();
-    store.with_read_conn(|conn| {
-        let sql = format!(
-            "SELECT t.server_id, t.artist_id, t.artist, \
-                    (SELECT ar.starred_at FROM artist ar \
-                     WHERE ar.server_id = t.server_id AND ar.id = t.artist_id), \
-                    t.synced_at \
-             FROM track t \
-             WHERE {where_sql}"
-        );
-        let params = w.params.clone();
-        let mut stmt = conn.prepare(&sql)?;
-        let rows: Vec<ArtistFtsRow> = stmt
-            .query_map(rusqlite::params_from_iter(params.iter()), |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
-            })?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
+    let (mut artists, total) =
+        query_artist_track_groups(store, req, w, limit, offset, skip_totals, applied)?;
+    for artist in &mut artists {
+        artist.album_count = None;
+    }
+    Ok((artists, total))
+}
 
-        let mut seen = HashSet::new();
-        let mut deduped: Vec<LibraryArtistDto> = Vec::new();
-        for (server_id, artist_id, artist, starred_at, synced_at) in rows {
-            if !seen.insert(artist_id.clone()) {
-                continue;
-            }
-            let name = artist.unwrap_or_default();
-            let name_sort = crate::artist_sort::sort_key_for_display_name(
-                &name,
-                crate::artist_sort::DEFAULT_IGNORED_ARTICLES,
-            );
-            deduped.push(LibraryArtistDto {
-                server_id,
-                id: artist_id,
-                name,
-                name_sort: Some(name_sort),
-                album_count: None,
-                starred_at,
-                synced_at,
-                raw_json: Value::Null,
-            });
-            if deduped.len() >= need as usize {
-                break;
-            }
-        }
-
-        let total = if skip_totals { 0 } else { deduped.len() as u32 };
-        let page = deduped
-            .into_iter()
-            .skip(offset as usize)
-            .take(limit as usize)
-            .collect();
-        Ok((page, total))
-    })
+#[allow(clippy::too_many_arguments)]
+fn query_artist_track_groups(
+    store: &LibraryStore,
+    req: &LibraryAdvancedSearchRequest,
+    w: WhereBuilder,
+    limit: u32,
+    offset: u32,
+    skip_totals: bool,
+    applied: &mut BTreeSet<String>,
+) -> Result<(Vec<LibraryArtistDto>, u32), String> {
+    let key = crate::artist_sort::track_credit_sort_key_sql("d.artist", "d.server_id", "''");
+    let from = format!(
+        "(SELECT d.*, {key} AS name_sort FROM (\
+           SELECT t.server_id, t.artist_id, COALESCE(MAX(t.artist), '') AS artist, \
+                  COUNT(DISTINCT t.album_id) AS album_count, MAX(t.synced_at) AS synced_at, \
+                  MAX((SELECT ar.starred_at FROM artist ar \
+                       WHERE ar.server_id = t.server_id AND ar.id = t.artist_id)) AS starred_at \
+           FROM track t WHERE {} GROUP BY t.artist_id) d) keyed",
+        w.where_sql()
+    );
+    let mut outer = WhereBuilder::new();
+    outer.params = w.params;
+    outer.push_raw("1 = 1");
+    if let Some(bucket) = req.artist_letter_bucket.as_deref() {
+        push_artist_letter_bucket_for_column(&mut outer, "name_sort", bucket, applied);
+    }
+    query_rows(
+        store,
+        "server_id, artist_id, artist, album_count, starred_at, synced_at, name_sort",
+        &from,
+        &outer,
+        &track_credit_artist_order_sql(&req.sort),
+        limit,
+        offset,
+        skip_totals,
+        map_artist_from_tracks,
+    )
 }
 
 fn map_artist_from_tracks(r: &rusqlite::Row<'_>) -> rusqlite::Result<LibraryArtistDto> {
     let name: String = r.get(2)?;
-    let name_sort = crate::artist_sort::sort_key_for_display_name(
-        &name,
-        crate::artist_sort::DEFAULT_IGNORED_ARTICLES,
-    );
     Ok(LibraryArtistDto {
         server_id: r.get(0)?,
         id: r.get(1)?,
         name,
-        name_sort: Some(name_sort),
+        name_sort: r.get(6)?,
         album_count: Some(r.get(3)?),
         starred_at: r.get(4)?,
         synced_at: r.get(5)?,

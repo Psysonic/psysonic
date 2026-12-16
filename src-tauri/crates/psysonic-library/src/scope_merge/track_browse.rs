@@ -188,6 +188,7 @@ pub(crate) fn list_artists_filtered(
     extra_where: &str,
     extra_params: &[SqlValue],
     order_sql: &str,
+    letter_bucket: Option<&str>,
     limit: u32,
     offset: u32,
     skip_totals: bool,
@@ -202,55 +203,85 @@ pub(crate) fn list_artists_filtered(
         ),
         extra_where,
     );
-    let mut binds = merge_binds(scope_binds, extra_params);
-
-    let total = if skip_totals {
-        0u32
-    } else {
-        let count_sql = format!(
-            "{cte} \
-             SELECT COUNT(DISTINCT {ARTIST_DEDUP_KEY}) \
-             {base_where}"
-        );
-        store.with_read_conn(|conn| {
-            let n: i64 =
-                conn.query_row(&count_sql, params_from_iter(binds.iter()), |r| r.get(0))?;
-            Ok(n.max(0) as u32)
-        })?
-    };
-
-    let sql = format!(
+    let binds = merge_binds(scope_binds, extra_params);
+    let artist_cte = format!(
         "{cte}, \
          base AS ( \
-            SELECT t.server_id, t.artist_id, t.artist, t.album_id, \
+            SELECT t.server_id, t.artist_id, t.artist, t.album_id, t.library_id, \
                    (SELECT ar.starred_at FROM artist ar \
                     WHERE ar.server_id = t.server_id AND ar.id = t.artist_id) AS starred_at, \
                    t.synced_at, s.pr, \
                   {ARTIST_DEDUP_KEY} AS artist_dedup \
            {base_where} \
-         ) \
-         SELECT server_id, artist_id, artist, album_count, starred_at, synced_at \
-         FROM ( \
-            SELECT server_id, artist_id, artist, starred_at, synced_at, \
-                  COUNT(DISTINCT album_id) AS album_count, \
-                  MIN({ARTIST_PICK_KEY}) AS _pick \
-           FROM base GROUP BY artist_dedup \
-         ) \
-         {order_sql} \
-         LIMIT ? OFFSET ?",
+         ), deduped AS ( \
+            SELECT server_id, artist_id, artist, library_id, starred_at, synced_at, \
+                   COUNT(DISTINCT album_id) AS album_count, \
+                   MIN({ARTIST_PICK_KEY}) AS _pick \
+            FROM base GROUP BY artist_dedup \
+         )",
     );
-    binds.push(SqlValue::Integer(i64::from(limit)));
-    binds.push(SqlValue::Integer(i64::from(offset)));
-
-    let mut artists: Vec<LibraryArtistDto> = store.with_read_conn(|conn| {
-        let mut stmt = conn.prepare(&sql)?;
-        let rows = stmt
-            .query_map(params_from_iter(binds.iter()), map_artist_list_row)?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        Ok(rows.into_iter().map(artist_row_to_dto).collect())
-    })?;
+    let (mut artists, total) = query_track_credit_artists(
+        store,
+        &artist_cte,
+        binds,
+        letter_bucket,
+        order_sql,
+        limit,
+        offset,
+        skip_totals,
+    )?;
     overlay_artist_album_counts(store, scopes, &mut artists)?;
     Ok((artists, total))
+}
+
+/// Both scoped query shapes select the representative first. Bucket, count and
+/// page use its exact key, so a letter can never change the merge winner.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn query_track_credit_artists(
+    store: &LibraryStore,
+    artist_cte: &str,
+    mut binds: Vec<SqlValue>,
+    letter_bucket: Option<&str>,
+    order_sql: &str,
+    limit: u32,
+    offset: u32,
+    skip_totals: bool,
+) -> Result<(Vec<LibraryArtistDto>, u32), String> {
+    let key =
+        crate::artist_sort::track_credit_sort_key_sql("d.artist", "d.server_id", "d.library_id");
+    let cte = format!("{artist_cte}, keyed AS (SELECT d.*, {key} AS name_sort FROM deduped d)");
+    let predicate = letter_bucket
+        .and_then(|bucket| crate::artist_sort::letter_bucket_filter("name_sort", bucket));
+    let where_sql = if let Some(fragment) = predicate {
+        binds.extend(fragment.params);
+        fragment.sql
+    } else {
+        "1 = 1".to_string()
+    };
+    store.with_read_conn(|conn| {
+        let total = if skip_totals {
+            0
+        } else {
+            let count: i64 = conn.query_row(
+                &format!("{cte} SELECT COUNT(*) FROM keyed WHERE {where_sql}"),
+                params_from_iter(binds.iter()), |row| row.get(0),
+            )?;
+            count.max(0) as u32
+        };
+        let sql = format!(
+            "{cte} SELECT server_id, artist_id, artist, album_count, starred_at, synced_at, name_sort \
+             FROM keyed WHERE {where_sql} {order_sql} LIMIT ? OFFSET ?"
+        );
+        binds.push(SqlValue::Integer(i64::from(limit)));
+        binds.push(SqlValue::Integer(i64::from(offset)));
+        let mut stmt = conn.prepare(&sql)?;
+        let artists = stmt.query_map(params_from_iter(binds.iter()), |row| {
+            let mut dto = artist_row_to_dto(map_artist_list_row(row)?);
+            dto.name_sort = row.get(6)?;
+            Ok(dto)
+        })?.collect::<rusqlite::Result<Vec<_>>>()?;
+        Ok((artists, total))
+    })
 }
 
 /// Multi-scope track browse (no FTS) with track-level filters.

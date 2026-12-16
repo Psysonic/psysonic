@@ -205,6 +205,7 @@ fn artist_browse_modes_report_the_full_unique_credited_album_union() {
         "psysonic_lower_name(t.artist) = ?",
         &[SqlValue::Text("blind guardian".into())],
         "ORDER BY artist COLLATE NOCASE ASC",
+        None,
         10,
         0,
         true,
