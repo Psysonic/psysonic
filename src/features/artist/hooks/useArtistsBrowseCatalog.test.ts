@@ -100,6 +100,7 @@ describe('useArtistsBrowseCatalog bootstrap', () => {
     const { result } = renderHook(() => useArtistsBrowseCatalog({
       ...args,
       starredOnly: true,
+      creditMode: 'track',
       multiServer: true,
       libraryScopes: [
         { serverId: 'srv-1', libraryId: null },
@@ -109,6 +110,7 @@ describe('useArtistsBrowseCatalog bootstrap', () => {
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.catalogArtists).toEqual(persisted);
+    expect(result.current.useIndexedSortKey).toBe(true);
     expect(fetchLocalArtistCatalogChunk).toHaveBeenCalledTimes(1);
 
     await act(async () => resolveRefresh());
@@ -119,7 +121,7 @@ describe('useArtistsBrowseCatalog bootstrap', () => {
       'srv-1',
       0,
       10_000,
-      'album',
+      'track',
       undefined,
       expect.objectContaining({ starredOnly: true }),
     );

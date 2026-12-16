@@ -36,6 +36,42 @@ pub fn ignored_articles_or_default(ignored_articles: Option<&str>) -> &str {
     }
 }
 
+/// Key for a track-derived display name, not necessarily `artist.name`. Resolve
+/// articles from the representative's folder, then the whole-server sync state.
+/// Never borrow a server-wide `name_sort`: its name or folder rules may differ.
+/// Arguments are trusted SQL expressions, not request values.
+pub(crate) fn track_credit_sort_key_sql(name: &str, server: &str, library: &str) -> String {
+    format!(
+        "psysonic_artist_sort_key(COALESCE({name}, ''), COALESCE(\
+           (SELECT NULLIF(TRIM(ss.ignored_articles), '') FROM sync_state ss \
+            WHERE ss.server_id = {server} AND ss.library_scope = COALESCE({library}, '')), \
+           (SELECT NULLIF(TRIM(ss.ignored_articles), '') FROM sync_state ss \
+            WHERE ss.server_id = {server} AND ss.library_scope = '')))"
+    )
+}
+
+/// The same bucket predicate for indexed and track-derived canonical keys.
+pub(crate) fn letter_bucket_filter(
+    column: &str,
+    bucket: &str,
+) -> Option<crate::filter::SqlFragment> {
+    use rusqlite::types::Value;
+    let mut params = Vec::new();
+    let sql = match bucket {
+        "#" => format!("SUBSTR({column}, 1, 1) GLOB '[0-9]'"),
+        "OTHER" => format!(
+            "SUBSTR({column}, 1, 1) NOT GLOB '[0-9]' \
+             AND LOWER(SUBSTR({column}, 1, 1)) NOT GLOB '[a-z]'"
+        ),
+        letter if letter.len() == 1 && letter.as_bytes()[0].is_ascii_alphabetic() => {
+            params.push(Value::Text(letter.to_ascii_lowercase()));
+            format!("LOWER(SUBSTR({column}, 1, 1)) = ?")
+        }
+        _ => return None,
+    };
+    Some(crate::filter::SqlFragment { sql, params })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

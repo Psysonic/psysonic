@@ -2,7 +2,8 @@ use std::collections::BTreeSet;
 
 use super::artist_tracks::{build_artist_from_fts, build_artist_from_tracks};
 use super::filters::{
-    album_artist_credit_mode, resolve_clause, scalar_requires_track_derived_entities, WhereBuilder,
+    album_artist_credit_mode, push_artist_letter_bucket_for_column, resolve_clause,
+    scalar_requires_track_derived_entities, WhereBuilder,
 };
 use super::sql::{order_clause, parse_raw_json, query_rows};
 use crate::dto::{
@@ -27,37 +28,7 @@ pub(super) fn push_artist_letter_bucket(
     bucket: &str,
     applied: &mut BTreeSet<String>,
 ) {
-    if bucket.is_empty() || bucket.eq_ignore_ascii_case("ALL") {
-        return;
-    }
-    let col = "COALESCE(ar.name_sort, ar.name)";
-    match bucket {
-        "#" => {
-            w.push_raw(&format!("SUBSTR({col}, 1, 1) GLOB '[0-9]'"));
-        }
-        "OTHER" => {
-            w.push_raw(&format!(
-                "LENGTH({col}) > 0 \
-                 AND SUBSTR({col}, 1, 1) NOT GLOB '[0-9]' \
-                 AND LOWER(SUBSTR({col}, 1, 1)) NOT GLOB '[a-z]'"
-            ));
-        }
-        letter if letter.len() == 1 => {
-            let Some(ch) = letter.chars().next() else {
-                return;
-            };
-            if !ch.is_ascii_alphabetic() {
-                return;
-            }
-            let lower = ch.to_ascii_lowercase().to_string();
-            w.push_param(
-                &format!("LOWER(SUBSTR({col}, 1, 1)) = ?"),
-                SqlValue::Text(lower),
-            );
-        }
-        _ => return,
-    }
-    applied.insert("letter".to_string());
+    push_artist_letter_bucket_for_column(w, "COALESCE(ar.name_sort, ar.name)", bucket, applied);
 }
 
 /// `artist` rows are server-wide; narrow to artists with tracks in the active scope.
@@ -239,12 +210,28 @@ pub(super) fn build_artist_from_table(
             w.push(frag);
         }
     }
-    let order = order_clause(&req.sort, EntityKind::Artist).unwrap_or_else(|| {
+    let mut order = order_clause(&req.sort, EntityKind::Artist).unwrap_or_else(|| {
         "ORDER BY COALESCE(ar.name_sort, ar.name) COLLATE NOCASE ASC, ar.id ASC".to_string()
     });
+    let mut columns = ARTIST_COLUMNS.to_string();
+    if !album_artist_credit_mode(req) {
+        // Here the displayed name really is ar.name, so its stored key is safe.
+        // Pre-backfill/track-only index rows still need the same canonical fallback.
+        let fallback =
+            crate::artist_sort::track_credit_sort_key_sql("ar.name", "ar.server_id", "''");
+        let key = format!("COALESCE(NULLIF(ar.name_sort, ''), {fallback})");
+        for clause in &mut w.clauses {
+            *clause = clause.replace("COALESCE(ar.name_sort, ar.name)", &key);
+        }
+        order = order.replace("COALESCE(ar.name_sort, ar.name)", &key);
+        if !order.ends_with(", ar.id ASC") {
+            order.push_str(", ar.id ASC");
+        }
+        columns = columns.replacen("ar.name_sort", &key, 1);
+    }
     query_rows(
         store,
-        ARTIST_COLUMNS,
+        &columns,
         "artist ar",
         &w,
         &order,

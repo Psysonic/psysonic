@@ -10,6 +10,7 @@ use super::filters::{
 use super::sql::{
     deduped_album_order_sql, deduped_artist_order_sql, deduped_track_order_sql,
     grouped_album_order_sql, is_fast_random_track_sample, order_clause,
+    track_credit_artist_order_sql,
 };
 use crate::dto::{
     LibraryAdvancedSearchRequest, LibraryAdvancedSearchResponse, LibraryAlbumDto, LibraryArtistDto,
@@ -170,28 +171,8 @@ fn build_layer1_scope_artist(
                 applied,
             );
         }
-        // Track credit: performers from in-scope tracks (GROUP BY artist_id).
-        let (extra_where, extra_params) = multi_scope_track_filter_sql(
-            store,
-            req,
-            scopes,
-            text,
-            scalar,
-            Some(EntityKind::Artist),
-            applied,
-        )?;
-        let order = deduped_artist_order_sql(&req.sort);
-        return scope_merge::list_artists_layer1_filtered(
-            store,
-            scopes,
-            &extra_where,
-            &extra_params,
-            &order,
-            limit,
-            offset,
-            skip_totals,
-        );
     }
+    // Track credit (including mood-derived browse) shares the same keyed page.
     let (extra_where, extra_params) = multi_scope_track_filter_sql(
         store,
         req,
@@ -201,13 +182,14 @@ fn build_layer1_scope_artist(
         Some(EntityKind::Artist),
         applied,
     )?;
-    let order = deduped_artist_order_sql(&req.sort);
+    let order = track_credit_artist_order_sql(&req.sort);
     scope_merge::list_artists_layer1_filtered(
         store,
         scopes,
         &extra_where,
         &extra_params,
         &order,
+        req.artist_letter_bucket.as_deref(),
         limit,
         offset,
         skip_totals,
@@ -432,13 +414,14 @@ fn build_multi_scope_artist(
         Some(EntityKind::Artist),
         applied,
     )?;
-    let order = deduped_artist_order_sql(&req.sort);
+    let order = track_credit_artist_order_sql(&req.sort);
     scope_merge::list_artists_filtered(
         store,
         scopes,
         &extra_where,
         &extra_params,
         &order,
+        req.artist_letter_bucket.as_deref(),
         limit,
         offset,
         skip_totals,
@@ -458,8 +441,15 @@ fn build_scoped_starred_artists(
     applied: &mut BTreeSet<String>,
 ) -> Result<(Vec<LibraryArtistDto>, u32), String> {
     let mut filter = WhereBuilder::new();
+    let track_credit = !album_artist_credit_mode(req);
     if let Some(bucket) = req.artist_letter_bucket.as_deref() {
-        push_artist_letter_bucket(&mut filter, bucket, applied);
+        if track_credit {
+            if crate::artist_sort::letter_bucket_filter("name_sort", bucket).is_some() {
+                applied.insert("letter".to_string());
+            }
+        } else {
+            push_artist_letter_bucket(&mut filter, bucket, applied);
+        }
     }
     if let Some(query) = text {
         filter.push_param(
@@ -476,13 +466,19 @@ fn build_scoped_starred_artists(
     }
     applied.insert("library_scope".to_string());
     applied.insert("starred".to_string());
-    let order = deduped_artist_order_sql(&req.sort);
+    let order = if track_credit {
+        track_credit_artist_order_sql(&req.sort)
+    } else {
+        deduped_artist_order_sql(&req.sort)
+    };
     scope_merge::list_index_starred_artists_filtered(
         store,
         scopes,
         &filter.where_sql(),
         filter.params(),
         &order,
+        track_credit,
+        req.artist_letter_bucket.as_deref(),
         limit,
         offset,
         skip_totals,

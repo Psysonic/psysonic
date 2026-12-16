@@ -585,6 +585,16 @@ pub(crate) fn deduped_artist_order_sql(sort: &[LibrarySortClause]) -> String {
         .unwrap_or_else(|| "ORDER BY artist COLLATE NOCASE ASC, artist_id ASC".to_string())
 }
 
+/// Track-credit queries project the canonical key after selecting the winner.
+/// Stable tie-breakers keep page boundaries identical for bucketed/unbucketed reads.
+pub(super) fn track_credit_artist_order_sql(sort: &[LibrarySortClause]) -> String {
+    let mut order = order_clause(sort, EntityKind::Artist)
+        .map(|s| s.replace("COALESCE(ar.name_sort, ar.name)", "name_sort"))
+        .unwrap_or_else(|| "ORDER BY name_sort COLLATE NOCASE ASC".to_string());
+    order.push_str(", artist_id ASC, server_id ASC");
+    order
+}
+
 pub(crate) fn deduped_track_order_sql(sort: &[LibrarySortClause]) -> String {
     order_clause(sort, EntityKind::Track)
         .map(|s| s.replace("t.", ""))

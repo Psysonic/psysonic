@@ -553,6 +553,7 @@ export function useArtistsBrowseCatalog({
     catalogHasMore,
     catalogLoadingMore,
     browseMode,
+    useIndexedSortKey: browseMode === 'slice' && indexEnabled && creditMode === 'track' && !offlineBrowseActive,
     loadCatalogChunk,
     catalogLoadingRef,
   };

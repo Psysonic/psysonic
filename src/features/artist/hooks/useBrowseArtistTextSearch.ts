@@ -36,7 +36,7 @@ export function useBrowseArtistTextSearch(
   const offlineBrowseActive = useOfflineBrowseContext().active;
   const libraryBrowseScopeVersion = useAuthStore(state => state.libraryBrowseScopeVersion);
   const [debouncedFilter, setDebouncedFilter] = useState('');
-  const [textSearchArtists, setTextSearchArtists] = useState<SubsonicArtist[] | null>(null);
+  const [result, setResult] = useState<{ artists: SubsonicArtist[]; indexed: boolean } | null>(null);
   const [textSearchLoading, setTextSearchLoading] = useState(false);
   const searchGenRef = useRef(0);
 
@@ -51,7 +51,7 @@ export function useBrowseArtistTextSearch(
     if (starredOnly || !q || !indexEnabled || !serverId) {
       // React Compiler set-state-in-effect rule: state set from a timer/animation callback.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setTextSearchArtists(null);
+      setResult(null);
       setTextSearchLoading(false);
       return;
     }
@@ -71,7 +71,7 @@ export function useBrowseArtistTextSearch(
           )
           : [];
         if (isStale()) return;
-        setTextSearchArtists(artists);
+        setResult(artists === null ? null : { artists, indexed: false });
         setTextSearchLoading(false);
         emitArtistsBrowseDebug('text_search_done', { source: 'offline', artistCount: artists?.length ?? 0 });
         return;
@@ -79,7 +79,7 @@ export function useBrowseArtistTextSearch(
       if (getLibraryBrowseScope().multiServer) {
         const artists = await runLocalBrowseArtists(serverId, q, creditMode);
         if (isStale()) return;
-        setTextSearchArtists(artists ?? []);
+        setResult({ artists: artists ?? [], indexed: true });
         setTextSearchLoading(false);
         emitArtistsBrowseDebug('text_search_done', { source: 'local', artistCount: artists?.length ?? 0 });
         return;
@@ -100,7 +100,7 @@ export function useBrowseArtistTextSearch(
         { query: q, creditMode },
       );
       if (isStale()) return;
-      setTextSearchArtists(outcome?.result ?? null);
+      setResult(outcome?.result ? { artists: outcome.result, indexed: outcome.source === 'local' } : null);
       setTextSearchLoading(false);
       emitArtistsBrowseDebug('text_search_done', {
         source: outcome?.source ?? 'none',
@@ -109,6 +109,10 @@ export function useBrowseArtistTextSearch(
     })();
   }, [creditMode, debouncedFilter, indexEnabled, offlineBrowseActive, serverId, starredOnly, surface, libraryBrowseScopeVersion]);
 
-  const effectiveFilter = textSearchArtists != null ? '' : filter;
-  return { textSearchArtists, textSearchLoading, effectiveFilter };
+  return {
+    textSearchArtists: result?.artists ?? null,
+    textSearchLoading,
+    effectiveFilter: result === null ? filter : '',
+    textSearchUsesIndexedSortKey: creditMode === 'track' && result?.indexed === true,
+  };
 }

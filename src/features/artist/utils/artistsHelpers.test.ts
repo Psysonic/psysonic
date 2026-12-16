@@ -40,6 +40,12 @@ describe('artistLetterBucket', () => {
     const artist = { id: '2', name: 'Los Lobos' };
     expect(artistLetterBucket(artist, 'Los')).toBe('L');
   });
+
+  it('uses the indexed track artist key instead of recomputing it with the active server articles', () => {
+    const artist = { id: '3', name: 'Les Rolling Stones', nameSort: 'rolling stones' };
+    expect(artistLetterBucket(artist, 'The', true)).toBe('R');
+    expect(artistLetterBucket(artist, 'The')).toBe('L');
+  });
 });
 
 describe('screenshot T-filter artists (Navidrome article rules)', () => {
@@ -87,6 +93,7 @@ describe('artistBucketKey', () => {
     expect(artistBucketKey('Ärzte')).toBe(OTHER_BUCKET);
     expect(artistBucketKey('Øde')).toBe(OTHER_BUCKET);
     expect(artistBucketKey('Å-band')).toBe(OTHER_BUCKET);
+    expect(artistBucketKey('ıslak')).toBe(OTHER_BUCKET);
     expect(artistBucketKey('이영지')).toBe(OTHER_BUCKET);   // Korean
     expect(artistBucketKey('くるり')).toBe(OTHER_BUCKET);   // Japanese
     expect(artistBucketKey('Кино')).toBe(OTHER_BUCKET);    // Cyrillic

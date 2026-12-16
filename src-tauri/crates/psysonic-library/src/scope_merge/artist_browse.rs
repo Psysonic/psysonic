@@ -21,6 +21,8 @@ pub(crate) fn list_index_starred_artists_filtered(
     extra_where: &str,
     extra_params: &[SqlValue],
     order_sql: &str,
+    track_credit: bool,
+    letter_bucket: Option<&str>,
     limit: u32,
     offset: u32,
     skip_totals: bool,
@@ -37,7 +39,7 @@ pub(crate) fn list_index_starred_artists_filtered(
         .collect();
     let values = servers
         .iter()
-        .map(|(_, priority)| format!("(?, {priority})"))
+        .map(|(_, priority)| format!("(?, ?, {priority})"))
         .collect::<Vec<_>>()
         .join(", ");
     let dedup_key = if servers.len() == 1 {
@@ -51,9 +53,10 @@ pub(crate) fn list_index_starred_artists_filtered(
         format!("ar.starred_at IS NOT NULL AND {extra_where}")
     };
     let cte = format!(
-        "WITH server_scope(server_id, pr) AS (VALUES {values}), \
+        "WITH server_scope(server_id, library_id, pr) AS (VALUES {values}), \
          candidates AS ( \
-           SELECT ar.server_id, ar.id AS artist_id, ar.name AS artist, \
+            SELECT ar.server_id, ar.id AS artist_id, ar.name AS artist, \
+                   s.library_id, \
                   COALESCE(ar.album_count, 0) AS album_count, ar.starred_at, ar.synced_at, \
                   {dedup_key} AS artist_dedup, \
                   printf('%08d|%s|%s', s.pr, ar.server_id, ar.id) AS _pick \
@@ -62,7 +65,7 @@ pub(crate) fn list_index_starred_artists_filtered(
            WHERE {where_sql} \
          ), \
          deduped AS ( \
-           SELECT server_id, artist_id, artist, album_count, starred_at, synced_at, \
+            SELECT server_id, artist_id, artist, library_id, album_count, starred_at, synced_at, \
                   MIN(_pick) AS _pick \
            FROM candidates GROUP BY artist_dedup \
          )"
@@ -74,9 +77,27 @@ pub(crate) fn list_index_starred_artists_filtered(
     );
     let mut binds = servers
         .iter()
-        .map(|(server_id, _)| SqlValue::Text((*server_id).to_string()))
+        .flat_map(|(server_id, priority)| {
+            [
+                SqlValue::Text((*server_id).to_string()),
+                SqlValue::Text(scopes[*priority].library_id.clone().unwrap_or_default()),
+            ]
+        })
         .collect::<Vec<_>>();
     binds.extend_from_slice(extra_params);
+
+    if track_credit {
+        return super::track_browse::query_track_credit_artists(
+            store,
+            &cte,
+            binds,
+            letter_bucket,
+            order_sql,
+            limit,
+            offset,
+            skip_totals,
+        );
+    }
 
     let total = if skip_totals {
         0
@@ -107,6 +128,7 @@ pub(crate) fn list_artists_layer1_filtered(
     extra_where: &str,
     extra_params: &[SqlValue],
     order_sql: &str,
+    letter_bucket: Option<&str>,
     limit: u32,
     offset: u32,
     skip_totals: bool,
@@ -123,78 +145,47 @@ pub(crate) fn list_artists_layer1_filtered(
         &format!("{scoped} AND t.artist_id IS NOT NULL AND t.artist_id != ''"),
         extra_where,
     );
-    let mut binds = merge_binds(scope_binds, extra_params);
+    let binds = merge_binds(scope_binds, extra_params);
 
-    let (count_sql, sql) = if scopes.len() == 1 {
-        (
-            format!("{cte} SELECT COUNT(DISTINCT t.artist_id) {base_where}"),
-            format!(
-                "{cte} \
-                 SELECT t.server_id, t.artist_id, MAX(t.artist), COUNT(DISTINCT t.album_id), \
+    let artist_cte = if scopes.len() == 1 {
+        format!(
+                "{cte}, deduped AS ( \
+                 SELECT t.server_id, t.artist_id, MAX(t.artist) AS artist, \
+                        MAX(t.library_id) AS library_id, COUNT(DISTINCT t.album_id) AS album_count, \
                         MAX((SELECT ar.starred_at FROM artist ar \
-                             WHERE ar.server_id = t.server_id AND ar.id = t.artist_id)), \
-                        MAX(t.synced_at) \
+                             WHERE ar.server_id = t.server_id AND ar.id = t.artist_id)) AS starred_at, \
+                        MAX(t.synced_at) AS synced_at \
                  {base_where} \
-                 GROUP BY t.artist_id \
-                 {order_sql} \
-                 LIMIT ? OFFSET ?"
-            ),
-        )
+                 GROUP BY t.artist_id)"
+            )
     } else {
-        (
-            format!(
+        format!(
                 "{cte}, \
                  per_lib AS ( \
-                   SELECT t.server_id, t.artist_id, s.pr, {ARTIST_DEDUP_KEY} AS artist_dedup, \
-                          MIN({ARTIST_PICK_KEY}) AS _pick \
-                   {base_where} \
-                   GROUP BY artist_dedup, t.server_id, t.artist_id, s.pr \
-                 ) \
-                 SELECT COUNT(DISTINCT artist_dedup) FROM per_lib"
-            ),
-            format!(
-                "{cte}, \
-                 per_lib AS ( \
-                    SELECT t.server_id, t.artist_id, t.artist, t.album_id, \
+                    SELECT t.server_id, t.artist_id, t.artist, t.album_id, t.library_id, \
                            (SELECT ar.starred_at FROM artist ar \
                             WHERE ar.server_id = t.server_id AND ar.id = t.artist_id) AS starred_at, \
                            t.synced_at, s.pr, \
                           {ARTIST_DEDUP_KEY} AS artist_dedup, MIN({ARTIST_PICK_KEY}) AS _pick \
                    {base_where} \
                    GROUP BY artist_dedup, t.server_id, t.artist_id, s.pr \
-                 ) \
-                 SELECT server_id, artist_id, artist, album_count, starred_at, synced_at \
-                 FROM ( \
-                   SELECT server_id, artist_id, artist, starred_at, synced_at, \
+                 ), deduped AS ( \
+                   SELECT server_id, artist_id, artist, library_id, starred_at, synced_at, \
                           COUNT(DISTINCT album_id) AS album_count, MIN(_pick) AS _pick \
                    FROM per_lib GROUP BY artist_dedup \
-                 ) \
-                 {order_sql} \
-                 LIMIT ? OFFSET ?"
-            ),
-        )
+                 )"
+            )
     };
-
-    let total = if skip_totals {
-        0u32
-    } else {
-        store.with_read_conn(|conn| {
-            let n: i64 =
-                conn.query_row(&count_sql, params_from_iter(binds.iter()), |r| r.get(0))?;
-            Ok(n.max(0) as u32)
-        })?
-    };
-
-    binds.push(SqlValue::Integer(i64::from(limit)));
-    binds.push(SqlValue::Integer(i64::from(offset)));
-
-    let mut artists: Vec<LibraryArtistDto> = store.with_read_conn(|conn| {
-        let mut stmt = conn.prepare(&sql)?;
-        let rows = stmt
-            .query_map(params_from_iter(binds.iter()), map_artist_list_row)?
-            .collect::<rusqlite::Result<Vec<_>>>()?;
-        Ok(rows.into_iter().map(artist_row_to_dto).collect())
-    })?;
+    let (mut artists, total) = super::track_browse::query_track_credit_artists(
+        store,
+        &artist_cte,
+        binds,
+        letter_bucket,
+        order_sql,
+        limit,
+        offset,
+        skip_totals,
+    )?;
     overlay_artist_album_counts(store, scopes, &mut artists)?;
     Ok((artists, total))
 }

@@ -65,6 +65,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Songs you play while your server is unreachable are now reported once the connection returns, with the time you actually listened, so they show up in Navidrome's recently played list and play counts. They are kept across restarts.
 
+### Track Artists — artists appear under the right letter
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1964](https://github.com/Psysonic/psysonic/pull/1964), reported in [#1910](https://github.com/Psysonic/psysonic/issues/1910)**
+
+* **All Artists → Track Artists** now applies the library's ignored articles consistently when sorting, grouping and filtering. For example, **The Rolling Stones** appears under **R** when the library ignores **The**.
+
 
 ## [1.57.0]
 

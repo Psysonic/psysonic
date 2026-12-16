@@ -479,3 +479,27 @@ fn multi_scope_starred_role_artist_does_not_require_a_local_credit_edge() {
         assert_eq!(resp.artists[0].starred_at, Some(200));
     }
 }
+
+#[test]
+fn track_credit_artist_starred_role_rows_use_the_same_scoped_key() {
+    let store = LibraryStore::open_in_memory();
+    insert_artist_with_album_count(&store, "s1", "role", "Die Ärzte", None);
+    store
+        .with_conn("test.star_role_key", |c| {
+            c.execute("UPDATE artist SET starred_at = 1", [])
+        })
+        .unwrap();
+    crate::repos::SyncStateRepository::new(&store)
+        .set_ignored_articles("s1", "lib-a", "Die")
+        .unwrap();
+    let mut r = req("s1", &[EntityKind::Artist]);
+    r.artist_credit_mode = Some(ArtistCreditMode::Track);
+    r.starred_only = Some(true);
+    r.library_scopes = Some(vec![scope_pair("s1", "lib-a")]);
+    r.artist_letter_bucket = Some("OTHER".into());
+    let found = run_advanced_search(&store, &r).unwrap();
+    assert_eq!(found.totals.artists, 1);
+    assert_eq!(found.artists[0].name_sort.as_deref(), Some("ärzte"));
+    r.artist_letter_bucket = Some("D".into());
+    assert!(run_advanced_search(&store, &r).unwrap().artists.is_empty());
+}
