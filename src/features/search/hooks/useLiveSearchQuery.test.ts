@@ -153,6 +153,22 @@ describe('useLiveSearchQuery indexIncomplete', () => {
     }
   });
 
+  it('does not use the disconnected active server status for another search owner', async () => {
+    useAuthStore.setState(s => ({
+      servers: [...s.servers, { id: 'srv-2', name: 'Other', url: 'https://other.test', username: 'u', password: 'p' }],
+      libraryBrowseServerIds: ['srv-2'],
+    }));
+    libraryGetStatusMock.mockResolvedValue(readyStatus());
+    vi.mocked(getConnectionStatus).mockReturnValue('disconnected');
+    raceLiveSearchMock.mockResolvedValue({
+      source: 'local', result: { artists: [], albums: [], songs: [] }, durationMs: 1, networkFailed: true,
+    });
+    const params = { ...hookParams(), query: 'sept' };
+    renderHook(() => useLiveSearchQuery(params));
+    await waitFor(() => expect(showToastMock).toHaveBeenCalledWith(expect.any(String), 3200, 'error'));
+    expect(params.setOpen).toHaveBeenLastCalledWith(false);
+  });
+
   it('is true while the active server index is still building', async () => {
     libraryGetStatusMock.mockResolvedValue(buildingStatus());
 
