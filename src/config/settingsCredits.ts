@@ -223,6 +223,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Lyrics size, compact zoom controls and primary pronunciation preference (PR #1863)',
       'Song Info channel counts and verified speaker layouts (PR #1867)',
       'AutoDJ — gapless album playback (PR #1956)',
+      'NVIDIA Wayland graphics acceleration with automatic fallback (PR #1962)',
     ],
   },
   {
