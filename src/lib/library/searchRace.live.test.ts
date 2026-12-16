@@ -15,6 +15,19 @@ const networkHits: SearchResults = {
 };
 
 describe('raceLiveSearch', () => {
+  it('distinguishes a server error from cancellation when the local result is empty', async () => {
+    const failed = await raceLiveSearch(async () => empty, async () => {
+      throw new Error('server timeout');
+    }, () => false);
+    expect(failed).toMatchObject({ source: 'local', result: empty, networkFailed: true });
+
+    const cancelled = await raceLiveSearch(async () => empty, async () => {
+      throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+    }, () => false);
+    expect(cancelled).toMatchObject({ source: 'local', result: empty });
+    expect(cancelled?.networkFailed).toBeUndefined();
+  });
+
   it('network wins when it returns hits first', async () => {
     const winner = await raceLiveSearch(
       () =>
