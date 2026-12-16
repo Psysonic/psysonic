@@ -9,14 +9,14 @@ import { registerOrbitRuntime, type OrbitSnapshot } from '@/store/orbitRuntime';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import MobileSearchOverlay from '@/features/search/components/MobileSearchOverlay';
 
-const mocks = vi.hoisted(() => ({ showToast: vi.fn(), suggestTracks: vi.fn(async () => {}) }));
+const mocks = vi.hoisted(() => ({ showToast: vi.fn(), suggestTracks: vi.fn(async () => {}), searchResults: vi.fn() }));
 
 vi.mock('@/lib/dom/toast', () => ({ showToast: mocks.showToast }));
 vi.mock('@/features/search/hooks/useShareSearch', () => ({ useShareSearch: () => ({ shareMatch: null }) }));
 vi.mock('@/features/search/hooks/useLiveSearchQuery', () => ({
   useLiveSearchQuery: ({ setResults }: { setResults: (r: unknown) => void }) => {
     useEffect(() => {
-      setResults({ artists: [], albums: [], songs: [{ id: 's1', title: 'Song one', artist: 'Artist', serverId: 'srv' }] });
+      setResults(mocks.searchResults());
     }, [setResults]);
   },
 }));
@@ -30,6 +30,7 @@ beforeEach(() => {
   resetAllStores();
   mocks.showToast.mockClear();
   mocks.suggestTracks.mockClear();
+  mocks.searchResults.mockReset().mockReturnValue({ artists: [], albums: [], songs: [{ id: 's1', title: 'Song one', artist: 'Artist', serverId: 'srv' }] });
   registerOrbitRuntime({
     getSnapshot: () => snapshot,
     bulkGuard: async () => true,
@@ -41,6 +42,17 @@ beforeEach(() => {
 });
 
 const addedToQueueToasts = () => mocks.showToast.mock.calls.filter(([text]) => /Song one/.test(String(text)));
+
+it('shows no results only when a search has returned an empty result', () => {
+  snapshot = { role: null, phase: 'idle', state: null, serverId: null };
+  mocks.searchResults.mockReturnValue(null);
+  const first = renderWithProviders(<MobileSearchOverlay onClose={vi.fn()} />);
+  expect(screen.queryByText(/no results/i)).not.toBeInTheDocument();
+  first.unmount();
+  mocks.searchResults.mockReturnValue({ artists: [], albums: [], songs: [] });
+  renderWithProviders(<MobileSearchOverlay onClose={vi.fn()} />);
+  expect(screen.getByText(/no results/i)).toBeInTheDocument();
+});
 
 describe('MobileSearchOverlay song tap (narrow window)', () => {
   it('an Orbit guest suggests the song to the host without the queue notice', async () => {

@@ -11,7 +11,9 @@ import {
   runLocalLiveSearch,
   runNetworkLiveSearch,
 } from '@/lib/library/liveSearchLocal';
-import { raceLiveSearch } from '@/lib/library/searchRace';
+import { raceLiveSearch, searchResultsHaveHits } from '@/lib/library/searchRace';
+import { getConnectionStatus } from '@/lib/network/activeServerReachability';
+import { isNavigatorOfflineHint } from '@/lib/network/navigatorOnlineHint';
 import { readyLibraryServerKeys } from '@/lib/library/libraryReady';
 import {
   emitLiveSearchDebug,
@@ -271,6 +273,15 @@ export function useLiveSearchQuery({
             );
             if (isStale()) return;
             if (winner) {
+              if (winner.networkFailed && !searchResultsHaveHits(winner.result)
+                && !isNavigatorOfflineHint()
+                && !(queryServerId === serverId && getConnectionStatus() === 'disconnected')) {
+                setResults(null);
+                setSearchSource(null);
+                setOpen(false);
+                showToast(t('search.liveSearchFailed'), 3200, 'error');
+                return;
+              }
               setResults(winner.result);
               setSearchSource(winner.source);
               setOpen(true);

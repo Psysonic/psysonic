@@ -5,6 +5,7 @@ import { useLibraryIndexStore } from '@/store/libraryIndexStore';
 import type { SyncStateDto } from '@/lib/api/library/dto';
 import type { SearchResults } from '@/lib/api/subsonicTypes';
 import { resetAuthStore } from '@/test/helpers/storeReset';
+import { getConnectionStatus } from '@/lib/network/activeServerReachability';
 
 const {
   libraryGetStatusMock,
@@ -43,8 +44,14 @@ vi.mock('@/lib/library/liveSearchLocal', () => ({
   runNetworkLiveSearch: vi.fn(async () => null),
 }));
 
-vi.mock('@/lib/library/searchRace', () => ({
+vi.mock('@/lib/library/searchRace', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/library/searchRace')>()),
   raceLiveSearch: raceLiveSearchMock,
+}));
+
+vi.mock('@/lib/network/activeServerReachability', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/network/activeServerReachability')>()),
+  getConnectionStatus: vi.fn(() => 'connected'),
 }));
 
 vi.mock('@/lib/library/liveSearchDebug', () => ({
@@ -115,6 +122,7 @@ describe('useLiveSearchQuery indexIncomplete', () => {
     runLocalLiveSearchMock.mockReset().mockResolvedValue(null);
     raceLiveSearchMock.mockReset().mockResolvedValue(null);
     showToastMock.mockReset();
+    vi.mocked(getConnectionStatus).mockReturnValue('connected');
     subscribeLibrarySyncProgressMock.mockReset().mockResolvedValue(() => {});
     revisionState.value = 0;
     resetAuthStore();
@@ -124,6 +132,41 @@ describe('useLiveSearchQuery indexIncomplete', () => {
       musicLibraryFilterVersion: 0,
     });
     useLibraryIndexStore.setState({ masterEnabled: true });
+  });
+
+  it.each(['connected', 'disconnected'] as const)('handles an empty local result after server failure while %s', async connection => {
+    libraryGetStatusMock.mockResolvedValue(readyStatus());
+    vi.mocked(getConnectionStatus).mockReturnValue(connection);
+    const empty = { artists: [], albums: [], songs: [] };
+    raceLiveSearchMock.mockResolvedValue({ source: 'local', result: empty, durationMs: 1, networkFailed: true });
+    const params = { ...hookParams(), query: 'sept' };
+    renderHook(() => useLiveSearchQuery(params));
+    await waitFor(() => expect(raceLiveSearchMock).toHaveBeenCalled());
+
+    if (connection === 'connected') {
+      expect(showToastMock).toHaveBeenCalledWith(expect.any(String), 3200, 'error');
+      expect(params.setResults).not.toHaveBeenCalledWith(empty);
+      expect(params.setOpen).toHaveBeenLastCalledWith(false);
+    } else {
+      expect(showToastMock).not.toHaveBeenCalled();
+      expect(params.setResults).toHaveBeenLastCalledWith(empty);
+    }
+  });
+
+  it('does not use the disconnected active server status for another search owner', async () => {
+    useAuthStore.setState(s => ({
+      servers: [...s.servers, { id: 'srv-2', name: 'Other', url: 'https://other.test', username: 'u', password: 'p' }],
+      libraryBrowseServerIds: ['srv-2'],
+    }));
+    libraryGetStatusMock.mockResolvedValue(readyStatus());
+    vi.mocked(getConnectionStatus).mockReturnValue('disconnected');
+    raceLiveSearchMock.mockResolvedValue({
+      source: 'local', result: { artists: [], albums: [], songs: [] }, durationMs: 1, networkFailed: true,
+    });
+    const params = { ...hookParams(), query: 'sept' };
+    renderHook(() => useLiveSearchQuery(params));
+    await waitFor(() => expect(showToastMock).toHaveBeenCalledWith(expect.any(String), 3200, 'error'));
+    expect(params.setOpen).toHaveBeenLastCalledWith(false);
   });
 
   it('is true while the active server index is still building', async () => {
