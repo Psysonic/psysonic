@@ -4,6 +4,7 @@ import { Monitor } from 'lucide-react';
 import { commands } from '@/generated/bindings';
 import { confirmNvidiaWaylandRenderer } from '@/lib/api/platformShell';
 import { showToast } from '@/lib/dom/toast';
+import { useWindowVisibility } from '@/lib/hooks/useWindowVisibility';
 import { IS_LINUX } from '@/lib/util/platform';
 import Modal from '@/ui/Modal';
 
@@ -12,11 +13,12 @@ let trialNoticeShown = false;
 
 export function NvidiaWaylandRendererNotice() {
   const { t } = useTranslation();
+  const hidden = useWindowVisibility();
   const [deadline, setDeadline] = useState<number>();
   const [seconds, setSeconds] = useState(0);
   const [action, setAction] = useState<'save' | 'revert'>();
   useEffect(() => {
-    if (!IS_LINUX || trialNoticeShown) return;
+    if (!IS_LINUX || hidden || trialNoticeShown) return;
     let active = true;
     void commands.beginNvidiaWaylandRendererConfirmation().then(result => {
       if (!active || trialNoticeShown || result.status === 'error' || !result.data.confirmationRequired) return;
@@ -27,7 +29,7 @@ export function NvidiaWaylandRendererNotice() {
       setSeconds(Math.ceil(trialRemainingMs / 1000));
     }).catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [hidden]);
 
   useEffect(() => {
     if (deadline === undefined) return;
