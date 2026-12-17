@@ -62,7 +62,7 @@ pub enum TrustedOriginalProbeResult {
     Trusted(String),
     SubsonicError(SubsonicStreamError),
     HttpStatus(u16),
-    /// Retryable only for connect/timeout errors, never arbitrary request errors.
+    /// Retryable only for timeouts, never arbitrary request errors.
     RequestFailed {
         retryable: bool,
     },

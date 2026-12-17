@@ -36,7 +36,8 @@ pub async fn probe_trusted_original_md5(
         Ok(response) => response,
         Err(error) => {
             return TrustedOriginalProbeResult::RequestFailed {
-                retryable: error.is_connect() || error.is_timeout(),
+                // Connection errors can also represent permanent TLS failures.
+                retryable: error.is_timeout(),
             };
         }
     };
@@ -78,7 +79,7 @@ pub async fn probe_trusted_original_md5(
             Ok(None) => break,
             Err(error) => {
                 return TrustedOriginalProbeResult::BodyReadFailed {
-                    retryable: error.is_connect() || error.is_timeout(),
+                    retryable: error.is_timeout(),
                 };
             }
         }
