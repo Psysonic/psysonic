@@ -42,6 +42,7 @@ import { getMediaDir } from '@/lib/media/mediaDir';
 import { getMediaTierSize } from '@/lib/api/syncfs';
 import { canonicalQueueServerKey, resolveIndexKey } from '@/lib/server/serverIndexKey';
 import { reconcileAllLibraryTiersFromDisk } from '@/features/offline/utils/libraryTierReconcile';
+import { showCardsThenReconcile } from '@/features/offline/utils/offlineLibraryRefresh';
 import {
   inferPinSourcesFromLibraryIndex,
   restoreOfflineLibraryPinSources,
@@ -97,8 +98,10 @@ export default function OfflineLibrary() {
     library: null,
     favorites: null,
   });
-  const hasLoadedOnceRef = useRef(false);
   const cardsRefreshGenerationRef = useRef(0);
+  const cardReconcileRef = useRef<Promise<void> | null>(null);
+  const pendingCardDeletesRef = useRef(new Set<string>());
+  const cardsMountedRef = useRef(false);
 
   const favoritesTrackCount = useMemo(
     () => countFavoriteAutoTracks(),
@@ -128,44 +131,52 @@ export default function OfflineLibrary() {
   );
   const showServerLabels = servers.length > 1;
 
-  const refreshCardsFromDisk = useCallback(async (): Promise<OfflineLibraryCard[]> => {
-    await Promise.all([reconcileAllLibraryTiersFromDisk(), refreshOfflineDiskSizes()]);
+  const readCards = useCallback(async (): Promise<OfflineLibraryCard[]> => {
     restoreOfflineLibraryPinSources();
-    await inferPinSourcesFromLibraryIndex();
+    // Legacy pins without metadata must not hide already indexed cards.
+    await inferPinSourcesFromLibraryIndex().catch(() => {});
     const groups = useLocalPlaybackStore.getState().listPinnedGroups();
     const hydrated = await hydrateOfflineLibraryCards(groups);
     return hydrated.filter(card => offlineTrackCount(card) > 0);
-  }, [refreshOfflineDiskSizes]);
+  }, []);
+
+  const refreshCards = useCallback(() => {
+    const generation = ++cardsRefreshGenerationRef.current;
+    const isCurrent = () => cardsMountedRef.current && generation === cardsRefreshGenerationRef.current;
+    const reconcile = () => {
+      cardReconcileRef.current ??= reconcileAllLibraryTiersFromDisk()
+        .then(refreshOfflineDiskSizes)
+        .finally(() => { cardReconcileRef.current = null; });
+      return cardReconcileRef.current;
+    };
+    void showCardsThenReconcile(readCards, reconcile, hydrated => {
+      setCards(hydrated.filter(card => !pendingCardDeletesRef.current.has(offlineLibraryCardKey(card))));
+      setLoading(false);
+    }, isCurrent).catch(() => {
+      if (isCurrent()) setLoading(false);
+    });
+  }, [readCards, refreshOfflineDiskSizes]);
 
   useEffect(() => {
-    const generation = ++cardsRefreshGenerationRef.current;
-    let cancelled = false;
-    if (!hasLoadedOnceRef.current) {
-      setLoading(true);
-    }
-    // React Compiler set-state-in-effect rule: state set from an async result resolved in this effect.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void refreshCardsFromDisk().then(hydrated => {
-      if (cancelled || generation !== cardsRefreshGenerationRef.current) return;
-      setCards(hydrated);
-      setLoading(false);
-      hasLoadedOnceRef.current = true;
-    }).catch(() => {
-      if (cancelled || generation !== cardsRefreshGenerationRef.current) return;
-      setLoading(false);
-      hasLoadedOnceRef.current = true;
-    });
-    return () => { cancelled = true; };
-  }, [pinRefreshKey, mediaDir, favoritesTrackCount, refreshCardsFromDisk]);
+    cardsMountedRef.current = true;
+    refreshCards();
+    return () => {
+      cardsMountedRef.current = false;
+      cardsRefreshGenerationRef.current += 1;
+    };
+  }, [pinRefreshKey, mediaDir, favoritesTrackCount, refreshCards]);
 
   const handleDeleteCard = useCallback((card: OfflineLibraryCard) => {
-    cardsRefreshGenerationRef.current += 1;
     const key = offlineLibraryCardKey(card);
+    if (pendingCardDeletesRef.current.has(key)) return;
+    pendingCardDeletesRef.current.add(key);
     setCards(prev => prev.filter(c => offlineLibraryCardKey(c) !== key));
-    void deleteAlbum(card.pinSource.sourceId, card.serverIndexKey, card.pinSource).then(() => {
-      void refreshOfflineDiskSizes();
-    });
-  }, [deleteAlbum, refreshOfflineDiskSizes]);
+    const finish = () => {
+      pendingCardDeletesRef.current.delete(key);
+      if (cardsMountedRef.current) refreshCards();
+    };
+    void deleteAlbum(card.pinSource.sourceId, card.serverIndexKey, card.pinSource).then(finish, finish);
+  }, [deleteAlbum, refreshCards]);
 
   useEffect(() => {
     // React Compiler set-state-in-effect rule: state set from an external subscription/event callback.
@@ -174,19 +185,16 @@ export default function OfflineLibrary() {
   }, [favoritesTrackCount, mediaDir, refreshOfflineDiskSizes]);
 
   useEffect(() => {
-    const refresh = () => {
-      void refreshCardsFromDisk().then(hydrated => setCards(hydrated)).catch(() => {});
-    };
     const onVisible = () => {
-      if (document.visibilityState === 'visible') refresh();
+      if (document.visibilityState === 'visible') refreshCards();
     };
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', refresh);
+    window.addEventListener('focus', refreshCards);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('focus', refresh);
+      window.removeEventListener('focus', refreshCards);
     };
-  }, [refreshCardsFromDisk]);
+  }, [refreshCards]);
 
   const downloads = useMemo(
     () => offlineDownloadCards([...downloadPins, ...failedDownloadPins], downloadJobs, resolveIndexKey),
