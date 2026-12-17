@@ -267,7 +267,9 @@ fn layer1_album_artist_search_matches_cyrillic_credit_case_variants() {
 fn multi_server_album_artist_search_uses_album_credit_not_track_performer() {
     let store = LibraryStore::open_in_memory();
     insert_artist_with_album_count(&store, "s1", "ar-kino", "КИНО-пробы", Some(1));
+    insert_artist_with_album_count(&store, "s1", "ar-structured", "Structured", Some(1));
     insert_artist_with_album_count(&store, "s2", "ar-other", "Other", Some(1));
+    insert_artist_with_album_count(&store, "s2", "ar-legacy", "Stale flat credit", Some(1));
     let mut sampler_track = scoped_track(
         "s1",
         "t-sampler",
@@ -282,25 +284,50 @@ fn multi_server_album_artist_search_uses_album_credit_not_track_performer() {
     );
     sampler_track.artist_id = Some("ar-guest".into());
     sampler_track.album_artist = Some("Кино-пробы".into());
+    let mut same_server_track = sampler_track.clone();
+    same_server_track.id = "t-structured".into();
+    same_server_track.library_id = Some("lib-c".into());
+    same_server_track.raw_json = serde_json::json!({
+        "albumArtists": [{ "id": "ar-structured", "name": "Structured" }]
+    })
+    .to_string();
     let mut other_track = scoped_track(
         "s2",
         "t-other",
         "Song",
         "Other",
         "Other Album",
-        "alb-other",
+        "alb-tribute",
         "lib-b",
         None,
         None,
         None,
     );
     other_track.artist_id = Some("ar-other".into());
+    other_track.album_artist = Some("Stale flat credit".into());
+    other_track.raw_json = serde_json::json!({
+        "albumArtists": [{ "id": "ar-other", "name": "Other" }]
+    })
+    .to_string();
     TrackRepository::new(&store)
-        .upsert_batch(&[sampler_track, other_track])
+        .upsert_batch(&[sampler_track, same_server_track, other_track])
         .unwrap();
     let mut r = req("s1", &[EntityKind::Artist]);
-    r.library_scopes = Some(vec![scope_pair("s1", "lib-a"), scope_pair("s2", "lib-b")]);
+    r.library_scopes = Some(vec![
+        scope_pair("s1", "lib-a"),
+        scope_pair("s1", "lib-c"),
+        scope_pair("s2", "lib-b"),
+    ]);
     r.artist_credit_mode = Some(ArtistCreditMode::Album);
+    let all = run_advanced_search(&store, &r).unwrap();
+    let mut ids = all
+        .artists
+        .iter()
+        .map(|artist| artist.id.as_str())
+        .collect::<Vec<_>>();
+    ids.sort_unstable();
+    assert_eq!(ids, vec!["ar-kino", "ar-other", "ar-structured"]);
+    assert_eq!(all.totals.artists, 3);
     r.query = Some("Кино".into());
     let resp = run_advanced_search(&store, &r).unwrap();
 

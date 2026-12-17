@@ -351,15 +351,34 @@ pub(crate) fn list_index_artists_multi_scope_album_filtered(
     } else {
         format!("ar.album_count IS NOT NULL AND {extra_where}")
     };
+    // Enumerate album IDs from the covering index, then look up projection
+    // coverage once per album. Reading track names before this check makes
+    // even fully projected scopes build an automatic index over the tracks.
     let credits_cte = format!(
         "{cte}, \
-          album_credits AS ( \
-            SELECT t.server_id, t.library_id, t.album_id, s.pr, \
-                   COALESCE(NULLIF(MAX(trim(t.album_artist)), ''), MIN(t.artist)) AS credit_name \
+          scoped_albums AS ( \
+            SELECT DISTINCT t.server_id, t.library_id, t.album_id, s.pr \
             FROM scope s \
-            CROSS JOIN track t ON t.server_id = s.server_id AND t.library_id = s.library_id \
-             WHERE t.deleted = 0 AND t.album_id IS NOT NULL AND t.album_id != '' \
-             GROUP BY t.server_id, t.library_id, t.album_id, s.pr \
+            CROSS JOIN track t INDEXED BY idx_track_library_album \
+              ON t.server_id = s.server_id AND t.library_id = s.library_id \
+            WHERE t.deleted = 0 AND t.album_id IS NOT NULL AND t.album_id != '' \
+          ), \
+          unprojected_albums AS MATERIALIZED ( \
+            SELECT sa.* FROM scoped_albums sa \
+            WHERE NOT EXISTS ( \
+              SELECT 1 FROM artist_credit_projection p \
+              WHERE p.server_id = sa.server_id AND p.library_id = sa.library_id \
+                AND p.album_id = sa.album_id AND p.credit_kind = 'album' \
+            ) \
+          ), \
+          album_credits AS ( \
+            SELECT ua.server_id, ua.library_id, ua.album_id, ua.pr, \
+                   COALESCE(NULLIF(MAX(trim(t.album_artist)), ''), MIN(t.artist)) AS credit_name \
+            FROM unprojected_albums ua \
+            CROSS JOIN track t INDEXED BY idx_track_library_album \
+              ON t.server_id = ua.server_id AND t.library_id = ua.library_id AND t.album_id = ua.album_id \
+            WHERE t.deleted = 0 \
+            GROUP BY ua.server_id, ua.library_id, ua.album_id, ua.pr \
           ), \
           credit_candidates AS ( \
             SELECT ac.server_id, ac.artist_id, ac.album_id, s.pr \
@@ -372,11 +391,6 @@ pub(crate) fn list_index_artists_multi_scope_album_filtered(
             FROM album_credits ac \
             INNER JOIN artist ar ON ar.server_id = ac.server_id \
               AND ar.name_fold = psysonic_lower_name(ac.credit_name) \
-            WHERE NOT EXISTS ( \
-              SELECT 1 FROM artist_credit_projection p \
-              WHERE p.server_id = ac.server_id AND p.library_id = ac.library_id \
-                AND p.album_id = ac.album_id AND p.credit_kind = 'album' \
-            ) \
           ), \
           matched AS ( \
              SELECT ar.server_id, ar.id AS artist_id, ar.name AS artist, ar.name_fold, \
