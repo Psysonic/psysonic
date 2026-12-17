@@ -224,6 +224,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Song Info channel counts and verified speaker layouts (PR #1867)',
       'AutoDJ — gapless album playback (PR #1956)',
       'NVIDIA Wayland graphics acceleration with automatic fallback (PR #1962)',
+      'Offline Library download progress and retry cards (PR #1968)',
     ],
   },
   {
