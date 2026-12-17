@@ -142,6 +142,18 @@ fn compute_gain_loudness_mode_applies_attenuation_db() {
 }
 
 #[test]
+fn restored_track_volume_matches_initial_normalized_volume() {
+    let base_volume = 0.8;
+    let loudness_db = 20.0 * 0.4884_f32.log10();
+    let (gain_linear, initial_volume) =
+        compute_gain(2, None, None, Some(loudness_db), 0.0, 0.0, base_volume);
+
+    let restored_volume = effective_track_volume(base_volume, gain_linear);
+    assert_eq!(restored_volume, initial_volume);
+    approx(restored_volume, 0.34823, 0.00001);
+}
+
+#[test]
 fn compute_gain_loudness_mode_caps_positive_gain_at_unity() {
     // Loudness normalisation must not boost above 0 dBFS — it would clip.
     // The implementation forces peak = 1.0 in mode 2, so any positive gain

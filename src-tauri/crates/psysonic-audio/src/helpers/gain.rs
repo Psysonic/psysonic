@@ -275,6 +275,10 @@ pub(crate) fn loudness_pre_analysis_db_for_engine(state: &AudioEngine) -> f32 {
 /// can produce inter-sample peaks slightly above ±1.0 → audible distortion.
 /// 10^(-1/20) ≈ 0.891 — inaudible volume difference, eliminates clipping.
 pub(crate) const MASTER_HEADROOM: f32 = 0.891_254;
+
+pub(crate) fn effective_track_volume(base_volume: f32, gain_linear: f32) -> f32 {
+    (base_volume.clamp(0.0, 1.0) * gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0)
+}
 pub(crate) const PARTIAL_LOUDNESS_MIN_BYTES: usize = 256 * 1024;
 pub(crate) const PARTIAL_LOUDNESS_EMIT_INTERVAL_MS: u64 = 900;
 
@@ -302,7 +306,7 @@ pub(crate) fn compute_gain(
         1.0
     };
     let gain_linear = gain_linear.min(1.0 / peak);
-    let effective = (volume.clamp(0.0, 1.0) * gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0);
+    let effective = effective_track_volume(volume, gain_linear);
     (gain_linear, effective)
 }
 
