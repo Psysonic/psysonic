@@ -58,7 +58,7 @@ async fn transport_failure_is_typed_but_legacy_wrapper_still_returns_none() {
 
     assert_eq!(
         result,
-        super::TrustedOriginalProbeResult::RequestFailed { retryable: true }
+        super::TrustedOriginalProbeResult::RequestFailed { retryable: false }
     );
     assert!(!result.to_string().contains(&endpoint));
     assert_eq!(
