@@ -12,7 +12,6 @@ import { showToast } from '@/lib/dom/toast';
 import {
   cancelledDownloads,
   getOfflineDownloadCancellationVersion,
-  markOfflineDownloadCancelled,
   subscribeOfflineDownloadCancellation,
   useOfflineJobStore,
   waitForOfflineRustCancellation,
@@ -267,7 +266,7 @@ async function runOfflinePinDownloadWithServerLease(
     const ok = await checkDirAccessible({ path: mediaDir }).catch(() => false);
     if (!ok) {
       showToast('Speichermedium nicht gefunden. Bitte Verzeichnis in den Einstellungen prüfen.', 6000, 'error');
-      return 'completed';
+      return 'failed';
     }
   }
 
@@ -362,6 +361,7 @@ async function runOfflinePinDownloadWithServerLease(
       const prev = findLocalPlaybackEntry(song.id, serverId);
       if (!prev || !localEntrySatisfiesOriginalRequirement(prev, serverId)) {
         pendingSongs.push(song);
+        pendingIds.add(song.id);
         continue;
       }
       lp.upsertEntry({
@@ -382,7 +382,15 @@ async function runOfflinePinDownloadWithServerLease(
     return 'completed';
   }
 
+  const alreadyDownloaded = trackIds.filter(id => (
+    !pendingIds.has(id) && localEntrySatisfiesOriginalRequirement(findLocalPlaybackEntry(id, serverId), serverId)
+  )).length;
   jobStore.setState(state => ({
+    pinQueue: state.pinQueue.map(pin => (
+      pin.albumId === albumId && pin.serverId === serverId && pin.pinKind === type
+        ? { ...pin, downloadId, trackProgress: { alreadyDownloaded, total: trackIds.length } }
+        : pin
+    )),
     jobs: [
       ...state.jobs.filter(j => j.albumId !== albumId || (j.serverId && j.serverId !== serverId)),
       ...pendingSongs.map((s, i) => ({
@@ -403,9 +411,10 @@ async function runOfflinePinDownloadWithServerLease(
   let failedTracks = 0;
   let nextSongIndex = 0;
   let cancelled = false;
+  let volumeUnavailable = false;
 
   const downloadNext = async () => {
-    while (!cancelled && !isCancelled()) {
+    while (!cancelled && !volumeUnavailable && !isCancelled()) {
       const song = pendingSongs[nextSongIndex++];
       if (!song) return;
 
@@ -413,6 +422,10 @@ async function runOfflinePinDownloadWithServerLease(
       if (cancelled || isCancelled()) {
         releaseTrackPermit();
         cancelled = true;
+        return;
+      }
+      if (volumeUnavailable) {
+        releaseTrackPermit();
         return;
       }
 
@@ -558,8 +571,10 @@ async function runOfflinePinDownloadWithServerLease(
           } catch (err) {
             error = typeof err === 'string' ? err : (err instanceof Error ? err.message : 'error');
             if (error === 'VOLUME_NOT_FOUND' && !isCancelled()) {
-              markOfflineDownloadCancelled(cancelKey);
-              showToast('Speichermedium nicht gefunden. Bitte Verzeichnis in den Einstellungen prüfen.', 6000, 'error');
+              if (!volumeUnavailable) {
+                showToast('Speichermedium nicht gefunden. Bitte Verzeichnis in den Einstellungen prüfen.', 6000, 'error');
+              }
+              volumeUnavailable = true;
             } else if (error !== 'CANCELLED') {
               console.error('[offline] track download failed', {
                 serverId,
@@ -609,6 +624,15 @@ async function runOfflinePinDownloadWithServerLease(
   }
 
   await clearOfflineCancel({ downloadId }).catch(() => {});
+  if (volumeUnavailable) {
+    jobStore.setState(state => ({
+      jobs: state.jobs.map(job => (
+        job.downloadId === downloadId && (job.status === 'queued' || job.status === 'downloading')
+          ? { ...job, status: 'error' }
+          : job
+      )),
+    }));
+  }
   if (failedTracks > 0) {
     showToast(i18n.t('albums.offlineFailed', { name: albumName }), 6000, 'error');
   }
@@ -620,7 +644,7 @@ async function runOfflinePinDownloadWithServerLease(
     }));
   }, 2500);
   clearActiveAlbumGeneration();
-  return 'completed';
+  return failedTracks > 0 ? 'failed' : 'completed';
 }
 
 interface OfflineState {

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useThemeStore } from '@/store/themeStore';
 import { useOverflowTooltipFactory } from '@/lib/hooks/useOverflowTooltip';
 import { useOfflineStore } from '@/features/offline/store/offlineStore';
+import { useOfflineJobStore } from '@/features/offline/store/offlineJobStore';
 import { useLocalPlaybackStore } from '@/store/localPlaybackStore';
 import { useAuthStore } from '@/store/authStore';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
@@ -14,6 +15,8 @@ import { usePerfProbeFlags } from '@/lib/perf/perfFlags';
 import { GRID_COVER_WARM_LIMIT } from '@/cover/layoutSizes';
 import { VirtualCardGrid } from '@/ui/VirtualCardGrid';
 import { OfflineLibraryDiskStat } from '@/features/offline/components/OfflineLibraryDiskStat';
+import { OfflineDownloadCard } from '@/features/offline/components/OfflineDownloadCard';
+import { offlineDownloadCards, offlinePinCardKey, type OfflineDownloadCardData } from '@/features/offline/utils/offlineDownloadCards';
 import {
   buildOfflineCacheQueueTracks,
   buildOfflineFavoritesQueueTracks,
@@ -51,11 +54,12 @@ const OFFLINE_FAVORITES_GRID_KEY = '__offline_favorites__';
 
 type OfflineDiskBytes = { library: number | null; favorites: number | null };
 
-type FilterType = 'all' | 'album' | 'playlist' | 'artist';
+type FilterType = 'all' | 'album' | 'playlist' | 'artist' | 'track';
 
 type OfflineGridItem =
   | { kind: 'cache' }
   | { kind: 'favorites' }
+  | { kind: 'download'; download: OfflineDownloadCardData }
   | { kind: 'card'; card: OfflineLibraryCard };
 
 export default function OfflineLibrary() {
@@ -82,9 +86,12 @@ export default function OfflineLibrary() {
       .join('\n');
   });
   const deleteAlbum = useOfflineStore(s => s.deleteAlbum);
+  const downloadPins = useOfflineJobStore(s => s.pinQueue);
+  const failedDownloadPins = useOfflineJobStore(s => s.failedPins);
+  const downloadJobs = useOfflineJobStore(s => s.jobs);
   const playTrack = usePlayerStore(s => s.playTrack);
   const enqueue = usePlayerStore(s => s.enqueue);
-  const [filter, setFilter] = useState<FilterType>('all');
+  const [selectedFilter, setFilter] = useState<FilterType>('all');
   const [cards, setCards] = useState<OfflineLibraryCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [offlineDiskBytes, setOfflineDiskBytes] = useState<OfflineDiskBytes>({
@@ -189,14 +196,21 @@ export default function OfflineLibrary() {
     };
   }, [refreshCards]);
 
-  const countByType = (type: FilterType) => {
-    if (type === 'all') return cards.length;
-    return cards.filter(c => (c.pinSource.kind ?? 'album') === type).length;
-  };
-
-  const filtered = filter === 'all'
-    ? cards
-    : cards.filter(c => (c.pinSource.kind ?? 'album') === filter);
+  const downloads = useMemo(
+    () => offlineDownloadCards([...downloadPins, ...failedDownloadPins], downloadJobs, resolveIndexKey),
+    [downloadPins, failedDownloadPins, downloadJobs],
+  );
+  const pendingKeys = new Set(downloads.map(download => download.key));
+  const completedCards = cards.filter(card => !pendingKeys.has(
+    offlinePinCardKey(resolveIndexKey(card.serverIndexKey), card.pinSource.kind, card.pinSource.sourceId),
+  ));
+  const countByType = (type: FilterType) => completedCards.filter(c => type === 'all' || c.pinSource.kind === type).length
+    + downloads.filter(download => type === 'all' || download.pinKind === type).length;
+  const filter = countByType(selectedFilter) > 0 ? selectedFilter : 'all';
+  const filtered = completedCards.filter(card => filter === 'all' || card.pinSource.kind === filter);
+  const downloadItems: OfflineGridItem[] = downloads
+    .filter(download => filter === 'all' || download.pinKind === filter)
+    .map(download => ({ kind: 'download', download }));
 
   const cacheQueueTrackCount = useMemo(
     () => countEphemeralCacheTracks(),
@@ -252,9 +266,7 @@ export default function OfflineLibrary() {
     return out;
   }, [showCacheQueueCard, showFavoritesCard]);
 
-  const gridItems = useMemo((): OfflineGridItem[] => {
-    return [...systemGridItems, ...filtered.map(card => ({ kind: 'card' as const, card }))];
-  }, [filtered, systemGridItems]);
+  const gridItems: OfflineGridItem[] = [...systemGridItems, ...downloadItems, ...filtered.map(card => ({ kind: 'card' as const, card }))];
 
   const runWithCardServer = useCallback(async (
     card: OfflineLibraryCard,
@@ -512,6 +524,12 @@ export default function OfflineLibrary() {
   const renderGridItem = (item: OfflineGridItem) => {
     if (item.kind === 'cache') return renderCacheQueueCard();
     if (item.kind === 'favorites') return renderFavoritesCard();
+    if (item.kind === 'download') return (
+      <OfflineDownloadCard
+        download={item.download}
+        serverName={showServerLabels && item.download.serverId ? serverNames[item.download.serverId] : undefined}
+      />
+    );
     return renderCard(item.card);
   };
 
@@ -624,6 +642,7 @@ export default function OfflineLibrary() {
       itemKey={(item, _i) => {
         if (item.kind === 'cache') return OFFLINE_CACHE_GRID_KEY;
         if (item.kind === 'favorites') return OFFLINE_FAVORITES_GRID_KEY;
+        if (item.kind === 'download') return item.download.key;
         return offlineLibraryCardKey(item.card);
       }}
       rowVariant="offline"
@@ -668,6 +687,7 @@ export default function OfflineLibrary() {
     { id: 'album', labelKey: 'connection.offlineFilterAlbums' },
     { id: 'playlist', labelKey: 'connection.offlineFilterPlaylists' },
     { id: 'artist', labelKey: 'connection.offlineFilterArtists' },
+    { id: 'track', labelKey: 'sidebar.tracks' },
   ];
 
   return (
@@ -707,13 +727,15 @@ export default function OfflineLibrary() {
         })}
       </div>
 
-      {loading ? (
+      {loading && downloadItems.length === 0 ? (
         <div className="empty-state">{t('common.loading', { defaultValue: 'Loading…' })}</div>
       ) : gridItems.length === 0 ? (
         <div className="empty-state">{t('connection.offlineLibraryEmpty')}</div>
       ) : filter === 'artist' ? (
         <>
-          {systemGridItems.length > 0 && renderOfflineGrid(systemGridItems, systemGridItems.length)}
+          {systemGridItems.length + downloadItems.length > 0 && renderOfflineGrid(
+            [...systemGridItems, ...downloadItems], systemGridItems.length + downloadItems.length,
+          )}
           {filtered.length > 0 ? renderArtistGroups() : null}
         </>
       ) : (

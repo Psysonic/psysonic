@@ -1,4 +1,5 @@
 export const connection = {
+  offlineDownloadQueued: 'Várólistán',
   connected: 'Csatlakozva',
   connectedTo: 'Csatlakozva ehhez: {{server}}',
   disconnected: 'Szétkapcsolva',

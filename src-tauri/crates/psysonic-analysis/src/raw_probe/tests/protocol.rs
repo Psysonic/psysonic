@@ -39,6 +39,53 @@ fn permanent_http_status_classification_excludes_retryable_responses() {
 }
 
 #[test]
+fn offline_probe_retries_only_explicitly_transient_failures() {
+    for status in 100..600 {
+        assert_eq!(
+            TrustedOriginalProbeResult::HttpStatus(status).is_retryable(),
+            matches!(status, 408 | 425 | 429 | 500 | 502 | 503 | 504),
+            "HTTP {status}"
+        );
+    }
+    for failure in [
+        TrustedOriginalProbeResult::RequestFailed { retryable: true },
+        TrustedOriginalProbeResult::BodyReadFailed { retryable: true },
+    ] {
+        assert!(failure.is_retryable());
+    }
+    for failure in [
+        TrustedOriginalProbeResult::Trusted("hash".into()),
+        TrustedOriginalProbeResult::Unavailable,
+        TrustedOriginalProbeResult::InvalidRange,
+        TrustedOriginalProbeResult::InvalidBody,
+        TrustedOriginalProbeResult::RequestFailed { retryable: false },
+        TrustedOriginalProbeResult::BodyReadFailed { retryable: false },
+        TrustedOriginalProbeResult::SubsonicError(SubsonicStreamError {
+            code: 70,
+            message: "no such file or directory".into(),
+        }),
+    ] {
+        assert!(!failure.is_retryable(), "{failure:?}");
+    }
+}
+
+#[test]
+fn probe_display_omits_untrusted_server_messages_and_fingerprints() {
+    let failure = TrustedOriginalProbeResult::SubsonicError(SubsonicStreamError {
+        code: 40,
+        message: "https://private.example/rest/stream?t=secret /private/music".into(),
+    });
+    assert_eq!(
+        failure.to_string(),
+        "Subsonic API error 40 (subsonic_api_error)"
+    );
+    assert_eq!(
+        TrustedOriginalProbeResult::Trusted("private-hash".into()).to_string(),
+        "trusted original identity verified"
+    );
+}
+
+#[test]
 fn subsonic_missing_source_error_preserves_code_and_reason() {
     let body = br#"{"subsonic-response":{"status":"failed","error":{"code":0,"message":"open /music/a.flac: no such file or directory"}}}"#;
     let error = parse_subsonic_stream_error(body).unwrap();

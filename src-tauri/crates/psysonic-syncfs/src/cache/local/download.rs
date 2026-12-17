@@ -35,6 +35,7 @@ struct LocalTrackHitArgs<'a> {
     url: &'a str,
     client: &'a reqwest::Client,
     registry: Option<&'a psysonic_core::server_http::ServerHttpRegistry>,
+    retry_probe: bool,
 }
 
 async fn local_track_hit_if_exists(
@@ -56,6 +57,7 @@ async fn local_track_hit_if_exists(
         args.registry,
         args.server_index_key,
         args.url,
+        args.retry_probe,
         cancellation.as_deref_mut(),
     )
     .await?
@@ -106,6 +108,7 @@ async fn existing_file_matches_trusted_original(
     registry: Option<&psysonic_core::server_http::ServerHttpRegistry>,
     server_index_key: &str,
     url: &str,
+    retry_probe: bool,
     mut cancellation: Option<&mut crate::file_transfer::DownloadCancellation>,
 ) -> Result<bool, String> {
     let trusted = fetch_trusted_original_md5_cancellable(
@@ -113,10 +116,11 @@ async fn existing_file_matches_trusted_original(
         registry,
         server_index_key,
         url,
+        retry_probe,
         cancellation.as_deref_mut(),
     )
-    .await?
-    .ok_or_else(|| "trusted original identity unavailable for existing local file".to_string())?;
+    .await
+    .map_err(|error| probe_failure_context(error, "existing local file"))?;
 
     let read = read_original_prefix(file_path);
     tokio::pin!(read);
@@ -141,19 +145,53 @@ async fn existing_file_matches_trusted_original(
     ))
 }
 
+fn probe_failure_context(error: String, context: &str) -> String {
+    if error == "CANCELLED" {
+        error
+    } else {
+        format!("trusted original identity unavailable for {context}: {error}")
+    }
+}
+
 async fn fetch_trusted_original_md5_cancellable(
     client: &reqwest::Client,
     registry: Option<&psysonic_core::server_http::ServerHttpRegistry>,
     server_index_key: &str,
     url: &str,
+    retry_probe: bool,
     mut cancellation: Option<&mut crate::file_transfer::DownloadCancellation>,
-) -> Result<Option<String>, String> {
-    let fetch = psysonic_analysis::raw_probe::fetch_trusted_original_md5(
-        client,
-        registry,
-        Some(server_index_key),
-        url,
-    );
+) -> Result<String, String> {
+    // At most three bounded probes, only for offline tiers. Both in-flight
+    // requests and the short backoff are dropped immediately on cancellation.
+    let fetch = async {
+        const BACKOFFS_MS: [u64; 2] = [300, 800];
+        let mut attempt = 0;
+        loop {
+            let failure = match psysonic_analysis::raw_probe::probe_trusted_original_md5(
+                client,
+                registry,
+                Some(server_index_key),
+                url,
+            )
+            .await
+            {
+                psysonic_analysis::raw_probe::TrustedOriginalProbeResult::Trusted(hash) => {
+                    return Ok(hash);
+                }
+                failure => failure,
+            };
+            let retry = retry_probe && failure.is_retryable() && attempt < BACKOFFS_MS.len();
+            crate::app_eprintln!(
+                "[offline] original probe failed attempt={} retry={retry}: {failure}",
+                attempt + 1,
+            );
+            if !retry {
+                return Err(failure.to_string());
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(BACKOFFS_MS[attempt])).await;
+            attempt += 1;
+        }
+    };
     tokio::pin!(fetch);
     let trusted = if let Some(cancel) = cancellation.as_deref_mut() {
         tokio::select! {
@@ -170,7 +208,7 @@ async fn fetch_trusted_original_md5_cancellable(
     {
         return Err("CANCELLED".to_string());
     }
-    Ok(trusted)
+    trusted
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -266,6 +304,7 @@ pub(super) async fn download_track_local(
         url: &url,
         client: &client,
         registry: http_registry.as_deref(),
+        retry_probe: local_tier != LocalTier::Ephemeral,
     };
 
     let mut cancellation = download_id.as_deref().map(offline_download_cancellation);
@@ -299,17 +338,11 @@ pub(super) async fn download_track_local(
         http_registry.as_deref(),
         &server_index_key,
         &url,
+        local_tier != LocalTier::Ephemeral,
         cancellation.as_mut(),
     )
-    .await?
-    .ok_or_else(|| {
-        crate::app_eprintln!(
-            "[offline] original probe failed server={} track={}",
-            server_index_key,
-            track_id,
-        );
-        "trusted original identity unavailable for local download".to_string()
-    })?;
+    .await
+    .map_err(|error| probe_failure_context(error, "local download"))?;
 
     let part_path = unique_part_path(&file_path, &track_id);
     let max_bytes = max_download_bytes(expected_size_bytes);
@@ -432,6 +465,161 @@ mod tests {
     use std::sync::Arc;
     use std::thread;
     use std::time::Duration;
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    fn probe_registry(endpoint: &str) -> ServerHttpRegistry {
+        let registry = ServerHttpRegistry::new();
+        registry.sync(ServerHttpContextSyncWire {
+            server_id: "server.test".to_string(),
+            app_server_id: "server.test".to_string(),
+            endpoints: vec![ServerHttpEndpointWire {
+                url: endpoint.to_string(),
+                kind: EndpointKind::Local,
+            }],
+            custom_headers: Vec::new(),
+            custom_headers_apply_to: None,
+            supports_raw_stream: true,
+        });
+        registry
+    }
+
+    async fn offline_probe(
+        server: &MockServer,
+        retry_probe: bool,
+        cancellation: Option<&mut crate::file_transfer::DownloadCancellation>,
+    ) -> Result<String, String> {
+        fetch_trusted_original_md5_cancellable(
+            &reqwest::Client::new(),
+            Some(&probe_registry(&server.uri())),
+            "server.test",
+            &format!("{}/rest/stream.view?id=track&t=secret", server.uri()),
+            retry_probe,
+            cancellation,
+        )
+        .await
+    }
+
+    #[tokio::test]
+    async fn offline_probe_recovers_after_transient_status() {
+        let server = MockServer::start().await;
+        Mock::given(wiremock::matchers::method("GET"))
+            .respond_with(ResponseTemplate::new(503))
+            .up_to_n_times(1)
+            .mount(&server)
+            .await;
+        let body = b"fLaC-original";
+        Mock::given(wiremock::matchers::method("GET"))
+            .respond_with(ResponseTemplate::new(200).set_body_bytes(body.to_vec()))
+            .mount(&server)
+            .await;
+
+        let hash = offline_probe(&server, true, None).await.unwrap();
+
+        assert!(psysonic_analysis::raw_probe::bytes_match_trusted(
+            body, &hash
+        ));
+        assert_eq!(server.received_requests().await.unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn offline_probe_retry_budget_is_bounded_and_ephemeral_is_single_attempt() {
+        for (retry_probe, expected_attempts) in [(true, 3), (false, 1)] {
+            let server = MockServer::start().await;
+            Mock::given(wiremock::matchers::method("GET"))
+                .respond_with(ResponseTemplate::new(503))
+                .mount(&server)
+                .await;
+
+            assert_eq!(
+                offline_probe(&server, retry_probe, None).await.unwrap_err(),
+                "HTTP 503"
+            );
+            assert_eq!(
+                server.received_requests().await.unwrap().len(),
+                expected_attempts
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn offline_probe_does_not_retry_or_delete_existing_files_without_provenance() {
+        for response in [
+            ResponseTemplate::new(401),
+            ResponseTemplate::new(403),
+            ResponseTemplate::new(404),
+            ResponseTemplate::new(206),
+            ResponseTemplate::new(200).set_body_bytes(b"<subsonic-response/>".to_vec()),
+            ResponseTemplate::new(200).set_body_bytes(
+                br#"{"subsonic-response":{"error":{"code":40,"message":"https://private.example/?t=secret"}}}"#.to_vec(),
+            ),
+        ] {
+            let server = MockServer::start().await;
+            Mock::given(wiremock::matchers::method("GET"))
+                .respond_with(response)
+                .mount(&server)
+                .await;
+            let dir = tempfile::tempdir().unwrap();
+            let file = dir.path().join("existing.flac");
+            tokio::fs::write(&file, b"existing bytes").await.unwrap();
+
+            let error = existing_file_matches_trusted_original(
+                &file,
+                &reqwest::Client::new(),
+                Some(&probe_registry(&server.uri())),
+                "server.test",
+                &format!("{}/rest/stream.view?id=track&t=secret", server.uri()),
+                true,
+                None,
+            )
+            .await
+            .unwrap_err();
+
+            assert!(error
+                .starts_with("trusted original identity unavailable for existing local file:"));
+            assert!(!error.contains("secret"), "{error}");
+            assert!(!error.contains("http"), "{error}");
+            assert_eq!(server.received_requests().await.unwrap().len(), 1);
+            assert_eq!(tokio::fs::read(&file).await.unwrap(), b"existing bytes");
+        }
+    }
+
+    #[tokio::test]
+    async fn cancellation_interrupts_offline_probe_retry_backoff() {
+        let server = MockServer::start().await;
+        Mock::given(wiremock::matchers::method("GET"))
+            .respond_with(ResponseTemplate::new(503))
+            .mount(&server)
+            .await;
+        let flag = Arc::new(AtomicBool::new(false));
+        let (sender, receiver) = tokio::sync::watch::channel(false);
+        let mut cancellation =
+            crate::file_transfer::DownloadCancellation::new(Arc::clone(&flag), receiver);
+        let probe = offline_probe(&server, true, Some(&mut cancellation));
+        tokio::pin!(probe);
+
+        let first_response = async {
+            while server.received_requests().await.unwrap().is_empty() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        };
+        tokio::select! {
+            result = &mut probe => panic!("probe completed before cancellation: {result:?}"),
+            observed = tokio::time::timeout(Duration::from_secs(2), first_response) => observed.unwrap(),
+        }
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+        flag.store(true, Ordering::Relaxed);
+        sender.send_replace(true);
+
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(1), probe)
+                .await
+                .unwrap()
+                .unwrap_err(),
+            "CANCELLED"
+        );
+        assert_eq!(server.received_requests().await.unwrap().len(), 1);
+    }
 
     #[tokio::test(flavor = "multi_thread")]
     async fn cancellation_interrupts_existing_file_identity_probe() {
@@ -454,24 +642,14 @@ mod tests {
             crate::file_transfer::DownloadCancellation::new(Arc::clone(&flag), receiver);
         let client = reqwest::Client::new();
         let url = format!("http://{address}/rest/stream.view?id=track");
-        let registry = ServerHttpRegistry::new();
-        registry.sync(ServerHttpContextSyncWire {
-            server_id: "server.test".to_string(),
-            app_server_id: "server.test".to_string(),
-            endpoints: vec![ServerHttpEndpointWire {
-                url: format!("http://{address}"),
-                kind: EndpointKind::Local,
-            }],
-            custom_headers: Vec::new(),
-            custom_headers_apply_to: None,
-            supports_raw_stream: true,
-        });
+        let registry = probe_registry(&format!("http://{address}"));
         let probe = existing_file_matches_trusted_original(
             &file,
             &client,
             Some(&registry),
             "server.test",
             &url,
+            true,
             Some(&mut cancellation),
         );
         tokio::pin!(probe);

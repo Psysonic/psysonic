@@ -39,6 +39,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Enable **Accelerated graphics on NVIDIA Wayland (Alpha)** under **Settings → System → Linux rendering** for smoother theme animations on supported setups. It is off by default and returns to compatibility mode if the trial is not saved.
 * If the app cannot open, run `psysonic --reset-nvidia-wayland-renderer` to reset the renderer preference.
 
+### Offline Library — download progress and retry cards
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1968](https://github.com/Psysonic/psysonic/pull/1968)**
+
+* See queued and active downloads alongside saved items. The progress count includes tracks already downloaded for that item.
+* Failed downloads stay visible with a **Retry** button. Temporary errors while checking the original file are retried automatically.
+
 ## Fixed
 
 ### AUR package verifies its source

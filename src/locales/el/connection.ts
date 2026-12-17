@@ -1,4 +1,5 @@
 export const connection = {
+  offlineDownloadQueued: 'Στην ουρά',
   connected: 'Συνδεδεμένο',
   connectedTo: 'Συνδεδεμένο στο {{server}}',
   disconnected: 'Αποσυνδεδεμένο',

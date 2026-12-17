@@ -61,7 +61,61 @@ pub(super) fn parse_subsonic_stream_error(body: &[u8]) -> Option<SubsonicStreamE
 pub enum TrustedOriginalProbeResult {
     Trusted(String),
     SubsonicError(SubsonicStreamError),
+    HttpStatus(u16),
+    /// Retryable only for timeouts, never arbitrary request errors.
+    RequestFailed {
+        retryable: bool,
+    },
+    /// Decode failures and unclassified body errors remain non-retryable.
+    BodyReadFailed {
+        retryable: bool,
+    },
+    InvalidRange,
+    InvalidBody,
+    /// No registered trusted-original transport; never a reason to retry.
     Unavailable,
+}
+
+impl TrustedOriginalProbeResult {
+    /// Offline callers may retry a small allowlist. Analysis retains its own
+    /// scheduling policy; a failure never establishes original provenance.
+    pub fn is_retryable(&self) -> bool {
+        matches!(
+            self,
+            Self::RequestFailed { retryable: true } | Self::BodyReadFailed { retryable: true }
+        ) || matches!(
+            self,
+            Self::HttpStatus(408 | 425 | 429 | 500 | 502 | 503 | 504)
+        )
+    }
+}
+
+/// Safe for logs and IPC errors: never includes URLs, response headers, raw
+/// transport errors, server-provided messages, or the trusted fingerprint.
+impl std::fmt::Display for TrustedOriginalProbeResult {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Trusted(_) => formatter.write_str("trusted original identity verified"),
+            Self::SubsonicError(error) => write!(
+                formatter,
+                "Subsonic API error {} ({})",
+                error.code,
+                error.diagnostic_reason(),
+            ),
+            Self::HttpStatus(status) => write!(formatter, "HTTP {status}"),
+            Self::RequestFailed { retryable } => write!(
+                formatter,
+                "probe request failed (transient_transport={retryable})"
+            ),
+            Self::BodyReadFailed { retryable } => write!(
+                formatter,
+                "probe body read failed (transient_transport={retryable})"
+            ),
+            Self::InvalidRange => formatter.write_str("invalid probe range response"),
+            Self::InvalidBody => formatter.write_str("invalid or empty probe body"),
+            Self::Unavailable => formatter.write_str("trusted original transport unavailable"),
+        }
+    }
 }
 
 /// Header-phase validation — runs BEFORE any body bytes are read, so a server

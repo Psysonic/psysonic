@@ -27,15 +27,24 @@ pub async fn probe_trusted_original_md5(
     // Pangolin/Cloudflare Access must not 403 while the stream succeeds.
     let req =
         apply_optional_registry_headers(registry, server_id, &probe_url, client.get(&probe_url));
-    let Ok(mut resp) = req
+    let mut resp = match req
         .header("Range", format!("bytes=0-{RAW_PROBE_RANGE_END}"))
         .timeout(RAW_PROBE_TIMEOUT)
         .send()
         .await
-    else {
-        return TrustedOriginalProbeResult::Unavailable;
+    {
+        Ok(response) => response,
+        Err(error) => {
+            return TrustedOriginalProbeResult::RequestFailed {
+                // Connection errors can also represent permanent TLS failures.
+                retryable: error.is_timeout(),
+            };
+        }
     };
     let status = resp.status().as_u16();
+    if status != 200 && status != 206 {
+        return TrustedOriginalProbeResult::HttpStatus(status);
+    }
     let content_range = resp
         .headers()
         .get("Content-Range")
@@ -50,13 +59,10 @@ pub async fn probe_trusted_original_md5(
     } else if let Some(expected_len) = expected_prefix_len(status, content_range.as_deref()) {
         expected_len
     } else {
-        crate::app_deprintln!(
-            "[analysis][original-probe] rejected pre-body status={status} content_range={content_range:?} content_length={content_length:?}"
-        );
-        return TrustedOriginalProbeResult::Unavailable;
+        return TrustedOriginalProbeResult::InvalidRange;
     };
     if target_len == 0 {
-        return TrustedOriginalProbeResult::Unavailable;
+        return TrustedOriginalProbeResult::InvalidBody;
     }
     // Never buffer beyond the fingerprint window, including when a proxy
     // ignored Range and returned the complete original as 200 OK.
@@ -71,7 +77,11 @@ pub async fn probe_trusted_original_md5(
                 }
             }
             Ok(None) => break,
-            Err(_) => return TrustedOriginalProbeResult::Unavailable,
+            Err(error) => {
+                return TrustedOriginalProbeResult::BodyReadFailed {
+                    retryable: error.is_timeout(),
+                };
+            }
         }
     }
     let valid_len =
@@ -80,11 +90,7 @@ pub async fn probe_trusted_original_md5(
         return TrustedOriginalProbeResult::SubsonicError(error);
     }
     if !valid_len || looks_like_subsonic_error(&body) {
-        crate::app_deprintln!(
-            "[analysis][original-probe] rejected body_len={} target={target_len}",
-            body.len()
-        );
-        return TrustedOriginalProbeResult::Unavailable;
+        return TrustedOriginalProbeResult::InvalidBody;
     }
     TrustedOriginalProbeResult::Trusted(crate::analysis_cache::md5_first_16kb(&body))
 }
@@ -97,9 +103,7 @@ pub async fn fetch_trusted_original_md5(
 ) -> Option<String> {
     match probe_trusted_original_md5(client, registry, server_id, stream_url).await {
         TrustedOriginalProbeResult::Trusted(hash) => Some(hash),
-        TrustedOriginalProbeResult::SubsonicError(_) | TrustedOriginalProbeResult::Unavailable => {
-            None
-        }
+        _ => None,
     }
 }
 

@@ -14,8 +14,10 @@ import {
   clearOfflinePinTasks,
   dequeueOfflinePin,
   enqueueOfflinePin,
+  retryFailedOfflinePin,
 } from '@/features/offline/utils/offlinePinQueue';
 import { runOfflineTrackCleanup } from '@/features/offline/utils/offlineOperationCoordinator';
+import { offlineDownloadCards } from '@/features/offline/utils/offlineDownloadCards';
 import { NAVIDROME_CANONICAL_BOOTSTRAP_LOCK_KEY } from '@/lib/server/navidromeCanonicalCheckpointStatus';
 
 const mocks = vi.hoisted(() => ({
@@ -116,6 +118,26 @@ beforeEach(() => {
 });
 
 describe('offlineStore download producer', () => {
+  it('starts card progress with tracks already downloaded for the pin', async () => {
+    useLocalPlaybackStore.getState().upsertEntry({
+      serverIndexKey: 'a.test', trackId: SONG.id, localPath: '/media/library/a.test/track-1.flac',
+      sizeBytes: 123, layoutFingerprint: 'layout', tier: 'library', suffix: 'flac', originalBytesVerified: true,
+      pinSource: { kind: 'album', sourceId: 'album-1' },
+    });
+    let finish!: (result: ReturnType<typeof downloadResult>) => void;
+    onInvoke('download_track_local', () => new Promise<ReturnType<typeof downloadResult>>(resolve => { finish = resolve; }));
+    await useOfflineStore.getState().downloadAlbum('album-1', 'Album', 'Artist', undefined, undefined, [SONG, SONG_2], 'srv-a');
+
+    try {
+      await waitFor(() => expect(finish).toBeTypeOf('function'));
+      const { pinQueue, jobs } = useOfflineJobStore.getState();
+      expect(offlineDownloadCards(pinQueue, jobs, id => id)).toMatchObject([{ done: 1, total: 2 }]);
+    } finally {
+      finish?.(downloadResult(SONG_2.id));
+    }
+    await waitFor(() => expect(useOfflineJobStore.getState().pinQueue).toEqual([]));
+  });
+
   it('retains hidden playlist tracks in persisted metadata after the queued download', async () => {
     enqueueOfflinePin({
       albumId: 'playlist-1', albumName: 'Mix', albumArtist: '',
@@ -1423,10 +1445,12 @@ describe('offlineStore download producer', () => {
     await waitFor(() => expect(useOfflineJobStore.getState().pinQueue).toEqual([]));
   });
 
-  it('shows a localized album error when a track download fails', async () => {
+  it('retains partial progress and retries only the missing track after a download fails', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    onInvoke('download_track_local', () => {
-      throw new Error('request timed out');
+    onInvoke('download_track_local', args => {
+      const { trackId } = args as { trackId: string };
+      if (trackId === SONG_2.id) throw new Error('request timed out');
+      return downloadResult(trackId);
     });
 
     await useOfflineStore.getState().downloadAlbum(
@@ -1435,7 +1459,7 @@ describe('offlineStore download producer', () => {
       'Artist',
       undefined,
       undefined,
-      [SONG],
+      [SONG, SONG_2],
       'srv-a',
     );
 
@@ -1443,9 +1467,52 @@ describe('offlineStore download producer', () => {
       .toContain('Failed to add Album offline'));
     expect(consoleError).toHaveBeenCalledWith(
       '[offline] track download failed',
-      expect.objectContaining({ trackId: 'track-1', error: 'request timed out' }),
+      expect.objectContaining({ trackId: SONG_2.id, error: 'request timed out' }),
     );
+    await waitFor(() => expect(useOfflineJobStore.getState().pinQueue).toEqual([]));
+    const [failure] = useOfflineJobStore.getState().failedPins;
+    expect(failure).toMatchObject({ status: 'failed', trackProgress: { alreadyDownloaded: 1, total: 2 } });
+    const retry = vi.fn(() => downloadResult(SONG_2.id));
+    onInvoke('download_track_local', retry);
+    retryFailedOfflinePin(failure);
+    await waitFor(() => expect(useLocalPlaybackStore.getState().listPinnedGroups()[0]?.trackIds).toHaveLength(2));
+    expect(retry).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ trackId: SONG_2.id }));
+    expect(useOfflineJobStore.getState().failedPins).toEqual([]);
     consoleError.mockRestore();
+  });
+
+  it('keeps disk-loss failures through Cancel all and clears them after an aliased requeue', async () => {
+    onInvoke('download_track_local', () => { throw new Error('VOLUME_NOT_FOUND'); });
+    await useOfflineStore.getState().downloadAlbum('album-1', 'Album', 'Artist', undefined, undefined, [SONG, SONG_2, SONG_3], 'srv-a');
+    await waitFor(() => expect(useOfflineJobStore.getState().failedPins).toMatchObject([
+      { albumId: 'album-1', serverId: 'srv-a', status: 'failed' },
+    ]));
+    expect(useOfflineJobStore.getState().jobs.every(job => job.status === 'error')).toBe(true);
+    cancelAllOfflinePins();
+    expect(useOfflineJobStore.getState().failedPins).toHaveLength(1);
+
+    onInvoke('download_track_local', () => downloadResult(SONG.id));
+    await useOfflineStore.getState().downloadAlbum('album-1', 'Album', 'Artist', undefined, undefined, [SONG], 'a.test');
+    await waitFor(() => expect(useLocalPlaybackStore.getState().listPinnedGroups()).toHaveLength(1));
+    expect(useOfflineJobStore.getState().failedPins).toEqual([]);
+  });
+
+  it('does not start an overlapping transfer under another alias of the same server', async () => {
+    let finish!: (result: ReturnType<typeof downloadResult>) => void;
+    onInvoke('download_track_local', () => new Promise<ReturnType<typeof downloadResult>>(resolve => { finish = resolve; }));
+    const task = {
+      albumId: 'album-1', albumName: 'Album', albumArtist: 'Artist',
+      coverArt: undefined, year: undefined, songs: [SONG], type: 'album' as const,
+    };
+    expect(enqueueOfflinePin({ ...task, serverId: 'srv-a' })).toBe(true);
+    try {
+      await waitFor(() => expect(finish).toBeTypeOf('function'));
+      expect(enqueueOfflinePin({ ...task, serverId: 'a.test' })).toBe(false);
+      expect(useOfflineJobStore.getState().pinQueue).toHaveLength(1);
+    } finally {
+      finish?.(downloadResult(SONG.id));
+    }
+    await waitFor(() => expect(useOfflineJobStore.getState().pinQueue).toEqual([]));
   });
 });
 

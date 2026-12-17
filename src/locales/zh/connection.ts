@@ -1,4 +1,5 @@
 export const connection = {
+  offlineDownloadQueued: '排队中',
   connected: '已连接',
   connectedTo: '已连接到 {{server}}',
   disconnected: '已断开连接',
