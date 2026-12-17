@@ -515,7 +515,9 @@ mod tests {
 
         let hash = offline_probe(&server, true, None).await.unwrap();
 
-        assert!(psysonic_analysis::raw_probe::bytes_match_trusted(body, &hash));
+        assert!(psysonic_analysis::raw_probe::bytes_match_trusted(
+            body, &hash
+        ));
         assert_eq!(server.received_requests().await.unwrap().len(), 2);
     }
 

@@ -63,9 +63,13 @@ pub enum TrustedOriginalProbeResult {
     SubsonicError(SubsonicStreamError),
     HttpStatus(u16),
     /// Retryable only for connect/timeout errors, never arbitrary request errors.
-    RequestFailed { retryable: bool },
+    RequestFailed {
+        retryable: bool,
+    },
     /// Decode failures and unclassified body errors remain non-retryable.
-    BodyReadFailed { retryable: bool },
+    BodyReadFailed {
+        retryable: bool,
+    },
     InvalidRange,
     InvalidBody,
     /// No registered trusted-original transport; never a reason to retry.
@@ -79,7 +83,10 @@ impl TrustedOriginalProbeResult {
         matches!(
             self,
             Self::RequestFailed { retryable: true } | Self::BodyReadFailed { retryable: true }
-        ) || matches!(self, Self::HttpStatus(408 | 425 | 429 | 500 | 502 | 503 | 504))
+        ) || matches!(
+            self,
+            Self::HttpStatus(408 | 425 | 429 | 500 | 502 | 503 | 504)
+        )
     }
 }
 

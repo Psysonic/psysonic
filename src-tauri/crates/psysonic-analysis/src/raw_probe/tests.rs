@@ -53,13 +53,8 @@ async fn transport_failure_is_typed_but_legacy_wrapper_still_returns_none() {
     let url = format!("{endpoint}/rest/stream.view?id=track&t=secret");
     let client = reqwest::Client::new();
 
-    let result = super::probe_trusted_original_md5(
-        &client,
-        Some(&registry),
-        Some("probe-test"),
-        &url,
-    )
-    .await;
+    let result =
+        super::probe_trusted_original_md5(&client, Some(&registry), Some("probe-test"), &url).await;
 
     assert_eq!(
         result,
