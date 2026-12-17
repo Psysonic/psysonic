@@ -18,6 +18,7 @@ pub(super) struct TrackCandidate {
     library_id: String,
     track: TrackRow,
     identity_key: Option<String>,
+    cluster_key: Option<String>,
 }
 
 fn parse_track_cursor(
@@ -68,7 +69,7 @@ pub(super) fn query_track_scope_candidates(
     };
     let sql = format!(
         "SELECT {columns}, CASE WHEN ck.cluster_key IS NOT NULL \
-         THEN {TRACK_CLUSTER_PARTITION_KEY} END \
+          THEN {TRACK_CLUSTER_PARTITION_KEY} END, ck.cluster_key \
          FROM track t \
          LEFT JOIN cluster.track_cluster_key ck ON ck.server_id = t.server_id AND ck.track_id = t.id \
          WHERE t.server_id = ? {library_filter} AND t.deleted = 0 {seek} \
@@ -90,6 +91,7 @@ pub(super) fn query_track_scope_candidates(
                     library_id: track.library_id.clone().unwrap_or_default(),
                     track,
                     identity_key: row.get(crate::search::track_projection_column_count())?,
+                    cluster_key: row.get(crate::search::track_projection_column_count() + 1)?,
                 })
             })?;
             rows.collect::<rusqlite::Result<Vec<_>>>()
@@ -119,30 +121,56 @@ pub(super) fn track_identity_priorities(
     let identities = candidates
         .iter()
         .flatten()
-        .filter_map(|candidate| candidate.identity_key.clone())
+        .filter_map(|candidate| {
+            candidate
+                .identity_key
+                .as_ref()
+                .zip(candidate.cluster_key.as_ref())
+        })
         .collect::<HashSet<_>>();
     if identities.is_empty() {
         return Ok(HashMap::new());
     }
-    let (scope_cte, mut binds) = crate::scope_merge::scope_cte_sql(scopes);
-    let placeholders = (0..identities.len())
-        .map(|_| "?")
+    let scope_values = scopes
+        .iter()
+        .enumerate()
+        .map(|(priority, _)| format!("(?, ?, {priority})"))
         .collect::<Vec<_>>()
         .join(", ");
+    let identity_values = vec!["(?, ?)"; identities.len()].join(", ");
+    // Seek by the indexed cluster key, but resolve library membership from the
+    // live track: the sidecar's library tag can lag behind a retagged track.
     let sql = format!(
-        "{scope_cte} SELECT {TRACK_CLUSTER_PARTITION_KEY}, MIN(scope.pr) \
-         FROM scoped_track scope \
-         INNER JOIN track t ON t.rowid = scope.rowid \
-         INNER JOIN cluster.track_cluster_key ck \
-           ON ck.server_id = t.server_id AND ck.track_id = t.id \
-          WHERE t.deleted = 0 AND {TRACK_CLUSTER_PARTITION_KEY} IN ({placeholders}) \
-          GROUP BY {TRACK_CLUSTER_PARTITION_KEY}",
+        "WITH scope(server_id, library_id, pr) AS (VALUES {scope_values}), \
+         wanted(identity_key, cluster_key) AS (VALUES {identity_values}) \
+         SELECT w.identity_key, MIN(s.pr) FROM wanted w CROSS JOIN scope s \
+         CROSS JOIN cluster.track_cluster_key ck INDEXED BY idx_ck_server_track \
+           ON ck.server_id = s.server_id AND ck.cluster_key = w.cluster_key \
+         CROSS JOIN track t ON t.server_id = ck.server_id AND t.id = ck.track_id \
+         WHERE t.deleted = 0 AND (s.library_id IS NULL OR t.library_id = s.library_id) \
+           AND {TRACK_CLUSTER_PARTITION_KEY} = w.identity_key GROUP BY w.identity_key",
     );
-    binds.extend(identities.into_iter().map(SqlValue::Text));
+    let binds = scopes
+        .iter()
+        .flat_map(|scope| {
+            [
+                SqlValue::Text(scope.server_id.clone()),
+                scope
+                    .library_id
+                    .clone()
+                    .map_or(SqlValue::Null, SqlValue::Text),
+            ]
+        })
+        .chain(identities.into_iter().flat_map(|(identity, cluster)| {
+            [
+                SqlValue::Text(identity.clone()),
+                SqlValue::Text(cluster.clone()),
+            ]
+        }));
     store
         .with_read_conn(|conn| {
             let mut stmt = conn.prepare(&sql)?;
-            let rows = stmt.query_map(params_from_iter(binds.iter()), |row| {
+            let rows = stmt.query_map(params_from_iter(binds), |row| {
                 Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)? as usize))
             })?;
             rows.collect::<rusqlite::Result<HashMap<_, _>>>()

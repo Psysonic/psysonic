@@ -18,6 +18,7 @@ import { shuffleArray } from '@/lib/util/shuffleArray';
 import type { HomeFeedOffsets, HomeFeedSnapshot } from '@/features/home/store/homeFeedCache';
 
 export const HOME_REQUEST_TIMEOUT_MS = 4000;
+const HOME_SERVER_RESPONSE_WINDOW_MS = 500;
 // The New/Latest rails are non-blocking: the main feed renders without them and
 // they patch in on arrival. A busy backend (cluster rebuild holding the mainstage
 // read connection) can make these local reads resolve correct data ~15s late; a
@@ -212,6 +213,18 @@ function createOffsets(serverIds: string[]): HomeFeedOffsets {
   };
 }
 
+export function createEmptyHomeFeedSnapshot(
+  scopeKey: string,
+  scopeVersion: number,
+  serverIds: string[],
+): HomeFeedSnapshot {
+  return {
+    scopeKey, scopeVersion, savedAt: Date.now(), offsets: createOffsets(serverIds),
+    starred: [], recent: [], random: [], heroAlbums: [], mostPlayed: [],
+    recentlyPlayed: [], randomArtists: [], discoverSongs: [],
+  };
+}
+
 function ownedKey(item: { id: string; serverId?: string }): string {
   return `${item.serverId ?? ''}:${item.id}`;
 }
@@ -370,12 +383,61 @@ type TimedServerItems<T> = {
   source?: 'local' | 'network';
 };
 
+/** Keep scope order, but stop a multi-server fanout 500ms after its first success. */
+function collectHomeServerItems<T>(
+  requests: Array<() => Promise<TimedServerItems<T>>>,
+): Promise<TimedServerItems<T>[]> {
+  if (requests.length <= 1) return Promise.all(requests.map(request => request()));
+  const startedAt = nowMs();
+  let deadline = startedAt + HOME_REQUEST_TIMEOUT_MS;
+  return new Promise(resolve => {
+    const groups = Array.from({ length: requests.length }, (): TimedServerItems<T> | undefined => undefined);
+    let remaining = requests.length;
+    let complete = false;
+    let responseTimer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      if (complete) return;
+      complete = true;
+      clearTimeout(absoluteTimer);
+      if (responseTimer !== undefined) clearTimeout(responseTimer);
+      resolve(groups.map(group => group ?? {
+        items: [], durationMs: elapsedMs(startedAt), outcome: 'timeout',
+      }));
+    };
+    const absoluteTimer = setTimeout(finish, HOME_REQUEST_TIMEOUT_MS);
+    const settle = (index: number, group: TimedServerItems<T>) => {
+      if (complete) return; // Late responses must not mutate the accepted collection.
+      const receivedAt = nowMs();
+      if (receivedAt >= deadline) {
+        finish();
+        return;
+      }
+      groups[index] = group;
+      remaining -= 1;
+      if (remaining === 0) {
+        finish();
+      } else if (responseTimer === undefined && (group.outcome === 'rows' || group.outcome === 'empty')) {
+        // Empty is a successful answer; failures, deadlines and zero quotas are not.
+        deadline = Math.min(deadline, receivedAt + HOME_SERVER_RESPONSE_WINDOW_MS);
+        responseTimer = setTimeout(finish, HOME_SERVER_RESPONSE_WINDOW_MS);
+      }
+    };
+    requests.forEach((request, index) => {
+      void Promise.resolve().then(request).then(
+        group => settle(index, group),
+        () => settle(index, { items: [], durationMs: elapsedMs(startedAt), outcome: 'error' }),
+      );
+    });
+  });
+}
+
 async function loadServerAlbums(
   serverId: string,
   type: Parameters<typeof getAlbumListForServer>[1],
   size: number,
   scopes: readonly LibraryScopePair[],
   deps: HomeFeedLoaderDeps,
+  offset = 0,
 ): Promise<TimedServerItems<OwnedAlbum>> {
   const startedAt = nowMs();
   if (size <= 0) return { items: [], durationMs: 0, outcome: 'skipped' };
@@ -384,7 +446,7 @@ async function loadServerAlbums(
     serverId,
     type,
     size,
-    0,
+    offset,
     {},
     HOME_REQUEST_TIMEOUT_MS,
     browseScopeLibraryIdsForServer(scopes, serverId),
@@ -552,7 +614,7 @@ export async function loadHomeFeedWithStatus(options: LoadHomeFeedOptions): Prom
     options.syncRevision ?? 0,
   ]);
   const loadAlbumGroups = (type: Parameters<typeof getAlbumListForServer>[1], quotas: number[]) => (
-    Promise.all(options.serverIds.map((serverId, index) => (
+    collectHomeServerItems(options.serverIds.map((serverId, index) => () => (
       loadServerAlbums(serverId, type, quotas[index] ?? 0, options.scopes, deps)
     )))
   );
@@ -620,7 +682,7 @@ export async function loadHomeFeedWithStatus(options: LoadHomeFeedOptions): Prom
 
   const artistsStartedAt = nowMs();
   const artistsPromise = enabled.discoverArtists
-    ? Promise.all(options.serverIds.map((serverId, index) => (
+    ? collectHomeServerItems(options.serverIds.map((serverId, index) => () => (
       loadServerArtists(serverId, artistQuotas[index] ?? 0, scopeFlightKey, options.scopes, deps)
     ))).then(groups => {
         const items = dedupeOwned(stableRoundRobin(
@@ -637,7 +699,7 @@ export async function loadHomeFeedWithStatus(options: LoadHomeFeedOptions): Prom
 
   const songsStartedAt = nowMs();
   const songsPromise = enabled.discoverSongs
-    ? Promise.all(options.serverIds.map((serverId, index) => (
+    ? collectHomeServerItems(options.serverIds.map((serverId, index) => () => (
         loadServerSongs(serverId, songQuotas[index] ?? 0, scopeFlightKey, options.scopes, deps)
       ))).then(groups => {
         const items = dedupeOwned(stableRoundRobin(groups.map(group => group.items), HOME_DISCOVER_SONGS_SIZE));
@@ -656,7 +718,8 @@ export async function loadHomeFeedWithStatus(options: LoadHomeFeedOptions): Prom
     songsPromise,
   ]);
 
-  let offsets = createOffsets(options.serverIds);
+  const initialSnapshot = createEmptyHomeFeedSnapshot(options.scopeKey, options.scopeVersion, options.serverIds);
+  let offsets = initialSnapshot.offsets;
   const advanceInitial = (section: PerServerHomeAlbumSection, groups: OwnedAlbum[][]) => {
     offsets = advanceHomeOffsets(offsets, section, Object.fromEntries(
       options.serverIds.map((serverId, index) => [serverId, groups[index]?.length ?? 0]),
@@ -667,16 +730,12 @@ export async function loadHomeFeedWithStatus(options: LoadHomeFeedOptions): Prom
   advanceInitial('mostPlayed', mostPlayedResult.groups.map(group => group.items));
 
   const snapshot = {
-    scopeKey: options.scopeKey,
-    scopeVersion: options.scopeVersion,
-    savedAt: Date.now(),
+    ...initialSnapshot,
     offsets,
     starred: starredResult.items,
-    recent: [],
     heroAlbums: randomResult.heroAlbums,
     random: randomResult.random,
     mostPlayed: mostPlayedResult.items,
-    recentlyPlayed: [],
     randomArtists: artists.items,
     discoverSongs: songs.items,
   };
@@ -734,25 +793,13 @@ export async function loadMoreHomeAlbums(options: LoadMoreHomeAlbumsOptions): Pr
   const section = options.section as PerServerHomeAlbumSection;
   const serverIds = Object.keys(options.snapshot.offsets[section]);
   const quotas = allocateHomeQuotas(HOME_PAGE_SIZE, serverIds.length);
-  const groups = await Promise.all(serverIds.map((serverId, index) => {
-    const quota = quotas[index] ?? 0;
-    if (quota <= 0) return Promise.resolve<OwnedAlbum[]>([]);
-    return withinHomeDeadline(
-      isolated(
-        () => deps.getAlbumListForServer(
-          serverId,
-          albumTypes[section],
-          quota,
-          options.snapshot.offsets[section][serverId] ?? 0,
-          {},
-          HOME_REQUEST_TIMEOUT_MS,
-          browseScopeLibraryIdsForServer(options.scopes, serverId),
-        ).then(items => items.map(item => ({ ...item, serverId }))),
-        [] as OwnedAlbum[],
-      ),
-      [] as OwnedAlbum[],
-    );
-  }));
+  const results = await collectHomeServerItems(serverIds.map((serverId, index) => () => (
+    loadServerAlbums(
+      serverId, albumTypes[section], quotas[index] ?? 0, options.scopes, deps,
+      options.snapshot.offsets[section][serverId] ?? 0,
+    )
+  )));
+  const groups = results.map(group => group.items);
   const rawCounts = Object.fromEntries(serverIds.map((serverId, index) => [serverId, groups[index]?.length ?? 0]));
   let batch = stableRoundRobin(groups, HOME_PAGE_SIZE);
   if (section === 'random') {

@@ -112,7 +112,7 @@ describe('useFavoritesData radio ownership', () => {
       ],
       libraryBrowseServerIds: ['srv-a', 'srv-b'],
     }));
-    hoisted.loadStarredFromAllServersOnline.mockResolvedValue({
+    const partial = {
       albums: [],
       artists: [{ id: 'artist-b', name: 'Remote Artist', serverId: 'srv-b' }],
       songs: [{
@@ -122,14 +122,34 @@ describe('useFavoritesData radio ownership', () => {
         duration: 1,
         serverId: 'srv-b',
       }],
+    };
+    const final = { ...partial, artists: [{ id: 'artist-a', name: 'Local Artist' }, ...partial.artists] };
+    let finish!: () => void;
+    hoisted.loadStarredFromAllServersOnline.mockImplementation((_servers, onPartial) => {
+      onPartial(partial);
+      return new Promise(resolve => { finish = () => resolve(final); });
     });
 
     const { result } = renderHook(() => useFavoritesData());
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(hoisted.loadStarredFromAllServersOnline).toHaveBeenCalledWith(['srv-a', 'srv-b']);
+    expect(hoisted.loadStarredFromAllServersOnline).toHaveBeenCalledWith(['srv-a', 'srv-b'], expect.any(Function));
     expect(result.current.artists.map(artist => artist.id)).toEqual(['artist-b']);
     expect(result.current.songs.map(song => song.id)).toEqual(['song-b']);
+
+    let finishRefresh!: () => void;
+    hoisted.loadStarredFromAllServersOnline.mockImplementationOnce(() => new Promise(resolve => {
+      finishRefresh = () => resolve(final);
+    }));
+    act(() => useAuthStore.setState(state => ({
+      servers: state.servers.map(server => ({ ...server, name: `${server.name} updated` })),
+    })));
+    await waitFor(() => expect(hoisted.loadStarredFromAllServersOnline).toHaveBeenCalledTimes(2));
+    expect(result.current.loading).toBe(false);
+    await act(async () => finish());
+    expect(result.current.artists.map(artist => artist.id)).toEqual(['artist-b']);
+    await act(async () => finishRefresh());
+    expect(result.current.artists.map(artist => artist.id)).toEqual(['artist-a', 'artist-b']);
   });
 
   it('reloads the cluster snapshot after a confirmed favorite mutation', async () => {

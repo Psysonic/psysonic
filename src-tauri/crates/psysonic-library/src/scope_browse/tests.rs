@@ -351,6 +351,9 @@ fn track_priority_dedup_holds_across_cursor_pages() {
     let store = LibraryStore::open_in_memory();
     insert_track(&store, "high", "lib", "high-dup", "Same", Some("same"));
     insert_track(&store, "low", "lib", "low-dup", "Same", Some("same"));
+    store.with_conn_mut("test.stale_cluster_library_tag", |conn| {
+        conn.execute_batch("UPDATE cluster.track_cluster_key SET library_id = 'old-lib' WHERE server_id = 'high'")
+    }).unwrap();
     let scopes = vec![
         LibraryScopePair {
             server_id: "high".into(),
