@@ -102,18 +102,17 @@ vi.mock('@/lib/network/serverReachability', async importOriginal => ({
   ...(await importOriginal<typeof import('@/lib/network/serverReachability')>()),
   useUnavailableServerIds: () => homeMocks.unavailableServerIds,
 }));
-vi.mock('@/features/home/pages/homeFeedLoader', () => ({
+vi.mock('@/features/home/pages/homeFeedLoader', async importOriginal => ({
+  ...(await importOriginal<typeof import('./homeFeedLoader')>()),
   deriveHomeFeedScope: () => ({ serverIds: ['server-a'], scopeKey: homeMocks.scope.key }),
   loadHomeFeedWithStatus: homeMocks.loadHomeFeedWithStatus,
   loadHomeChronologicalFeed: homeMocks.loadHomeChronologicalFeed,
   loadMoreHomeAlbums: homeMocks.loadMoreHomeAlbums,
-  patchHomeChronologicalFeed: (snapshot: HomeFeedSnapshot) => snapshot,
-  preserveHomeChronologicalFeeds: (snapshot: HomeFeedSnapshot) => snapshot,
 }));
 vi.mock('@/features/home/pages/homeCoverPrefetch', () => ({
   groupHomeCoverPrefetchBuckets: () => [],
   homeDiscoverCoverPrefetchBucket: () => ({}),
-  shouldOfferHomeLoadMore: () => false,
+  shouldOfferHomeLoadMore: (hasMore: boolean) => hasMore,
 }));
 vi.mock('@/store/offlineLocalLibrarySyncRevision', () => ({
   useLibraryScopeSyncRevision: () => 0,
@@ -207,17 +206,61 @@ describe('Home startup feed loading', () => {
   it('reveals the application before the cold home feed resolves', async () => {
     const coldFeed = deferred<{ snapshot: HomeFeedSnapshot; emptySnapshotReliable: boolean }>();
     homeMocks.loadHomeFeedWithStatus.mockReturnValue(coldFeed.promise);
+    homeMocks.loadHomeChronologicalFeed.mockImplementation(async ({ feed }) => ({
+      status: 'success',
+      albums: feed === 'newReleases' ? snapshot('early-release').heroAlbums : [],
+      hasMore: feed === 'newReleases',
+      durationMs: 1,
+    }));
     useMigrationStore.setState({ phase: 'completed' });
 
     renderWithProviders(<Home />);
 
     await waitFor(() => expect(homeMocks.loadHomeFeedWithStatus).toHaveBeenCalledTimes(1));
     expect(homeMocks.startupSplashDismiss).toHaveBeenCalled();
+    expect(await screen.findByText('early-release')).toBeInTheDocument();
+    homeMocks.loadMoreHomeAlbums.mockImplementation(async ({ snapshot: current }) => ({
+      ...current,
+      recent: [...current.recent, ...snapshot('more-release').heroAlbums],
+    }));
+    await userEvent.setup().click(screen.getByTestId('load-more-New Releases'));
+    expect(await screen.findByText('early-release,more-release')).toBeInTheDocument();
+    expect(readHomeFeedCache('scope', 1)).toBeNull();
 
     await act(async () => {
       coldFeed.resolve({ snapshot: snapshot('fresh'), emptySnapshotReliable: true });
       await coldFeed.promise;
     });
+    expect(screen.getByText('early-release,more-release')).toBeInTheDocument();
+  });
+
+  it('clears stale releases when an empty result arrives before the new primary feed', async () => {
+    const newFeed = deferred<{ snapshot: HomeFeedSnapshot; emptySnapshotReliable: boolean }>();
+    homeMocks.loadHomeFeedWithStatus
+      .mockResolvedValueOnce({ snapshot: snapshot('first-hero'), emptySnapshotReliable: true })
+      .mockReturnValue(newFeed.promise);
+    homeMocks.loadHomeChronologicalFeed.mockImplementation(async ({ feed }) => ({
+      status: 'success',
+      albums: feed === 'newReleases' && homeMocks.scope.version === 1
+        ? snapshot('old-release').heroAlbums : [],
+      hasMore: false,
+      durationMs: 1,
+    }));
+    useMigrationStore.setState({ phase: 'completed' });
+    renderWithProviders(<Home />);
+
+    expect(await screen.findByText('old-release')).toBeInTheDocument();
+    act(() => {
+      homeMocks.scope.version = 2;
+      useAuthStore.setState({ libraryBrowseScopeVersion: 2 });
+    });
+    await waitFor(() => expect(homeMocks.loadHomeFeedWithStatus).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      newFeed.resolve({ snapshot: snapshot('new-hero'), emptySnapshotReliable: true });
+      await newFeed.promise;
+    });
+    expect(screen.queryByText('old-release')).not.toBeInTheDocument();
+    expect(readHomeFeedCache('scope', 2)?.recent).toEqual([]);
   });
 
   it('waits for migrations, retries on connection, and ignores invalidated loads', async () => {

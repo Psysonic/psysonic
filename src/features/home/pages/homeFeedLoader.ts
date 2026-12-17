@@ -212,6 +212,18 @@ function createOffsets(serverIds: string[]): HomeFeedOffsets {
   };
 }
 
+export function createEmptyHomeFeedSnapshot(
+  scopeKey: string,
+  scopeVersion: number,
+  serverIds: string[],
+): HomeFeedSnapshot {
+  return {
+    scopeKey, scopeVersion, savedAt: Date.now(), offsets: createOffsets(serverIds),
+    starred: [], recent: [], random: [], heroAlbums: [], mostPlayed: [],
+    recentlyPlayed: [], randomArtists: [], discoverSongs: [],
+  };
+}
+
 function ownedKey(item: { id: string; serverId?: string }): string {
   return `${item.serverId ?? ''}:${item.id}`;
 }
@@ -656,7 +668,8 @@ export async function loadHomeFeedWithStatus(options: LoadHomeFeedOptions): Prom
     songsPromise,
   ]);
 
-  let offsets = createOffsets(options.serverIds);
+  const initialSnapshot = createEmptyHomeFeedSnapshot(options.scopeKey, options.scopeVersion, options.serverIds);
+  let offsets = initialSnapshot.offsets;
   const advanceInitial = (section: PerServerHomeAlbumSection, groups: OwnedAlbum[][]) => {
     offsets = advanceHomeOffsets(offsets, section, Object.fromEntries(
       options.serverIds.map((serverId, index) => [serverId, groups[index]?.length ?? 0]),
@@ -667,16 +680,12 @@ export async function loadHomeFeedWithStatus(options: LoadHomeFeedOptions): Prom
   advanceInitial('mostPlayed', mostPlayedResult.groups.map(group => group.items));
 
   const snapshot = {
-    scopeKey: options.scopeKey,
-    scopeVersion: options.scopeVersion,
-    savedAt: Date.now(),
+    ...initialSnapshot,
     offsets,
     starred: starredResult.items,
-    recent: [],
     heroAlbums: randomResult.heroAlbums,
     random: randomResult.random,
     mostPlayed: mostPlayedResult.items,
-    recentlyPlayed: [],
     randomArtists: artists.items,
     discoverSongs: songs.items,
   };

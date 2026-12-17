@@ -44,6 +44,7 @@ import { deriveLibraryBrowseScope } from '@/lib/library/libraryBrowseScope';
 import { useUnavailableServerIds } from '@/lib/network/serverReachability';
 import {
   deriveHomeFeedScope,
+  createEmptyHomeFeedSnapshot,
   loadHomeChronologicalFeed,
   loadHomeFeedWithStatus,
   loadMoreHomeAlbums,
@@ -191,6 +192,7 @@ export default function Home() {
   );
   const [loading, setLoading] = useState(initialFeed == null);
   const displayedSnapshotRef = useRef<HomeFeedSnapshot | null>(initialFeed);
+  const displayedSnapshotPartialRef = useRef(false);
   const feedLoadVersionRef = useRef(0);
   const appliedSyncRevisionRef = useRef(librarySyncRevision);
   const previousConnStatusRef = useRef(connStatus);
@@ -204,8 +206,9 @@ export default function Home() {
     activeScopeRef.current = { scopeKey, scopeVersion };
   }, [scopeKey, scopeVersion]);
 
-  const applyFeedSnapshot = (snap: HomeFeedSnapshot) => {
+  const applyFeedSnapshot = (snap: HomeFeedSnapshot, partial = false) => {
     displayedSnapshotRef.current = snap;
+    displayedSnapshotPartialRef.current = partial;
     setStarred(snap.starred);
     setRecent(snap.recent);
     setRandom(snap.random);
@@ -336,18 +339,33 @@ export default function Home() {
       if (mainstageDiagnosticsEnabled && chronological.recentlyPlayed) startDiagnostic('recentlyPlayed');
       return { feed, chronological };
     };
+    const pendingChronology = new Map<'recent' | 'recentlyPlayed', HomeChronologicalFeedResult>();
     const applyChronologicalResult = (
       section: 'recent' | 'recentlyPlayed',
       result: HomeChronologicalFeedResult,
       applyToDisplay = true,
+      allowColdSeed = false,
     ) => {
       if (result.status !== 'success' || !isCurrentLoad()) return;
-      const displayed = displayedSnapshotRef.current;
-      if (displayed?.scopeKey !== scopeKey || displayed.scopeVersion !== scopeVersion) return;
+      const current = displayedSnapshotRef.current;
+      const currentScopeSnapshot = current?.scopeKey === scopeKey && current.scopeVersion === scopeVersion
+        ? current : null;
+      const displayed = currentScopeSnapshot
+        ? currentScopeSnapshot
+        : allowColdSeed && result.albums.length > 0
+          ? createEmptyHomeFeedSnapshot(scopeKey, scopeVersion, serverIds)
+          : null;
       patchHomeFeedCache(scopeKey, scopeVersion, snapshot => (
         patchHomeChronologicalFeed(snapshot, section, result)
       ));
-      if (applyToDisplay) applyFeedSnapshot(patchHomeChronologicalFeed(displayed, section, result));
+      if (applyToDisplay && displayed) {
+        applyFeedSnapshot(
+          patchHomeChronologicalFeed(displayed, section, result),
+          !currentScopeSnapshot || displayedSnapshotPartialRef.current,
+        );
+      } else if (allowColdSeed) {
+        pendingChronology.set(section, result);
+      }
       if (mainstageDiagnosticsEnabled) finishDiagnostic(section, {
         status: result.albums.length > 0 ? 'ready' : 'empty',
         durationMs: result.durationMs,
@@ -357,6 +375,7 @@ export default function Home() {
     const patchChronologicalFeeds = (
       chronological: ReturnType<typeof startFreshHomeFeed>['chronological'],
       applyToDisplay = true,
+      allowColdSeed = false,
     ) => {
       const pending: Promise<void>[] = [];
       if (chronological.recent) {
@@ -367,7 +386,7 @@ export default function Home() {
             itemCount: 0,
             detail: result.status === 'error' ? result.detail : undefined,
           });
-          applyChronologicalResult('recent', result, applyToDisplay);
+          applyChronologicalResult('recent', result, applyToDisplay, allowColdSeed);
         }));
       }
       if (chronological.recentlyPlayed) {
@@ -378,7 +397,7 @@ export default function Home() {
             itemCount: 0,
             detail: result.status === 'error' ? result.detail : undefined,
           });
-          applyChronologicalResult('recentlyPlayed', result, applyToDisplay);
+          applyChronologicalResult('recentlyPlayed', result, applyToDisplay, allowColdSeed);
         }));
       }
       return Promise.all(pending).then(() => undefined);
@@ -445,23 +464,24 @@ export default function Home() {
     (async () => {
       try {
         const freshLoad = startFreshHomeFeed();
+        // Chronological rails can render while the primary feed is still loading.
+        void patchChronologicalFeeds(freshLoad.chronological, true, true);
         const loaded = await freshLoad.feed;
         if (!isCurrentLoad()) return;
-        const snap = preserveDisabledHomeSections(
+        let snap = preserveDisabledHomeSections(
           preserveHomeChronologicalFeeds(loaded.snapshot, displayedSnapshotRef.current),
           displayedSnapshotRef.current,
           getEffectiveEnabledSections(),
         );
+        for (const [section, result] of pendingChronology) {
+          snap = patchHomeChronologicalFeed(snap, section, result);
+        }
         if (offlineBrowseActive && isHomeFeedSnapshotEmpty(snap)) return;
         if (shouldCacheColdHomeFeed(snap, loaded.emptySnapshotReliable, false)) {
           writeHomeFeedCache(snap);
         }
         applyFeedSnapshot(snap);
         if (!cancelled) setLoading(false);
-        // New/Latest rails patch in whenever their (independent) query resolves.
-        // Do not gate the Hero/loading state on them, and do not discard a correct
-        // result just because a busy backend made it late (see chronological timeout).
-        void patchChronologicalFeeds(freshLoad.chronological);
         const effectiveEnabled = getEffectiveEnabledSections();
         void warmHomeMainstageCovers(homeSnapshotForEnabledCoverWarm(snap, effectiveEnabled));
         const becauseSnap = readBecauseYouLikeCache(scopeKey, scopeVersion);
@@ -542,8 +562,9 @@ export default function Home() {
         offsets: { ...displayed.offsets, [section]: next.offsets[section] },
         [section]: next[section],
       };
-      writeHomeFeedCache(merged);
-      applyFeedSnapshot(merged);
+      const partial = displayedSnapshotPartialRef.current;
+      if (!partial) writeHomeFeedCache(merged);
+      applyFeedSnapshot(merged, partial);
     } catch (e) {
       console.error('Failed to load more', e);
     }
