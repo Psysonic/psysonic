@@ -21,6 +21,10 @@ Within each section, order by **user impact** (most noticeable first) — not PR
 - On supported setups, try **Accelerated graphics on NVIDIA Wayland (Alpha)** under **Settings → System → Linux rendering**. It is off by default. After restarting, save within 15 seconds of the trial dialog appearing to keep acceleration; otherwise Psysonic restarts in compatibility mode.
 - If Psysonic won't open, run `psysonic --reset-nvidia-wayland-renderer` to restore the default renderer.
 
+## Improved
+
+- Browsing **Album Artists** and **Tracks** is faster with multiple servers selected. **Mainstage** and **Favorites** can show results while a slower server is still responding.
+
 ## Fixed
 
 ### Playback and audio

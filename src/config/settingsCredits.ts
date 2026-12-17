@@ -225,6 +225,7 @@ const CONTRIBUTOR_ENTRIES = [
       'AutoDJ — gapless album playback (PR #1956)',
       'NVIDIA Wayland graphics acceleration with automatic fallback (PR #1962)',
       'Offline Library download progress and retry cards (PR #1968)',
+      'Faster multi-server browsing and earlier Mainstage and Favorites results (PR #1970)',
     ],
   },
   {
