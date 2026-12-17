@@ -96,6 +96,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Already downloaded items appear without waiting for active transfers to finish. Psysonic checks the files in the background and refreshes the list when the check is done.
 
+### Multi-server libraries — faster browsing and earlier results
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1970](https://github.com/Psysonic/psysonic/pull/1970)**
+
+* Album Artists and Tracks do less work per page, and background artist queries no longer tie up the main library reader.
+* Favorites shows results as servers respond. On Mainstage, New Releases and Recently Played can appear independently, and multi-server sections wait at most 500 ms after the first successful response for the remaining servers.
+
 
 ## [1.57.0]
 
