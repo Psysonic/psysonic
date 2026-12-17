@@ -17,8 +17,7 @@ pub fn audio_set_volume(volume: f32, state: State<'_, AudioEngine>) {
     cur.base_volume = volume.clamp(0.0, 1.0);
     if let Some(sink) = &cur.sink {
         let prev_effective = sink_volume_now(sink);
-        let next_effective =
-            (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0);
+        let next_effective = effective_track_volume(cur.base_volume, cur.replay_gain_linear);
         ramp_sink_volume(Arc::clone(sink), prev_effective, next_effective);
     }
 }

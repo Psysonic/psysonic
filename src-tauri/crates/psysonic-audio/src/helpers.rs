@@ -17,7 +17,7 @@ pub(crate) use format_hint::{
 };
 #[allow(unused_imports)]
 pub(crate) use gain::{
-    compute_gain, current_playback_server_id_str, gain_linear_to_db,
+    compute_gain, current_playback_server_id_str, effective_track_volume, gain_linear_to_db,
     loudness_gain_db_after_resolve, loudness_gain_placeholder_until_cache,
     loudness_pre_analysis_db_for_engine, loudness_ui_current_gain_db, normalization_engine_name,
     provisional_loudness_gain_from_progress, resolve_loudness_gain_from_cache,

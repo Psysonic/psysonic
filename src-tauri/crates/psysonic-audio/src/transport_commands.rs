@@ -12,8 +12,8 @@ use tauri::{AppHandle, State};
 
 use super::engine::{audio_http_client, AudioEngine};
 use super::helpers::{
-    cancel_sink_volume_ramp, cancel_transport_sink_volume_ramp,
-    ramp_sink_volume_smooth_over_secs_then, sink_volume_now, MASTER_HEADROOM,
+    cancel_sink_volume_ramp, cancel_transport_sink_volume_ramp, effective_track_volume,
+    ramp_sink_volume_smooth_over_secs_then, sink_volume_now,
 };
 use super::playback_rate::{
     content_position_from_samples, raw_counter_samples_for_content_position,
@@ -201,8 +201,7 @@ pub async fn audio_resume(
             if sink.empty() {
                 return Err("audio sink not ready".to_string());
             }
-            let target =
-                (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0);
+            let target = effective_track_volume(cur.base_volume, cur.replay_gain_linear);
             if sink.is_paused() {
                 let pos = cur.paused_at.unwrap_or(cur.seek_offset);
                 if fade_secs.is_some() {
@@ -232,9 +231,10 @@ pub async fn audio_resume(
                 .as_ref()
                 .is_some_and(|active_sink| Arc::ptr_eq(active_sink, &completion_sink))
             {
-                completion_sink.set_volume(
-                    (cur.base_volume * cur.replay_gain_linear * MASTER_HEADROOM).clamp(0.0, 1.0),
-                );
+                completion_sink.set_volume(effective_track_volume(
+                    cur.base_volume,
+                    cur.replay_gain_linear,
+                ));
             }
         });
     }

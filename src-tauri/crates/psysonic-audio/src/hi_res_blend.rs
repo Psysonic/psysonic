@@ -8,6 +8,7 @@ use std::time::Duration;
 use tauri::{AppHandle, State};
 
 use super::engine::AudioEngine;
+use super::helpers::effective_track_volume;
 use super::play_input::{url_format_hint, PlayInput};
 use super::source_build::{
     build_playback_source_with_probe_fallback, BuildSourceArgs, PlaybackSource,
@@ -208,8 +209,7 @@ pub(crate) async fn spawn_outgoing_blend_resample(
     if state.generation.load(Ordering::SeqCst) != gen {
         return Ok(());
     }
-    let effective_volume = (snap.base_volume * snap.gain_linear).clamp(0.0, 1.0);
-    sink.set_volume(effective_volume);
+    sink.set_volume(effective_track_volume(snap.base_volume, snap.gain_linear));
     sink.append(ps.built.source);
 
     if ps.is_seekable && snap.position_secs > 0.05 {
