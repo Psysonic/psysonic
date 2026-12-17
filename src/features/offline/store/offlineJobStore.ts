@@ -18,16 +18,22 @@ export interface DownloadJob {
 export interface OfflinePinQueueEntry {
   albumId: string;
   albumName: string;
+  coverArt?: string;
+  downloadId?: string;
+  trackProgress?: { alreadyDownloaded: number; total: number };
   pinKind: 'album' | 'playlist' | 'artist' | 'track';
   status: 'queued' | 'downloading';
   queuedAt: number;
   serverId?: string;
 }
 
+export type FailedOfflinePin = Omit<OfflinePinQueueEntry, 'status' | 'downloadId'> & { status: 'failed'; downloadId?: never };
+
 interface OfflineJobState {
   jobs: DownloadJob[];
   /** Album / playlist / artist pins waiting for or undergoing download. */
   pinQueue: OfflinePinQueueEntry[];
+  failedPins: FailedOfflinePin[];
   bulkProgress: Record<string, { done: number; total: number }>;
   setBulkProgress: (groupId: string, progress: { done: number; total: number } | null) => void;
   setPinQueueStatus: (albumId: string, status: OfflinePinQueueEntry['status'], serverId?: string) => void;
@@ -113,6 +119,7 @@ export async function waitForOfflineRustCancellation(downloadId: string): Promis
 export const useOfflineJobStore = create<OfflineJobState>()((set, get) => ({
   jobs: [],
   pinQueue: [],
+  failedPins: [],
   bulkProgress: {},
 
   setBulkProgress: (groupId, progress) => {

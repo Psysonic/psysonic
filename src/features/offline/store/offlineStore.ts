@@ -267,7 +267,7 @@ async function runOfflinePinDownloadWithServerLease(
     const ok = await checkDirAccessible({ path: mediaDir }).catch(() => false);
     if (!ok) {
       showToast('Speichermedium nicht gefunden. Bitte Verzeichnis in den Einstellungen prüfen.', 6000, 'error');
-      return 'completed';
+      return 'failed';
     }
   }
 
@@ -362,6 +362,7 @@ async function runOfflinePinDownloadWithServerLease(
       const prev = findLocalPlaybackEntry(song.id, serverId);
       if (!prev || !localEntrySatisfiesOriginalRequirement(prev, serverId)) {
         pendingSongs.push(song);
+        pendingIds.add(song.id);
         continue;
       }
       lp.upsertEntry({
@@ -382,7 +383,15 @@ async function runOfflinePinDownloadWithServerLease(
     return 'completed';
   }
 
+  const alreadyDownloaded = trackIds.filter(id => (
+    !pendingIds.has(id) && localEntrySatisfiesOriginalRequirement(findLocalPlaybackEntry(id, serverId), serverId)
+  )).length;
   jobStore.setState(state => ({
+    pinQueue: state.pinQueue.map(pin => (
+      pin.albumId === albumId && pin.serverId === serverId && pin.pinKind === type
+        ? { ...pin, downloadId, trackProgress: { alreadyDownloaded, total: trackIds.length } }
+        : pin
+    )),
     jobs: [
       ...state.jobs.filter(j => j.albumId !== albumId || (j.serverId && j.serverId !== serverId)),
       ...pendingSongs.map((s, i) => ({
@@ -620,7 +629,7 @@ async function runOfflinePinDownloadWithServerLease(
     }));
   }, 2500);
   clearActiveAlbumGeneration();
-  return 'completed';
+  return failedTracks > 0 ? 'failed' : 'completed';
 }
 
 interface OfflineState {

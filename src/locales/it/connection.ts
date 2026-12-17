@@ -1,4 +1,5 @@
 export const connection = {
+  offlineDownloadQueued: 'In coda',
   connected: 'Connesso',
   connectedTo: 'Connesso a {{server}}',
   disconnected: 'Disconnesso',
