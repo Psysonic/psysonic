@@ -129,7 +129,7 @@ const BENCHMARK_ROUTE_TERMINAL_STEPS: Record<string, readonly string[]> = {
   '/albums': ['ui_loading_false'],
   '/artists': ['ui_loading_false'],
   '/tracks': ['load_effect_done', 'load_more_done', 'load_more_error'],
-  '/favorites': ['load_complete'],
+  '/favorites': ['render_ready'],
 };
 
 export function benchmarkRouteTerminalSteps(route: string): readonly string[] {

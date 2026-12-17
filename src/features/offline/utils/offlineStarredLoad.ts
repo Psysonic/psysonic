@@ -166,33 +166,44 @@ export async function loadStarredFromAllLibraryIndexes(
 /** Online starred merge with per-server local index fallback. */
 export async function loadStarredFromAllServersOnline(
   serverIds = favoritesServerIds(),
+  onPartial?: (starred: StarredResults) => void,
 ): Promise<StarredResults> {
   if (!isActiveServerReachable()) {
     return loadStarredFromAllLibraryIndexes(false, serverIds);
   }
-  const entries = await Promise.all(
-    serverIds.map(async serverId => {
+  const loadServer = async (serverId: string) => {
+    try {
+      const starred = await getStarredForServer(serverId);
+      await libraryReconcileArtistStars({
+        serverId,
+        starredArtists: starred.artists.map(artist => {
+          const parsed = artist.starred ? Date.parse(artist.starred) : Number.NaN;
+          return {
+            id: artist.id,
+            starredAt: Number.isFinite(parsed) ? parsed : Date.now(),
+          };
+        }),
+      }).catch(() => {});
+      return { serverId, starred };
+    } catch {
       try {
-        const starred = await getStarredForServer(serverId);
-        await libraryReconcileArtistStars({
-          serverId,
-          starredArtists: starred.artists.map(artist => {
-            const parsed = artist.starred ? Date.parse(artist.starred) : Number.NaN;
-            return {
-              id: artist.id,
-              starredAt: Number.isFinite(parsed) ? parsed : Date.now(),
-            };
-          }),
-        }).catch(() => {});
+        const starred = await loadStarredFromLibraryIndex(serverId);
         return { serverId, starred };
       } catch {
-        try {
-          const starred = await loadStarredFromLibraryIndex(serverId);
-          return { serverId, starred };
-        } catch {
-          return { serverId, starred: { artists: [], albums: [], songs: [] } satisfies StarredResults };
-        }
+        return { serverId, starred: { artists: [], albums: [], songs: [] } satisfies StarredResults };
       }
+    }
+  };
+  const settled: Awaited<ReturnType<typeof loadServer>>[] = [];
+  const entries = await Promise.all(
+    serverIds.map(async (serverId, index) => {
+      const entry = await loadServer(serverId);
+      if (onPartial && serverIds.length > 1) {
+        settled[index] = entry;
+        const available = settled.filter(Boolean);
+        if (available.length < serverIds.length) onPartial(mergeStarredFromServers(available));
+      }
+      return entry;
     }),
   );
   return mergeStarredFromServers(entries);

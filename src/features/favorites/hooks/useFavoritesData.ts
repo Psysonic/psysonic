@@ -58,6 +58,7 @@ export function useFavoritesData(): FavoritesDataResult {
   const [loading, setLoading] = useState(true);
   const radioMutationGenerationRef = useRef(0);
   const appliedFavoritesRevisionRef = useRef(0);
+  const starredSnapshotScopeRef = useRef<string | null>(null);
 
   const musicLibraryFilterVersion = useAuthStore(s => s.musicLibraryFilterVersion);
   const activeServerId = useAuthStore(s => s.activeServerId);
@@ -76,6 +77,13 @@ export function useFavoritesData(): FavoritesDataResult {
     let cancelled = false;
     const mutationRefresh = appliedFavoritesRevisionRef.current !== favoritesRevision;
     appliedFavoritesRevisionRef.current = favoritesRevision;
+    const browseServerSource = { servers, activeServerId, libraryBrowseServerIds };
+    const scopeServerIds = deriveLibraryBrowseServerIdsWithFallback(browseServerSource);
+    const snapshotScope = JSON.stringify([
+      scopeServerIds, musicLibraryFilterVersion, libraryBrowseScopeVersion,
+      favoritesOfflineEnabled, offlineBrowseActive,
+    ]);
+    const hasCurrentSnapshot = starredSnapshotScopeRef.current === snapshotScope;
 
     const applyStarred = (starred: {
       albums: SubsonicAlbum[];
@@ -83,6 +91,7 @@ export function useFavoritesData(): FavoritesDataResult {
       songs: SubsonicSong[];
     }) => {
       if (cancelled) return;
+      starredSnapshotScopeRef.current = snapshotScope;
       setAlbums(starred.albums);
       setArtists(starred.artists);
       setSongs(starred.songs);
@@ -133,13 +142,7 @@ export function useFavoritesData(): FavoritesDataResult {
     };
 
     const loadAll = async () => {
-      if (!mutationRefresh) setLoading(true);
-      const browseServerSource = {
-        servers,
-        activeServerId,
-        libraryBrowseServerIds,
-      };
-      const scopeServerIds = deriveLibraryBrowseServerIdsWithFallback(browseServerSource);
+      if (!mutationRefresh && !hasCurrentSnapshot) setLoading(true);
       const onlineServerIds = deriveEffectiveLibraryBrowseServerIds(
         browseServerSource,
         unavailableServerIds,
@@ -166,18 +169,24 @@ export function useFavoritesData(): FavoritesDataResult {
           try {
             applyStarred(await favoritesBrowseTimed(
               'server_starred_refresh',
-              () => loadStarredFromAllServersOnline(onlineServerIds),
+                () => loadStarredFromAllServersOnline(onlineServerIds),
             ));
           } catch { /* keep library snapshot */ }
         }
       } else {
         if (connStatus === 'connected' && isActiveServerReachable()) {
+          const onPartial = hasCurrentSnapshot ? undefined : (starred: Parameters<typeof applyStarred>[0]) => {
+            if (cancelled || !(starred.albums.length || starred.artists.length || starred.songs.length)) return;
+            applyStarred(starred);
+            setLoading(false);
+          };
           const [starredResult] = await Promise.allSettled([
             favoritesBrowseTimed(
               'server_starred',
-              () => loadStarredFromAllServersOnline(onlineServerIds),
+              () => loadStarredFromAllServersOnline(onlineServerIds, onPartial),
             ),
           ]);
+          if (cancelled) return;
           if (starredResult.status === 'fulfilled') {
             applyStarred(starredResult.value);
           }
