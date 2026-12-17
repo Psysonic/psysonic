@@ -1,5 +1,6 @@
 import type { SubsonicSong } from '@/lib/api/subsonicTypes';
 import type { PinSource } from '@/store/localPlaybackStore';
+import { resolveIndexKey } from '@/lib/server/serverIndexKey';
 import {
   cancelledDownloads,
   getOfflineDownloadCancellationVersion,
@@ -66,7 +67,7 @@ export function cancelAllOfflinePins(): void {
   ));
   useOfflineJobStore.getState().cancelAllDownloads();
   for (const taskKey of inactiveTaskKeys) cancelledDownloads.delete(taskKey);
-  clearOfflinePinTasks();
+  pinTasks.clear();
   scheduleOfflinePinQueue();
 }
 
@@ -79,7 +80,7 @@ function pinKey(albumId: string, serverId?: string): string {
 }
 
 function failedPinKey(pin: Pick<OfflinePinQueueEntry, 'albumId' | 'serverId' | 'pinKind'>): string {
-  return JSON.stringify([pin.serverId, pin.pinKind, pin.albumId]);
+  return JSON.stringify([resolveIndexKey(pin.serverId ?? ''), pin.pinKind, pin.albumId]);
 }
 
 export function dismissFailedOfflinePin(pin: FailedOfflinePin): void {
@@ -104,9 +105,8 @@ export function removeOfflinePinTask(
 ): void {
   const taskKey = pinKey(albumId, serverId);
   if (pinKind) {
-    const failed = useOfflineJobStore.getState().failedPins.find(pin => (
-      pin.albumId === albumId && pin.serverId === serverId && pin.pinKind === pinKind
-    ));
+    const key = failedPinKey({ albumId, serverId, pinKind });
+    const failed = useOfflineJobStore.getState().failedPins.find(pin => failedPinKey(pin) === key);
     if (failed) dismissFailedOfflinePin(failed);
   }
   const queuedTask = pinTasks.get(taskKey);
@@ -331,7 +331,10 @@ function rememberFailedPin(next: OfflinePinQueueEntry, task: OfflinePinTask): vo
   const key = failedPinKey(next);
   failedPinTasks.set(key, task);
   useOfflineJobStore.setState(state => {
-    const latest = state.pinQueue.find(pin => failedPinKey(pin) === key) ?? next;
+    const sameTransfer = (pin: OfflinePinQueueEntry) => (
+      pin.albumId === next.albumId && pin.pinKind === next.pinKind && pin.serverId === next.serverId
+    );
+    const latest = state.pinQueue.find(sameTransfer) ?? next;
     const { downloadId, trackProgress, ...meta } = latest;
     const finished = downloadId ? new Set(state.jobs.filter(job => (
       job.downloadId === downloadId && job.status === 'done'
@@ -342,7 +345,7 @@ function rememberFailedPin(next: OfflinePinQueueEntry, task: OfflinePinTask): vo
       trackProgress: trackProgress && { total: trackProgress.total, alreadyDownloaded: trackProgress.alreadyDownloaded + finished },
     };
     return {
-      pinQueue: state.pinQueue.filter(pin => failedPinKey(pin) !== key),
+      pinQueue: state.pinQueue.filter(pin => !sameTransfer(pin)),
       failedPins: [...state.failedPins.filter(pin => failedPinKey(pin) !== key), failed],
     };
   });

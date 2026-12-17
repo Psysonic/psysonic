@@ -1480,6 +1480,22 @@ describe('offlineStore download producer', () => {
     expect(useOfflineJobStore.getState().failedPins).toEqual([]);
     consoleError.mockRestore();
   });
+
+  it('keeps disk-loss failures through Cancel all and clears them after an aliased requeue', async () => {
+    onInvoke('download_track_local', () => { throw new Error('VOLUME_NOT_FOUND'); });
+    await useOfflineStore.getState().downloadAlbum('album-1', 'Album', 'Artist', undefined, undefined, [SONG, SONG_2, SONG_3], 'srv-a');
+    await waitFor(() => expect(useOfflineJobStore.getState().failedPins).toMatchObject([
+      { albumId: 'album-1', serverId: 'srv-a', status: 'failed' },
+    ]));
+    expect(useOfflineJobStore.getState().jobs.every(job => job.status === 'error')).toBe(true);
+    cancelAllOfflinePins();
+    expect(useOfflineJobStore.getState().failedPins).toHaveLength(1);
+
+    onInvoke('download_track_local', () => downloadResult(SONG.id));
+    await useOfflineStore.getState().downloadAlbum('album-1', 'Album', 'Artist', undefined, undefined, [SONG], 'a.test');
+    await waitFor(() => expect(useLocalPlaybackStore.getState().listPinnedGroups()).toHaveLength(1));
+    expect(useOfflineJobStore.getState().failedPins).toEqual([]);
+  });
 });
 
 describe('offlineStore downloadPlaylist classification', () => {

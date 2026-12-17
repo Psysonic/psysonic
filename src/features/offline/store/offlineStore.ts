@@ -12,7 +12,6 @@ import { showToast } from '@/lib/dom/toast';
 import {
   cancelledDownloads,
   getOfflineDownloadCancellationVersion,
-  markOfflineDownloadCancelled,
   subscribeOfflineDownloadCancellation,
   useOfflineJobStore,
   waitForOfflineRustCancellation,
@@ -412,9 +411,10 @@ async function runOfflinePinDownloadWithServerLease(
   let failedTracks = 0;
   let nextSongIndex = 0;
   let cancelled = false;
+  let volumeUnavailable = false;
 
   const downloadNext = async () => {
-    while (!cancelled && !isCancelled()) {
+    while (!cancelled && !volumeUnavailable && !isCancelled()) {
       const song = pendingSongs[nextSongIndex++];
       if (!song) return;
 
@@ -422,6 +422,10 @@ async function runOfflinePinDownloadWithServerLease(
       if (cancelled || isCancelled()) {
         releaseTrackPermit();
         cancelled = true;
+        return;
+      }
+      if (volumeUnavailable) {
+        releaseTrackPermit();
         return;
       }
 
@@ -567,8 +571,10 @@ async function runOfflinePinDownloadWithServerLease(
           } catch (err) {
             error = typeof err === 'string' ? err : (err instanceof Error ? err.message : 'error');
             if (error === 'VOLUME_NOT_FOUND' && !isCancelled()) {
-              markOfflineDownloadCancelled(cancelKey);
-              showToast('Speichermedium nicht gefunden. Bitte Verzeichnis in den Einstellungen prüfen.', 6000, 'error');
+              if (!volumeUnavailable) {
+                showToast('Speichermedium nicht gefunden. Bitte Verzeichnis in den Einstellungen prüfen.', 6000, 'error');
+              }
+              volumeUnavailable = true;
             } else if (error !== 'CANCELLED') {
               console.error('[offline] track download failed', {
                 serverId,
@@ -618,6 +624,15 @@ async function runOfflinePinDownloadWithServerLease(
   }
 
   await clearOfflineCancel({ downloadId }).catch(() => {});
+  if (volumeUnavailable) {
+    jobStore.setState(state => ({
+      jobs: state.jobs.map(job => (
+        job.downloadId === downloadId && (job.status === 'queued' || job.status === 'downloading')
+          ? { ...job, status: 'error' }
+          : job
+      )),
+    }));
+  }
   if (failedTracks > 0) {
     showToast(i18n.t('albums.offlineFailed', { name: albumName }), 6000, 'error');
   }
