@@ -145,7 +145,12 @@ async fn probe_backfill_trusted_identity<R: tauri::Runtime>(
             );
             Ok(None)
         }
-        crate::raw_probe::TrustedOriginalProbeResult::Unavailable => Ok(None),
+        failure => {
+            crate::app_deprintln!(
+                "[analysis][backfill] raw identity probe rejected track_id={track_id}: {failure}"
+            );
+            Ok(None)
+        }
     }
 }
 
