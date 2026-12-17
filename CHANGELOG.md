@@ -77,6 +77,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * If the server search fails and the local index finds nothing, live search now asks you to try again instead of saying there are no results. Local results are still available offline.
 
+### Audio — keep the same volume when the output reopens
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1966](https://github.com/Psysonic/psysonic/pull/1966), reported in [#1771](https://github.com/Psysonic/psysonic/issues/1771)**
+
+* The current track no longer gets about 1 dB louder when the audio output reopens during a Hi-Res crossfade or after switching audio devices.
+
 
 ## [1.57.0]
 
