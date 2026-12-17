@@ -1496,6 +1496,24 @@ describe('offlineStore download producer', () => {
     await waitFor(() => expect(useLocalPlaybackStore.getState().listPinnedGroups()).toHaveLength(1));
     expect(useOfflineJobStore.getState().failedPins).toEqual([]);
   });
+
+  it('does not start an overlapping transfer under another alias of the same server', async () => {
+    let finish!: (result: ReturnType<typeof downloadResult>) => void;
+    onInvoke('download_track_local', () => new Promise<ReturnType<typeof downloadResult>>(resolve => { finish = resolve; }));
+    const task = {
+      albumId: 'album-1', albumName: 'Album', albumArtist: 'Artist',
+      coverArt: undefined, year: undefined, songs: [SONG], type: 'album' as const,
+    };
+    expect(enqueueOfflinePin({ ...task, serverId: 'srv-a' })).toBe(true);
+    try {
+      await waitFor(() => expect(finish).toBeTypeOf('function'));
+      expect(enqueueOfflinePin({ ...task, serverId: 'a.test' })).toBe(false);
+      expect(useOfflineJobStore.getState().pinQueue).toHaveLength(1);
+    } finally {
+      finish?.(downloadResult(SONG.id));
+    }
+    await waitFor(() => expect(useOfflineJobStore.getState().pinQueue).toEqual([]));
+  });
 });
 
 describe('offlineStore downloadPlaylist classification', () => {

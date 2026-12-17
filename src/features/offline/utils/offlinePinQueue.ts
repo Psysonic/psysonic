@@ -162,6 +162,13 @@ function isPinAlreadyScheduled(albumId: string, serverId: string): boolean {
  * entry. Album executors may overlap; the shared track limiter owns transfer concurrency.
  */
 export function enqueueOfflinePin(task: OfflinePinTask): boolean {
+  const store = useOfflineJobStore.getState();
+  const identity = failedPinKey({ albumId: task.albumId, serverId: task.serverId, pinKind: task.type });
+  // A profile UUID and its index key can refer to the same pin. Keep the
+  // existing raw key for cancellation, but do not admit an alias in parallel.
+  if (store.pinQueue.some(pin => pin.serverId !== task.serverId && failedPinKey(pin) === identity)) {
+    return false;
+  }
   const taskKey = pinKey(task.albumId, task.serverId);
   const activeGeneration = activePinGenerations.get(taskKey);
   if (activeGeneration !== undefined && cancelledDownloads.has(taskKey)) {
@@ -179,7 +186,6 @@ export function enqueueOfflinePin(task: OfflinePinTask): boolean {
     cancelledDownloads.delete(task.albumId);
   }
 
-  const store = useOfflineJobStore.getState();
   const existing = store.pinQueue.find(
     p => p.albumId === task.albumId && (!p.serverId || p.serverId === task.serverId),
   );
