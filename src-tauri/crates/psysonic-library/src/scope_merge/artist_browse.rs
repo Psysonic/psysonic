@@ -194,8 +194,8 @@ pub(crate) fn list_artists_layer1_filtered(
 /// track set (sargable `scope` CTE join), then join `artist` rows. Avoids a
 /// correlated EXISTS over the full server-wide `artist` table.
 ///
-/// The `CROSS JOIN` in `scoped_ids` is what makes that description true rather
-/// than merely intended. `album_scoped` is a CTE, so SQLite has no row estimate
+/// The `CROSS JOIN` in the legacy credit lookup is what makes that description true rather
+/// than merely intended. `album_credits` is a CTE, so SQLite has no row estimate
 /// for it, and the only thing tying `artist` to it is a function call
 /// (`psysonic_lower_name`) — not a column it can index on. Left as a plain
 /// `INNER JOIN` the planner drove from `artist` instead and re-scanned the whole
@@ -214,6 +214,34 @@ pub(crate) const LAYER1_ARTIST_CREDIT_JOIN_SQL: &str =
     "CROSS JOIN artist ar INDEXED BY idx_artist_name_fold \
        ON ar.server_id = ? AND ar.album_count IS NOT NULL \
        AND ar.name_fold = psysonic_lower_name(ac.credit_name)";
+
+// Enumerate album IDs from the covering index, then look up projection
+// coverage once per album. Reading track names before this check makes
+// even fully projected scopes build an automatic index over the tracks.
+const LEGACY_ALBUM_CREDITS_CTES: &str = "scoped_albums AS ( \
+    SELECT DISTINCT t.server_id, t.library_id, t.album_id, s.pr \
+    FROM scope s \
+    CROSS JOIN track t INDEXED BY idx_track_library_album \
+      ON t.server_id = s.server_id AND t.library_id = s.library_id \
+    WHERE t.deleted = 0 AND t.album_id IS NOT NULL AND t.album_id != '' \
+  ), \
+  unprojected_albums AS MATERIALIZED ( \
+    SELECT sa.* FROM scoped_albums sa \
+    WHERE NOT EXISTS ( \
+      SELECT 1 FROM artist_credit_projection p \
+      WHERE p.server_id = sa.server_id AND p.library_id = sa.library_id \
+        AND p.album_id = sa.album_id AND p.credit_kind = 'album' \
+    ) \
+  ), \
+  album_credits AS ( \
+    SELECT ua.server_id, ua.library_id, ua.album_id, ua.pr, \
+           COALESCE(NULLIF(MAX(trim(t.album_artist)), ''), MIN(t.artist)) AS credit_name \
+    FROM unprojected_albums ua \
+    CROSS JOIN track t INDEXED BY idx_track_library_album \
+      ON t.server_id = ua.server_id AND t.library_id = ua.library_id AND t.album_id = ua.album_id \
+    WHERE t.deleted = 0 \
+    GROUP BY ua.server_id, ua.library_id, ua.album_id, ua.pr \
+  )";
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn list_index_artists_layer1_filtered(
@@ -238,14 +266,7 @@ pub(crate) fn list_index_artists_layer1_filtered(
         // for physical albums that carry no structured album credit; otherwise two
         // distinct server ids with the same folded name would both match one credit.
         format!(
-            "{cte}, \
-              album_scoped AS ( \
-                 SELECT t.library_id, t.album_id, \
-                         COALESCE(NULLIF(MAX(trim(t.album_artist)), ''), MIN(t.artist)) AS credit_name \
-                {scoped_from} \
-                 WHERE t.deleted = 0 AND t.album_id IS NOT NULL AND t.album_id != '' \
-                 GROUP BY t.library_id, t.album_id \
-               ), \
+            "{cte}, {LEGACY_ALBUM_CREDITS_CTES}, \
               structured_ids AS ( \
                  SELECT DISTINCT ac.artist_id AS id \
                  FROM scope s \
@@ -258,13 +279,8 @@ pub(crate) fn list_index_artists_layer1_filtered(
                           PARTITION BY COALESCE(NULLIF(ar.name_fold, ''), 'null:' || ar.id) \
                           ORDER BY COALESCE(ar.album_count, 0) DESC, ar.id ASC \
                         ) AS rn \
-                 FROM album_scoped ac \
+                 FROM album_credits ac \
                   {LAYER1_ARTIST_CREDIT_JOIN_SQL} \
-                 WHERE NOT EXISTS ( \
-                   SELECT 1 FROM artist_credit_projection p \
-                   WHERE p.server_id = ar.server_id AND p.library_id = ac.library_id \
-                     AND p.album_id = ac.album_id AND p.credit_kind = 'album' \
-                 ) \
                ), \
               scoped_ids AS ( \
                 SELECT id FROM structured_ids \
@@ -309,7 +325,7 @@ pub(crate) fn list_index_artists_layer1_filtered(
     let total = if skip_totals {
         0u32
     } else {
-        store.with_read_conn(|conn| {
+        store.with_scope_detail_read_conn(|conn| {
             let n: i64 =
                 conn.query_row(&count_sql, params_from_iter(binds.iter()), |r| r.get(0))?;
             Ok(n.max(0) as u32)
@@ -319,7 +335,7 @@ pub(crate) fn list_index_artists_layer1_filtered(
     binds.push(SqlValue::Integer(i64::from(limit)));
     binds.push(SqlValue::Integer(i64::from(offset)));
 
-    let mut artists: Vec<LibraryArtistDto> = store.with_read_conn(|conn| {
+    let mut artists: Vec<LibraryArtistDto> = store.with_scope_detail_read_conn(|conn| {
         let mut stmt = conn.prepare(&select_sql)?;
         let rows = stmt
             .query_map(params_from_iter(binds.iter()), map_artist_list_row)?
@@ -351,35 +367,8 @@ pub(crate) fn list_index_artists_multi_scope_album_filtered(
     } else {
         format!("ar.album_count IS NOT NULL AND {extra_where}")
     };
-    // Enumerate album IDs from the covering index, then look up projection
-    // coverage once per album. Reading track names before this check makes
-    // even fully projected scopes build an automatic index over the tracks.
     let credits_cte = format!(
-        "{cte}, \
-          scoped_albums AS ( \
-            SELECT DISTINCT t.server_id, t.library_id, t.album_id, s.pr \
-            FROM scope s \
-            CROSS JOIN track t INDEXED BY idx_track_library_album \
-              ON t.server_id = s.server_id AND t.library_id = s.library_id \
-            WHERE t.deleted = 0 AND t.album_id IS NOT NULL AND t.album_id != '' \
-          ), \
-          unprojected_albums AS MATERIALIZED ( \
-            SELECT sa.* FROM scoped_albums sa \
-            WHERE NOT EXISTS ( \
-              SELECT 1 FROM artist_credit_projection p \
-              WHERE p.server_id = sa.server_id AND p.library_id = sa.library_id \
-                AND p.album_id = sa.album_id AND p.credit_kind = 'album' \
-            ) \
-          ), \
-          album_credits AS ( \
-            SELECT ua.server_id, ua.library_id, ua.album_id, ua.pr, \
-                   COALESCE(NULLIF(MAX(trim(t.album_artist)), ''), MIN(t.artist)) AS credit_name \
-            FROM unprojected_albums ua \
-            CROSS JOIN track t INDEXED BY idx_track_library_album \
-              ON t.server_id = ua.server_id AND t.library_id = ua.library_id AND t.album_id = ua.album_id \
-            WHERE t.deleted = 0 \
-            GROUP BY ua.server_id, ua.library_id, ua.album_id, ua.pr \
-          ), \
+        "{cte}, {LEGACY_ALBUM_CREDITS_CTES}, \
           credit_candidates AS ( \
             SELECT ac.server_id, ac.artist_id, ac.album_id, s.pr \
             FROM scope s \
@@ -417,7 +406,7 @@ pub(crate) fn list_index_artists_multi_scope_album_filtered(
     let total = if skip_totals {
         0
     } else {
-        store.with_read_conn(|conn| {
+        store.with_scope_detail_read_conn(|conn| {
             let count: i64 =
                 conn.query_row(&count_sql, params_from_iter(binds.iter()), |row| row.get(0))?;
             Ok(count.max(0) as u32)
@@ -425,7 +414,7 @@ pub(crate) fn list_index_artists_multi_scope_album_filtered(
     };
     binds.push(SqlValue::Integer(i64::from(limit)));
     binds.push(SqlValue::Integer(i64::from(offset)));
-    let mut artists: Vec<LibraryArtistDto> = store.with_read_conn(|conn| {
+    let mut artists: Vec<LibraryArtistDto> = store.with_scope_detail_read_conn(|conn| {
         let mut stmt = conn.prepare(&select_sql)?;
         let rows = stmt
             .query_map(params_from_iter(binds.iter()), map_artist_list_row)?
