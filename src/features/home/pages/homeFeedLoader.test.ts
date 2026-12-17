@@ -39,8 +39,9 @@ function albumDto(serverId: string, id: string): LibraryAlbumDto {
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>(res => { resolve = res; });
-  return { promise, resolve };
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
 }
 
 function snapshot(): HomeFeedSnapshot {
@@ -109,6 +110,250 @@ describe('homeFeedLoader pure helpers', () => {
 });
 
 describe('homeFeedLoader failure isolation', () => {
+  it('collects album replies for 500ms after first success and drops late replies in scope order', async () => {
+    vi.useFakeTimers();
+    try {
+      const late = deferred<SubsonicAlbum[]>();
+      const filter = vi.fn();
+      const first = deferred<void>();
+      const priorityServer = deferred<void>();
+      const middleServer = deferred<void>();
+      const options: Parameters<typeof loadHomeFeedWithStatus>[0] = {
+        serverIds: ['a', 'b', 'c', 'd'], scopeKey: 'scope', scopeVersion: 1, randomSize: 20,
+        anchorServerId: 'a', scopes: [], showArtists: false, showSongs: false, mixConfig,
+        deps: {
+          getAlbumListForServer: vi.fn(async (serverId: string, type: string, size: number) => {
+            await (serverId === 'a' ? priorityServer.promise : serverId === 'c' ? middleServer.promise : first.promise);
+            return serverId === 'd' ? late.promise
+              : Array.from({ length: size }, (_, index) => album(serverId, `${type}-${index}`));
+          }) as never,
+          filterAlbumsByMixRatingsAcrossServers: async albums => {
+            filter();
+            return albums.filter(item => item.id !== 'random-0');
+          },
+        },
+      };
+      let settled = false;
+      const pending = loadHomeFeedWithStatus(options).then(result => { settled = true; return result; });
+      await vi.advanceTimersByTimeAsync(100);
+      first.resolve();
+      await vi.advanceTimersByTimeAsync(200);
+      middleServer.resolve();
+      await vi.advanceTimersByTimeAsync(250);
+      priorityServer.resolve();
+      await vi.advanceTimersByTimeAsync(49);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBe(true);
+      const { snapshot: result } = await pending;
+      expect(filter).toHaveBeenCalledTimes(1);
+      expect(result.starred.map(item => `${item.serverId}:${item.id}`)).toEqual([
+        'a:starred-0', 'b:starred-0', 'c:starred-0',
+        'a:starred-1', 'b:starred-1', 'c:starred-1',
+        'a:starred-2', 'b:starred-2', 'c:starred-2',
+      ]);
+      expect(result.offsets.starred).toEqual({ a: 3, b: 3, c: 3, d: 0 });
+      expect(result.offsets.random).toEqual({ a: 5, b: 5, c: 5, d: 0 });
+      const rawRandom = stableRoundRobin([
+        ...['a', 'b', 'c'].map(serverId => Array.from({ length: 5 }, (_, i) => album(serverId, `random-${i}`))),
+      ]).filter(item => item.id !== 'random-0');
+      expect(result.heroAlbums).toEqual(rawRandom.slice(0, 8));
+      expect(result.random).toEqual(rawRandom.slice(8, 20));
+      late.resolve([album('d', 'late'), album('d', 'late')]);
+      await vi.advanceTimersByTimeAsync(HOME_REQUEST_TIMEOUT_MS);
+      expect(result.offsets.starred.d).toBe(0);
+      expect(result.heroAlbums.some(item => item.serverId === 'd')).toBe(false);
+      expect(filter).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([true, false])('rejects replies past the deadline before timers run (first success: %s)', async firstSuccess => {
+    vi.useFakeTimers();
+    let elapsed = 0;
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => elapsed);
+    try {
+      const late = deferred<SubsonicAlbum[]>();
+      const pending = loadHomeFeedWithStatus({
+        serverIds: ['a', 'b'], scopeKey: 'scope', scopeVersion: 1, randomSize: 20,
+        anchorServerId: 'a', scopes: [], showArtists: false, showSongs: false, mixConfig,
+        deps: {
+          getAlbumListForServer: vi.fn(async (serverId: string) => {
+            if (serverId === 'b') return late.promise;
+            if (!firstSuccess) throw new Error('unreachable');
+            return [album('a', 'in-time')];
+          }) as never,
+          filterAlbumsByMixRatingsAcrossServers: async albums => albums,
+        },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      elapsed = firstSuccess ? 501 : HOME_REQUEST_TIMEOUT_MS + 1;
+      late.resolve([album('b', 'late')]);
+      const { snapshot: result } = await pending;
+      expect(result.offsets.starred).toEqual({ a: firstSuccess ? 1 : 0, b: 0 });
+      expect(result.starred.map(item => item.id)).toEqual(firstSuccess ? ['in-time'] : []);
+    } finally {
+      now.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not start the response window on early failure, but counts successful empty replies', async () => {
+    vi.useFakeTimers();
+    try {
+      const firstSuccess = deferred<SubsonicAlbum[]>();
+      const lateServer = deferred<SubsonicAlbum[]>();
+      const onSectionResult = vi.fn();
+      const pending = loadHomeFeedWithStatus({
+        serverIds: ['a', 'b', 'c'], scopeKey: 'scope', scopeVersion: 1, randomSize: 20,
+        anchorServerId: 'a', scopes: [], showArtists: false, showSongs: false, mixConfig,
+        enabledSections: { hero: false, discover: false, mostPlayed: false },
+        onSectionResult,
+        deps: {
+          getAlbumListForServer: vi.fn(async serverId => {
+            if (serverId === 'a') throw new Error('offline');
+            return serverId === 'b' ? firstSuccess.promise : lateServer.promise;
+          }) as never,
+          filterAlbumsByMixRatingsAcrossServers: vi.fn(async albums => albums),
+        },
+      });
+      let settled = false;
+      void pending.then(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(settled).toBe(false);
+      firstSuccess.resolve([]);
+      await vi.advanceTimersByTimeAsync(499);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const result = await pending;
+      expect(result.snapshot.starred).toEqual([]);
+      expect(result.emptySnapshotReliable).toBe(false);
+      const report = onSectionResult.mock.calls.find(([section]) => section === 'starred')?.[1];
+      expect(report.detail).toContain('a: 0ms/0/network/error');
+      expect(report.detail).toContain('b: 1000ms/0/network/empty');
+      expect(report.detail).toContain('c: 1500ms/0/network/timeout');
+      lateServer.resolve([album('c', 'discarded')]);
+      await vi.advanceTimersByTimeAsync(HOME_REQUEST_TIMEOUT_MS);
+      expect(result.snapshot.starred).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('finishes before the response window when every server answers and filters only once', async () => {
+    vi.useFakeTimers();
+    try {
+      const filter = vi.fn(async albums => albums);
+      const result = await loadHomeFeedWithStatus({
+        serverIds: ['a', 'b'], scopeKey: 'scope', scopeVersion: 1, randomSize: 20,
+        anchorServerId: 'a', scopes: [], showArtists: false, showSongs: false, mixConfig,
+        deps: {
+          getAlbumListForServer: vi.fn(async serverId => [album(serverId, 'fast')]) as never,
+          filterAlbumsByMixRatingsAcrossServers: filter,
+        },
+      });
+      expect(filter).toHaveBeenCalledTimes(1);
+      expect(result.emptySnapshotReliable).toBe(true);
+      await vi.advanceTimersByTimeAsync(HOME_REQUEST_TIMEOUT_MS);
+      expect(filter).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([false, true])('keeps the absolute deadline with a near-deadline successful reply: %s', async nearDeadlineSuccess => {
+    vi.useFakeTimers();
+    try {
+      const first = deferred<SubsonicAlbum[]>();
+      const pending = loadHomeFeedWithStatus({
+        serverIds: ['a', 'b'], scopeKey: 'scope', scopeVersion: 1, randomSize: 0,
+        anchorServerId: 'a', scopes: [], showArtists: false, showSongs: false, mixConfig,
+        enabledSections: { hero: false, discover: false, mostPlayed: false },
+        deps: {
+          getAlbumListForServer: vi.fn(async serverId => {
+            if (serverId === 'b') return new Promise<SubsonicAlbum[]>(() => {});
+            if (!nearDeadlineSuccess) throw new Error('offline');
+            return first.promise;
+          }) as never,
+          filterAlbumsByMixRatingsAcrossServers: vi.fn(async albums => albums),
+        },
+      });
+      let settled = false;
+      void pending.then(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(HOME_REQUEST_TIMEOUT_MS - 100);
+      if (nearDeadlineSuccess) first.resolve([]);
+      await vi.advanceTimersByTimeAsync(99);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBe(true);
+      expect((await pending).emptySnapshotReliable).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([['a'], ['a', 'b', 'c']])('does not shorten a single requested quota while skipped quotas settle: %j', async (...serverIds) => {
+    vi.useFakeTimers();
+    try {
+      const first = deferred<SubsonicAlbum[]>();
+      const getAlbumListForServer = vi.fn(() => first.promise);
+      const pending = loadHomeFeedWithStatus({
+        serverIds, scopeKey: 'scope', scopeVersion: 1, randomSize: 1,
+        anchorServerId: 'a', scopes: [], showArtists: false, showSongs: false, mixConfig,
+        enabledSections: { starred: false, mostPlayed: false },
+        deps: {
+          getAlbumListForServer: getAlbumListForServer as never,
+          filterAlbumsByMixRatingsAcrossServers: vi.fn(async albums => albums),
+        },
+      });
+      let settled = false;
+      void pending.then(() => { settled = true; });
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(settled).toBe(false);
+      expect(getAlbumListForServer).toHaveBeenCalledTimes(1);
+      first.resolve([album('a', 'delayed')]);
+      expect((await pending).snapshot.heroAlbums.map(item => item.id)).toEqual(['delayed']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses the same response window for random artists and songs without changing their quotas', async () => {
+    vi.useFakeTimers();
+    try {
+      const lateArtists = deferred<[]>();
+      const lateSongs = deferred<[]>();
+      const runLocalRandomArtists = vi.fn(async serverId => (
+        serverId === 'a' ? [{ id: 'artist', name: 'Artist' }] : lateArtists.promise
+      ));
+      const runLocalRandomSongs = vi.fn(async serverId => (
+        serverId === 'a' ? [{ id: 'song', title: 'Song' } as SubsonicSong] : lateSongs.promise
+      ));
+      const pending = loadHomeFeedWithStatus({
+        serverIds: ['a', 'b'], scopeKey: 'scope', scopeVersion: 1, randomSize: 0,
+        anchorServerId: 'a', scopes: [], showArtists: true, showSongs: true, mixConfig,
+        enabledSections: { starred: false, mostPlayed: false, hero: false, discover: false },
+        deps: {
+          runLocalRandomArtists, runLocalRandomSongs,
+          filterAlbumsByMixRatingsAcrossServers: vi.fn(async albums => albums),
+        },
+      });
+      await vi.advanceTimersByTimeAsync(500);
+      const result = await pending;
+      expect(result.snapshot.randomArtists.map(item => `${item.serverId}:${item.id}`)).toEqual(['a:artist']);
+      expect(result.snapshot.discoverSongs.map(item => `${item.serverId}:${item.id}`)).toEqual(['a:song']);
+      expect(runLocalRandomArtists).toHaveBeenCalledWith('a', 8, []);
+      expect(runLocalRandomSongs).toHaveBeenCalledWith('a', 9, []);
+      lateArtists.resolve([]);
+      lateSongs.resolve([]);
+      await vi.advanceTimersByTimeAsync(HOME_REQUEST_TIMEOUT_MS);
+      expect(result.snapshot.randomArtists).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('distinguishes failed all-empty loads from successful empty libraries', async () => {
     const base = {
       serverIds: ['a'], scopeKey: 'scope', scopeVersion: 1, randomSize: 0,
@@ -600,6 +845,34 @@ describe('homeFeedLoader failure isolation', () => {
     expect(result.starred.map(item => `${item.serverId}:${item.id}`))
       .toEqual(['a:existing', 'b:existing', 'a:new-a']);
     expect(result.offsets.starred).toEqual({ a: 4, b: 4 });
+  });
+
+  it.each([false, true])('does not advance dropped pagination cursors or leak late rejections: %s', async lateRejects => {
+    vi.useFakeTimers();
+    try {
+      const late = deferred<SubsonicAlbum[]>();
+      const getAlbumListForServer = vi.fn(async serverId => (
+        serverId === 'a' ? [album('a', 'existing'), album('a', 'new')] : late.promise
+      ));
+      const pending = loadMoreHomeAlbums({
+        snapshot: snapshot(), section: 'starred', mixConfig, anchorServerId: 'a', scopes: [],
+        deps: {
+          getAlbumListForServer: getAlbumListForServer as never,
+          filterAlbumsByMixRatingsAcrossServers: vi.fn(async albums => albums),
+        },
+      });
+      await vi.advanceTimersByTimeAsync(500);
+      const result = await pending;
+      expect(result.starred.map(item => `${item.serverId}:${item.id}`)).toEqual(['a:existing', 'a:new']);
+      expect(result.offsets.starred).toEqual({ a: 4, b: 3 });
+      if (lateRejects) late.reject(new Error('late server failure'));
+      else late.resolve([album('b', 'discarded')]);
+      await vi.advanceTimersByTimeAsync(HOME_REQUEST_TIMEOUT_MS);
+      expect(result.offsets.starred).toEqual({ a: 4, b: 3 });
+      expect(result.starred).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('uses one global local offset for chronological pagination and never falls back', async () => {
