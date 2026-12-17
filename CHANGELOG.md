@@ -83,6 +83,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * The current track no longer gets about 1 dB louder when the audio output reopens during a Hi-Res crossfade or after switching audio devices.
 
+### Offline Library — browse downloaded albums while downloads run
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1967](https://github.com/Psysonic/psysonic/pull/1967), reported in [#1841](https://github.com/Psysonic/psysonic/issues/1841)**
+
+* Already downloaded items appear without waiting for active transfers to finish. Psysonic checks the files in the background and refreshes the list when the check is done.
+
 
 ## [1.57.0]
 
