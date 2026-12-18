@@ -46,6 +46,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * See queued and active downloads alongside saved items. The progress count includes tracks already downloaded for that item.
 * Failed downloads stay visible with a **Retry** button. Temporary errors while checking the original file are retried automatically.
 
+### Song Info — see which server owns the track
+
+**By [@cucadmuh](https://github.com/cucadmuh), PR [#1971](https://github.com/Psysonic/psysonic/pull/1971)**
+
+* When browsing multiple servers, Song Info shows the name of the server the track comes from.
+
 ## Fixed
 
 ### AUR package verifies its source
