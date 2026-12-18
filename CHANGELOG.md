@@ -109,6 +109,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Album Artists and Tracks do less work per page, and background artist queries no longer tie up the main library reader.
 * Favorites shows results as servers respond. On Mainstage, New Releases and Recently Played can appear independently, and multi-server sections wait at most 500 ms after the first successful response for the remaining servers.
 
+### Local library index — no longer labelled as a preview
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1972](https://github.com/Psysonic/psysonic/pull/1972)**
+
+* The title of the local library index no longer says "(preview)" in any language. The index has been a regular, always-on part of the app for a long time.
+
 
 ## [1.57.0]
 
