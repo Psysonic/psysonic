@@ -410,7 +410,7 @@ export const settings = {
   libraryGridMaxColumnsPerfHint: 'Higher values pack more tiles per row and can increase layout and painting work—noticeable on very large libraries or slower devices.',
   libraryGridMaxColumnsRangeLabel: 'Maximum columns ({{min}}–{{max}})',
   libraryGridMaxColumnsDesc: 'Applies to album, artist, playlist, radio, offline, and other card-based library views. Lower values use larger tiles and are usually easier on the CPU.',
-  libraryIndexTitle: 'Local library index (preview)',
+  libraryIndexTitle: 'Local library index',
   libraryIndexDesc: 'Keep a local copy of each server\'s track database so browsing and search stay fast and work offline. Initial sync runs for every configured server; offline servers are retried automatically.',
   libraryIndexDeltaHint: 'Background delta sync checks bound servers every 30 seconds and runs when due — typically every 5–45 minutes depending on library size and load.',
   libraryIndexEnable: 'Enable local library index',
