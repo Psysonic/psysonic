@@ -392,7 +392,7 @@ export const settings = {
   libraryGridMaxColumnsPerfHint: 'Plus de colonnes signifie plus de tuiles par ligne et davantage de travail de mise en page et de peinture — surtout sur de grosses bibliothèques ou du matériel lent.',
   libraryGridMaxColumnsRangeLabel: 'Nombre maximal de colonnes ({{min}}–{{max}})',
   libraryGridMaxColumnsDesc: 'S’applique aux vues album, artiste, liste de lecture, radio, hors ligne et autres pages en cartes. Moins de colonnes = tuiles plus grandes et en général moins de charge CPU.',
-  libraryIndexTitle: 'Index local de bibliothèque (aperçu)',
+  libraryIndexTitle: 'Index local de bibliothèque',
   libraryIndexDesc: 'Conserve une copie locale de la base de morceaux de chaque serveur pour que la navigation et la recherche restent rapides et fonctionnent hors ligne. La synchronisation initiale s’exécute pour tous les serveurs configurés ; les serveurs hors ligne sont réessayés automatiquement.',
   libraryIndexDeltaHint: 'La synchronisation delta en arrière-plan vérifie les serveurs liés toutes les 30 secondes et s’exécute quand c’est dû — en général toutes les 5 à 45 minutes selon la taille de la bibliothèque et la charge.',
   libraryIndexEnable: 'Activer l’index local de bibliothèque',

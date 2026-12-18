@@ -391,7 +391,7 @@ export const settings = {
   libraryGridMaxColumnsPerfHint: '列数越多，每行显示的卡片越多，布局与绘制开销通常也越大；在超大曲库或较慢设备上更明显。',
   libraryGridMaxColumnsRangeLabel: '最大列数（{{min}}–{{max}}）',
   libraryGridMaxColumnsDesc: '适用于专辑、艺人、播放列表、电台、离线及其他卡片式资料库视图。列数越少卡片越大，通常对 CPU 更友好。',
-  libraryIndexTitle: '本地资料库索引（预览）',
+  libraryIndexTitle: '本地资料库索引',
   libraryIndexDesc: '为每个服务器保留曲目数据库的本地副本，使浏览和搜索保持快速并支持离线使用。初始同步会针对所有已配置的服务器运行；离线的服务器会自动重试。',
   libraryIndexDeltaHint: '后台增量同步每 30 秒检查已绑定的服务器，并在到期时运行——通常每 5–45 分钟一次，取决于资料库大小和负载。',
   libraryIndexEnable: '启用本地资料库索引',

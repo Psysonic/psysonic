@@ -392,7 +392,7 @@ export const settings = {
   libraryGridMaxColumnsPerfHint: 'Meer kolommen betekent meer tegels per rij en vaak meer lay-out- en schilderwerk — merkbaar bij zeer grote bibliotheken of tragere hardware.',
   libraryGridMaxColumnsRangeLabel: 'Maximum aantal kolommen ({{min}}–{{max}})',
   libraryGridMaxColumnsDesc: 'Geldt voor album-, artiest-, afspeellijst-, radio-, offline- en andere kaartweergaven. Minder kolommen = grotere tegels en meestal minder CPU-belasting.',
-  libraryIndexTitle: 'Lokale bibliotheeksindex (preview)',
+  libraryIndexTitle: 'Lokale bibliotheeksindex',
   libraryIndexDesc: 'Houdt een lokale kopie van de trackdatabase van elke server bij, zodat bladeren en zoeken snel blijven en offline werken. De eerste synchronisatie draait voor elke geconfigureerde server; offline servers worden automatisch opnieuw geprobeerd.',
   libraryIndexDeltaHint: 'Achtergronddelta-synchronisatie controleert gekoppelde servers elke 30 seconden en draait wanneer nodig — meestal elke 5–45 minuten, afhankelijk van bibliotheekgrootte en belasting.',
   libraryIndexEnable: 'Lokale bibliotheeksindex inschakelen',

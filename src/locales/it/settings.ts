@@ -410,7 +410,7 @@ export const settings = {
   libraryGridMaxColumnsPerfHint: 'Valori più alti mettono più riquadri per riga e possono aumentare il lavoro di layout e disegno, in modo evidente con librerie molto grandi o dispositivi lenti.',
   libraryGridMaxColumnsRangeLabel: 'Colonne massime ({{min}}–{{max}})',
   libraryGridMaxColumnsDesc: 'Vale per album, artisti, playlist, radio, offline e le altre viste della libreria a schede. Valori più bassi usano riquadri più grandi e di solito pesano meno sulla CPU.',
-  libraryIndexTitle: 'Indice locale della libreria (anteprima)',
+  libraryIndexTitle: 'Indice locale della libreria',
   libraryIndexDesc: 'Conserva una copia locale del database dei brani di ogni server, così navigazione e ricerca restano veloci e funzionano offline. La sincronizzazione iniziale viene eseguita per ogni server configurato; i server offline vengono ritentati automaticamente.',
   libraryIndexDeltaHint: 'La sincronizzazione incrementale in background controlla i server collegati ogni 30 secondi e parte quando serve, di solito ogni 5–45 minuti a seconda della dimensione della libreria e del carico.',
   libraryIndexEnable: 'Attiva l’indice locale della libreria',
