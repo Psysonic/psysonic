@@ -82,6 +82,16 @@ describe('SongInfoModal server ownership', () => {
       'shared',
     );
     expect(await view.findByText('/owner/music/song.flac')).toBeInTheDocument();
+    expect(view.queryByText('Owner', { exact: true })).not.toBeInTheDocument();
+  });
+
+  it('shows the track owner rather than the active server in multi-server mode', async () => {
+    useAuthStore.setState({ libraryBrowseServerIds: ['srv-active', 'srv-owner'] });
+    usePlayerStore.getState().openSongInfo('shared', 'srv-owner');
+    const view = renderWithProviders(<SongInfoModal />);
+
+    expect(await view.findByText('Owner', { exact: true })).toBeInTheDocument();
+    expect(view.queryByText('Active', { exact: true })).not.toBeInTheDocument();
   });
 
   /**
