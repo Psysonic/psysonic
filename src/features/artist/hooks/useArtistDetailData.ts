@@ -21,7 +21,14 @@ import {
   hasConfiguredLibraryBrowseScope,
   scopeCoversWholeServer,
 } from '@/lib/library/libraryBrowseScope';
-import { loadScopedArtistTopSongs } from '@/lib/library/loadScopedArtistTopSongs';
+import {
+  loadScopedArtistTopSongs,
+  ARTIST_TOP_TRACKS_LIMIT,
+} from '@/lib/library/loadScopedArtistTopSongs';
+import {
+  loadArtistPersonalTopSongs,
+  personalTopSongsFromLocal,
+} from '@/lib/library/artistPersonalTopSongs';
 import { shouldAttemptSubsonicForServer } from '@/lib/network/subsonicNetworkGuard';
 
 export interface UseArtistDetailDataOptions {
@@ -33,7 +40,10 @@ export interface ArtistDetailDataResult {
   artist: SubsonicArtist | null;
   setArtist: React.Dispatch<React.SetStateAction<SubsonicArtist | null>>;
   albums: SubsonicAlbum[];
+  /** Community Top Songs ranking (server `getTopSongs`, local fallback when unavailable). */
   topSongs: SubsonicSong[];
+  /** Tracks this user has played the most, from the local index play counts. */
+  personalTopSongs: SubsonicSong[];
   info: SubsonicArtistInfo | null;
   /**
    * Server `info` was resolved against, or null while nobody may answer. Ids inside
@@ -49,6 +59,7 @@ export interface ArtistDetailDataResult {
   featuredAlbums: SubsonicAlbum[];
   loading: boolean;
   topSongsLoading: boolean;
+  personalTopSongsLoading: boolean;
   artistInfoLoading: boolean;
   featuredLoading: boolean;
   isStarred: boolean;
@@ -146,9 +157,11 @@ export function useArtistDetailData(
   const [albums, setAlbums] = useState<SubsonicAlbum[]>([]);
   const [featuredAlbums, setFeaturedAlbums] = useState<SubsonicAlbum[]>([]);
   const [topSongs, setTopSongs] = useState<SubsonicSong[]>([]);
+  const [personalTopSongs, setPersonalTopSongs] = useState<SubsonicSong[]>([]);
   const [infoEntry, setInfoEntry] = useState<{ id: string; value: SubsonicArtistInfo | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [topSongsLoading, setTopSongsLoading] = useState(false);
+  const [personalTopSongsLoading, setPersonalTopSongsLoading] = useState(false);
   const [isStarred, setIsStarred] = useState(false);
   const [artistInfoLoading, setArtistInfoLoading] = useState(false);
   const [featuredLoading, setFeaturedLoading] = useState(false);
@@ -166,7 +179,9 @@ export function useArtistDetailData(
     setIsStarred(false);
     setInfoEntry(null);
     setTopSongs([]);
+    setPersonalTopSongs([]);
     setTopSongsLoading(false);
+    setPersonalTopSongsLoading(false);
     setFeaturedAlbums([]);
     // Drop the owner before every scoped load, not only when the next one wins a row.
     // It is an answer about one particular scope: once the selection changes, or the
@@ -175,9 +190,29 @@ export function useArtistDetailData(
     setArtistOwner(null);
 
     (async () => {
+      const currentBrowseScope = getLibraryBrowseScope();
+      const currentBrowseScopeConfigured = hasConfiguredLibraryBrowseScope();
+      const loadPersonalSongs = (targetArtistId: string) => {
+        if (!serverId || !targetArtistId) return;
+        const matchingScopePairs = currentBrowseScope.pairs.filter(
+          pair => pair.serverId === serverId,
+        );
+        const scopes = matchingScopePairs.length > 0
+          ? matchingScopePairs
+          : currentBrowseScopeConfigured
+            ? currentBrowseScope.pairs
+            : [{ serverId, libraryId: null }];
+        setPersonalTopSongsLoading(true);
+        void loadArtistPersonalTopSongs({ scopes, serverId, artistId: targetArtistId })
+          .then(songs => {
+            if (!cancelled) setPersonalTopSongs(songs);
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            if (!cancelled) setPersonalTopSongsLoading(false);
+          });
+      };
       try {
-        const currentBrowseScope = getLibraryBrowseScope();
-        const currentBrowseScopeConfigured = hasConfiguredLibraryBrowseScope();
         if (offlineBrowseActive && !preferLocalBytesOnly) {
           setLoading(false);
           return;
@@ -185,7 +220,12 @@ export function useArtistDetailData(
         if (serverId && currentBrowseScopeConfigured && currentBrowseScope.pairs.length > 0) {
           const multi = losslessOnly
             ? await tryLoadArtistDetailMultiScope(currentBrowseScope.pairs, serverId, id, null)
-            : await tryLoadArtistDetailMultiScope(currentBrowseScope.pairs, serverId, id);
+            : await tryLoadArtistDetailMultiScope(
+              currentBrowseScope.pairs,
+              serverId,
+              id,
+              ARTIST_TOP_TRACKS_LIMIT,
+            );
           if (cancelled) return;
           if (multi) {
             setArtist(multi.artist);
@@ -203,6 +243,9 @@ export function useArtistDetailData(
             // `?? []` guards against an older payload without the field.
             setFeaturedAlbums(multi.appearsOnAlbums ?? []);
             setTopSongs(multi.topSongs);
+            if (!losslessOnly) {
+              setPersonalTopSongs(personalTopSongsFromLocal(multi.topSongs));
+            }
             setLoading(false);
             if (
               !losslessOnly
@@ -248,6 +291,7 @@ export function useArtistDetailData(
             setFeaturedAlbums(local.appearsOnAlbums);
             setTopSongs([]);
             setLoading(false);
+            loadPersonalSongs(id);
             return;
           }
           if (preferLocalBytesOnly) {
@@ -283,13 +327,18 @@ export function useArtistDetailData(
         let nextAlbums = artistData.albums;
         setIsStarred(!!artistData.artist.starred);
         setLoading(false);
+        loadPersonalSongs(id);
 
         const canLoadTopSongs = !serverId || shouldAttemptSubsonicForServer(serverId);
         if (!canLoadTopSongs) return;
         setTopSongsLoading(true);
+        const topSongOptions = {
+          requestCount: ARTIST_TOP_TRACKS_LIMIT,
+          limit: ARTIST_TOP_TRACKS_LIMIT,
+        };
         const songsData = await (serverId
-          ? getTopSongsForServer(serverId, artistData.artist.name)
-          : getTopSongs(artistData.artist.name)
+          ? getTopSongsForServer(serverId, artistData.artist.name, topSongOptions)
+          : getTopSongs(artistData.artist.name, topSongOptions)
         ).catch(() => [] as SubsonicSong[]);
         if (cancelled) return;
         let nextSongs = songsData ?? [];
@@ -320,6 +369,7 @@ export function useArtistDetailData(
               setFeaturedAlbums(local.appearsOnAlbums);
               setTopSongs([]);
               setLoading(false);
+              loadPersonalSongs(id);
               return;
             }
           } catch { /* ignore */ }
@@ -441,9 +491,9 @@ export function useArtistDetailData(
   const info = infoEntry && infoEntry.id === id ? infoEntry.value : null;
 
   return {
-    artist, setArtist, albums, topSongs, info, featuredAlbums,
+    artist, setArtist, albums, topSongs, personalTopSongs, info, featuredAlbums,
     infoServerId, audiomuseNavidromeEnabled,
-    loading, topSongsLoading, artistInfoLoading, featuredLoading,
+    loading, topSongsLoading, personalTopSongsLoading, artistInfoLoading, featuredLoading,
     isStarred, setIsStarred,
     losslessOnly,
   };

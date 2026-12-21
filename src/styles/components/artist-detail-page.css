@@ -88,11 +88,18 @@
   margin-bottom: 0;
 }
 
-/* Hidden on the ranking tab but still occupying its width, so switching tabs
-   does not shift the pills sideways. `visibility` (not `display`) also keeps the
-   button out of the tab order and the accessibility tree while it is away. */
-.artist-tracks-picker.is-hidden {
-  visibility: hidden;
+/* The source picker shares the controls row with the tabs. Its slot stays put
+   on the All tab so the tabs do not shift sideways when switching views. */
+.artist-tracks-source {
+  width: 144px;
+  flex: 0 0 144px;
+}
+
+.artist-tracks-source-select {
+  width: 100%;
+  height: 32px;
+  padding: 0.35rem 0.65rem;
+  font-size: 13px;
 }
 
 .artist-tracks-tab {

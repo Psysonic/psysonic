@@ -3,8 +3,8 @@ import { libraryGetTracksBatch } from '@/lib/api/library/reads';
 import type { LibraryScopePair } from '@/lib/api/library/scopeReads';
 import type { SubsonicSong } from '@/lib/api/subsonicTypes';
 
-const DISPLAY_LIMIT = 5;
-const REQUEST_COUNT = 20;
+/** How many ranked artist tracks the artist page shows per source. */
+export const ARTIST_TOP_TRACKS_LIMIT = 50;
 const NETWORK_TIMEOUT_MS = 5000;
 const BATCH_VALIDATION_TIMEOUT_MS = 2000;
 
@@ -47,17 +47,28 @@ function songIdentity(song: SubsonicSong): string {
   return [normalize(song.title), normalize(song.album), Math.round((song.duration ?? 0) / 5)].join('\u0000');
 }
 
-function mergeWithFallback(networkSongs: SubsonicSong[], localFallback: SubsonicSong[]): SubsonicSong[] {
-  const merged: SubsonicSong[] = [];
+function boundedUnique(songs: SubsonicSong[], limit: number): SubsonicSong[] {
+  const out: SubsonicSong[] = [];
   const seen = new Set<string>();
-  for (const song of [...networkSongs, ...localFallback]) {
+  for (const song of songs) {
     const identity = songIdentity(song);
     if (seen.has(identity)) continue;
     seen.add(identity);
-    merged.push(song);
-    if (merged.length === DISPLAY_LIMIT) break;
+    out.push(song);
+    if (out.length === limit) break;
   }
-  return merged;
+  return out;
+}
+
+/**
+ * The server's ranking is the Community list; the local fallback only fills in
+ * when the server has no ranking to offer (offline, failed request, or a
+ * server without Top Songs). Mixing personal plays in after a shorter server
+ * list would blur the two lists the selector is meant to keep apart.
+ */
+function withFallback(networkSongs: SubsonicSong[], localFallback: SubsonicSong[]): SubsonicSong[] {
+  const source = networkSongs.length > 0 ? networkSongs : localFallback;
+  return boundedUnique(source, ARTIST_TOP_TRACKS_LIMIT);
 }
 
 async function fetchScopedTopSongs(
@@ -73,8 +84,8 @@ async function fetchScopedTopSongs(
     : serverScopes.flatMap(scope => scope.libraryId === null ? [] : [scope.libraryId]);
 
   const candidates = await getTopSongsForServer(options.sourceServerId, options.artistName, {
-    requestCount: REQUEST_COUNT,
-    limit: REQUEST_COUNT,
+    requestCount: ARTIST_TOP_TRACKS_LIMIT,
+    limit: ARTIST_TOP_TRACKS_LIMIT,
     timeout: NETWORK_TIMEOUT_MS,
     libraryIds,
     filterToLibrary: false,
@@ -117,7 +128,7 @@ export async function loadScopedArtistTopSongs(
   const key = scopeKey(options);
   const cached = topSongsCache.get(key);
   if (cached?.tracksFingerprint === options.tracksFingerprint) {
-    return mergeWithFallback(cached.songs, options.localFallback);
+    return withFallback(cached.songs, options.localFallback);
   }
   topSongsCache.delete(key);
 
@@ -135,5 +146,5 @@ export async function loadScopedArtistTopSongs(
       .finally(() => topSongsInFlight.delete(inFlightKey));
     topSongsInFlight.set(inFlightKey, request);
   }
-  return mergeWithFallback(await request, options.localFallback);
+  return withFallback(await request, options.localFallback);
 }

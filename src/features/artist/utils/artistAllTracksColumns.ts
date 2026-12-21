@@ -47,15 +47,12 @@ export const ARTIST_ALL_TRACKS_SORTABLE = new Set<string>([
 ]);
 
 /**
- * Columns of the artist's top tracks (the server's popularity ranking). The
- * ranking is short and fixed in order, so it offers no sorting.
+ * Columns of the artist's ranked track tables (Community / Personal).
+ * They offer the same column choices as the full list so the header picker
+ * stays useful on both tabs; the ranking itself stays in play-count order, so
+ * these tables do not expose sorting.
  */
-export const ARTIST_TOP_TRACKS_COLUMNS: readonly ColDef[] = [
-  { key: 'num',      i18nKey: null,            minWidth: 50, defaultWidth: 60,  required: true, align: 'end' },
-  { key: 'title',    i18nKey: 'trackTitle',    ...TRACK_TITLE_COL, required: true },
-  { key: 'album',    i18nKey: 'trackAlbum',    minWidth: 80, defaultWidth: 220, required: false },
-  { key: 'duration', i18nKey: 'trackDuration', minWidth: 60, defaultWidth: 80,  required: false },
-];
+export const ARTIST_TOP_TRACKS_COLUMNS: readonly ColDef[] = ARTIST_ALL_TRACKS_COLUMNS;
 
 /** Persisted separately from the full track list below it. */
 export const ARTIST_TOP_TRACKS_STORAGE_KEY = 'psysonic_artist_top_tracks_columns';

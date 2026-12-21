@@ -23,6 +23,15 @@ vi.mock('@/lib/hooks/useConnectionStatus', () => ({
 vi.mock('@/lib/network/subsonicNetworkGuard', () => ({
   shouldAttemptSubsonicForServer: () => true,
 }));
+
+const loadArtistPersonalTopSongsMock = vi.fn();
+vi.mock('@/lib/library/artistPersonalTopSongs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/library/artistPersonalTopSongs')>();
+  return {
+    ...actual,
+    loadArtistPersonalTopSongs: (...args: unknown[]) => loadArtistPersonalTopSongsMock(...args),
+  };
+});
 vi.mock('@/features/offline/utils/offlineBrowseMode', () => ({
   isOfflineBrowseActive: () => false,
   useOfflineBrowseActive: () => false,
@@ -54,6 +63,7 @@ beforeEach(() => {
   });
   vi.mocked(getTopSongs).mockResolvedValue([]);
   vi.mocked(getTopSongsForServer).mockResolvedValue([]);
+  loadArtistPersonalTopSongsMock.mockReset().mockResolvedValue([]);
   vi.mocked(search).mockResolvedValue({ songs: [], albums: [], artists: [] });
   vi.mocked(searchForServer).mockResolvedValue({ songs: [], albums: [], artists: [] });
 });

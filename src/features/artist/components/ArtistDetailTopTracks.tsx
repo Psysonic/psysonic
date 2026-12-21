@@ -1,57 +1,77 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AudioLines, ChevronRight, Play, Square } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import type { SubsonicAlbum, SubsonicSong } from '@/lib/api/subsonicTypes';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { previewInputFromSong, usePreviewStore } from '@/features/playback/store/previewStore';
 import { useOrbitSongRowBehavior } from '@/features/orbit';
 import { songToTrack } from '@/lib/media/songToTrack';
-import { formatTrackTime } from '@/lib/format/formatDuration';
 import { useDragDrop } from '@/lib/dnd/DragDropContext';
 import { useDragPressHandle } from '@/lib/dnd/useDragPress';
 import { useTrackListCursor } from '@/lib/hooks/useTrackListCursor';
 import { fittedWidth, useTracklistColumns, type ColDef } from '@/lib/hooks/useTracklistColumns';
 import ArtistTopTrackCover from '@/features/artist/components/ArtistTopTrackCover';
+import ArtistAllTracksRow, {
+  type ArtistAllTracksRowCallbacks,
+} from '@/features/artist/components/ArtistAllTracksRow';
 import { topSongAlbumForCover } from '@/features/artist/components/topSongAlbumForCover';
 import {
-  ARTIST_TOP_TRACKS_COLUMNS,
+  ARTIST_ALL_TRACKS_COLUMNS,
   ARTIST_TOP_TRACKS_STORAGE_KEY,
 } from '@/features/artist/utils/artistAllTracksColumns';
-import { ExplicitTitle } from '@/ui/ExplicitBadge';
-import ExplicitCoverVeil from '@/ui/ExplicitCoverVeil';
-import { isExplicit } from '@/lib/media/explicitStatus';
+import { appendServerQuery, buildArtistDetailPath } from '@/lib/navigation/detailServerScope';
+import { useThemeStore } from '@/store/themeStore';
 import { TracklistHeader } from '@/ui/tracklist/TracklistHeader';
 import { TracklistViewport } from '@/ui/tracklist/TracklistViewport';
 import { TracklistCell } from '@/ui/tracklist/TracklistCell';
-import { measureColumnContent, songCellText, songColumnTexts } from '@/ui/tracklist/measureColumnContent';
+import { measureColumnContent, songColumnTexts } from '@/ui/tracklist/measureColumnContent';
+
+type TopTracksColumns = ReturnType<typeof useTracklistColumns>;
 
 interface Props {
   topSongs: SubsonicSong[];
   loading?: boolean;
   albums: SubsonicAlbum[];
   playTopSongWithContinuation: (startIndex: number) => Promise<void>;
+  /** Empty-state copy; the section swaps it for the Personal source. */
+  emptyMessage?: string;
+  /** Column state owned by the section so its header picker can drive both tabs. */
+  columns?: TopTracksColumns;
 }
 
 /**
- * The server's popularity ranking for an artist. Named and spaced by the tab
- * strip above it, so it renders the table alone.
+ * The ranked tracks for an artist (Community or Personal). Named and spaced by
+ * the tab strip above it, so it renders the table alone.
  */
-export default function ArtistDetailTopTracks({
-  topSongs, loading = false, albums, playTopSongWithContinuation,
-}: Props) {
+export default function ArtistDetailTopTracks(props: Props) {
+  if (props.columns) return <ArtistDetailTopTracksView {...props} columns={props.columns} />;
+  return <ArtistDetailTopTracksWithColumns {...props} />;
+}
+
+function ArtistDetailTopTracksWithColumns(props: Props) {
+  const columns = useTracklistColumns(ARTIST_ALL_TRACKS_COLUMNS, ARTIST_TOP_TRACKS_STORAGE_KEY);
+  return <ArtistDetailTopTracksView {...props} columns={columns} />;
+}
+
+function ArtistDetailTopTracksView({
+  topSongs, loading = false, albums, playTopSongWithContinuation, emptyMessage,
+  columns,
+}: Props & { columns: TopTracksColumns }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const currentTrack = usePlayerStore(s => s.currentTrack);
   const isPlaying = usePlayerStore(s => s.isPlaying);
   const openContextMenu = usePlayerStore(s => s.openContextMenu);
   const previewingId = usePreviewStore(s => s.previewingId);
   const previewAudioStarted = usePreviewStore(s => s.audioStarted);
+  const showBitrate = useThemeStore(s => s.showBitrate);
   const { orbitActive, doubleClickToPlay, queueHint, addTrackToOrbit } = useOrbitSongRowBehavior();
   const psyDrag = useDragDrop();
   const dragPress = useDragPressHandle();
   const {
     visibleCols, gridStyle, colWidths, contentWidth, colVisible, setColumnWidth, startResize,
     moveColumn, toggleColumn, resetColumns, tracklistRef,
-  } = useTracklistColumns(ARTIST_TOP_TRACKS_COLUMNS, ARTIST_TOP_TRACKS_STORAGE_KEY);
+  } = columns;
   const cursorKeys = useMemo(() => topSongs.map((song, idx) => `${song.id}:${idx}`), [topSongs]);
   const cursor = useTrackListCursor({
     keys: cursorKeys,
@@ -70,7 +90,7 @@ export default function ArtistDetailTopTracks({
   if (!loading && topSongs.length === 0) {
     return (
       <div className="empty-state" style={{ padding: '2rem 0' }}>
-        {t('artistDetail.topTracksEmpty')}
+        {emptyMessage ?? t('artistDetail.topTracksEmpty')}
       </div>
     );
   }
@@ -99,7 +119,7 @@ export default function ArtistDetailTopTracks({
       }}
       onReorder={moveColumn}
       menu={{
-        allColumns: ARTIST_TOP_TRACKS_COLUMNS,
+        allColumns: ARTIST_ALL_TRACKS_COLUMNS,
         colVisible,
         toggleColumn,
         resetColumns,
@@ -110,67 +130,47 @@ export default function ArtistDetailTopTracks({
     />
   );
 
-  const renderCell = (col: ColDef, song: SubsonicSong, idx: number) => {
-    switch (col.key) {
-      case 'num':
-        return (
-          <div className={`track-num${currentTrack?.id === song.id ? ' track-num-active' : ''}`}>
-            {currentTrack?.id === song.id && isPlaying ? (
-              <span className="track-num-eq"><AudioLines className="eq-bars" size={14} /></span>
-            ) : (
-              <span className="track-num-number">{idx + 1}</span>
-            )}
-          </div>
-        );
-      case 'title': {
-        const albumForCover = topSongAlbumForCover(song, albums);
-        return (
-          <div className="track-info track-info-suggestion" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <button
-              type="button"
-              className="playlist-suggestion-play-btn"
-              onClick={e => { e.stopPropagation(); if (orbitActive) { queueHint(); return; } playTopSongWithContinuation(idx); }}
-              data-tooltip={t('common.play')}
-              aria-label={t('common.play')}
-            >
-              <Play size={10} fill="currentColor" strokeWidth={0} className="playlist-suggestion-play-icon" />
-            </button>
-            <button
-              type="button"
-              className={`playlist-suggestion-preview-btn${previewingId === song.id ? ' is-previewing' : ''}${previewingId === song.id && previewAudioStarted ? ' audio-started' : ''}`}
-              onClick={e => { e.stopPropagation(); usePreviewStore.getState().startPreview(previewInputFromSong(song), 'artist'); }}
-              data-tooltip={previewingId === song.id ? t('playlists.previewStop') : t('playlists.preview')}
-              aria-label={previewingId === song.id ? t('playlists.previewStop') : t('playlists.preview')}
-            >
-              <svg className="playlist-suggestion-preview-ring" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="10.5" className="playlist-suggestion-preview-ring-track" />
-                <circle cx="12" cy="12" r="10.5" className="playlist-suggestion-preview-ring-progress" />
-              </svg>
-              {previewingId === song.id
-                ? <Square size={9} fill="currentColor" strokeWidth={0} className="playlist-suggestion-preview-icon" />
-                : <ChevronRight size={14} className="playlist-suggestion-preview-icon playlist-suggestion-preview-icon-play" />}
-            </button>
-            {albumForCover ? <ArtistTopTrackCover album={albumForCover} /> : null}
-            <ExplicitCoverVeil explicit={isExplicit(song)} />
-            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-              <ExplicitTitle status={song.explicitStatus}>
-                <div className="track-title">{song.title}</div>
-              </ExplicitTitle>
-            </div>
-          </div>
-        );
-      }
-      case 'album':
-        return (
-          <div className="track-album truncate" style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
-            {song.album}
-          </div>
-        );
-      case 'duration':
-        return <div className="track-duration">{formatTrackTime(song.duration)}</div>;
-      default:
-        return null;
-    }
+  const renderCover = (song: SubsonicSong) => {
+    const albumForCover = topSongAlbumForCover(song, albums);
+    return albumForCover ? <ArtistTopTrackCover album={albumForCover} /> : null;
+  };
+
+  const cb: ArtistAllTracksRowCallbacks = {
+    activate: (song, index, e) => {
+      if ((e.target as HTMLElement).closest('button, a, input')) return;
+      cursor.setCursorFromClick(index, e);
+      if (orbitActive) { queueHint(); return; }
+      if (doubleClickToPlay) return;
+      void playTopSongWithContinuation(index);
+    },
+    doubleClick: (song, index, e) => {
+      if ((e.target as HTMLElement).closest('button, a, input')) return;
+      if (orbitActive) addTrackToOrbit(song.id, song.serverId);
+      else void playTopSongWithContinuation(index);
+    },
+    context: (song, e) => {
+      e.preventDefault();
+      openContextMenu(e.clientX, e.clientY, songToTrack(song), 'song');
+    },
+    mouseDownRow: (song, e) => {
+      dragPress.arm(e, {
+        canStart: ev => !(ev.target as HTMLElement).closest('button, a, input'),
+        onStart: me => psyDrag.startDrag(
+          { data: JSON.stringify({ type: 'song', track: songToTrack(song) }), label: song.title },
+          me.clientX, me.clientY,
+        ),
+      });
+    },
+    play: index => {
+      if (orbitActive) { queueHint(); return; }
+      void playTopSongWithContinuation(index);
+    },
+    startPreview: song => usePreviewStore.getState().startPreview(previewInputFromSong(song), 'artist'),
+    navArtist: (artistId, serverId) => navigate(buildArtistDetailPath(artistId, { serverId })),
+    navAlbum: (albumId, serverId) => {
+      const query = appendServerQuery(undefined, serverId);
+      navigate(query ? `/album/${albumId}?${query}` : `/album/${albumId}`);
+    },
   };
 
   const renderSkeletonCell = (col: ColDef) => {
@@ -185,7 +185,7 @@ export default function ArtistDetailTopTracks({
         );
       case 'album': return <div className="artist-top-track-skeleton-line artist-top-track-skeleton-line--album" />;
       case 'duration': return <div className="artist-top-track-skeleton-line artist-top-track-skeleton-line--duration" />;
-      default: return null;
+      default: return <div className="artist-top-track-skeleton-line artist-top-track-skeleton-line--duration" />;
     }
   };
 
@@ -209,45 +209,24 @@ export default function ArtistDetailTopTracks({
             {visibleCols.map(col => <TracklistCell key={col.key} col={col}>{renderSkeletonCell(col)}</TracklistCell>)}
           </div>
         )) : topSongs.map((song, idx) => {
-          const track = songToTrack(song);
+          const isActive = currentTrack?.id === song.id;
           return (
-            <div
+            <ArtistAllTracksRow
               key={`${song.id}-${idx}`}
-              id={cursor.cursorIndex === idx ? cursor.cursorRowId : undefined}
-              className={`track-row track-row-with-actions${cursor.cursorIndex === idx ? ' track-row--cursor' : ''}`}
-              style={gridStyle}
-              onClick={e => {
-                if ((e.target as HTMLElement).closest('button, a, input')) return;
-                cursor.setCursorFromClick(idx, e);
-                if (orbitActive) { queueHint(); return; }
-                if (doubleClickToPlay) return;
-                playTopSongWithContinuation(idx);
-              }}
-              onDoubleClick={orbitActive || doubleClickToPlay ? e => {
-                if ((e.target as HTMLElement).closest('button, a, input')) return;
-                if (orbitActive) addTrackToOrbit(song.id, song.serverId);
-                else playTopSongWithContinuation(idx);
-              } : undefined}
-              onContextMenu={(e) => {
-                e.preventDefault();
-                openContextMenu(e.clientX, e.clientY, track, 'song');
-              }}
-              onMouseDown={e => {
-                dragPress.arm(e, {
-                  canStart: ev => !(ev.target as HTMLElement).closest('button, a, input'),
-                  onStart: me => psyDrag.startDrag(
-                    { data: JSON.stringify({ type: 'song', track }), label: song.title },
-                    me.clientX, me.clientY,
-                  ),
-                });
-              }}
-            >
-              {visibleCols.map(col => (
-                <TracklistCell key={col.key} col={col} text={songCellText(song, col.key)}>
-                  {renderCell(col, song, idx)}
-                </TracklistCell>
-              ))}
-            </div>
+              song={song}
+              index={idx}
+              visibleCols={visibleCols}
+              gridStyle={gridStyle}
+              showBitrate={showBitrate}
+              isActive={isActive}
+              showEq={isActive && isPlaying}
+              isPreviewing={previewingId === song.id}
+              previewStarted={previewAudioStarted}
+              doubleClickActive={orbitActive || doubleClickToPlay}
+              cursorRowId={cursor.cursorIndex === idx ? cursor.cursorRowId : undefined}
+              cb={cb}
+              renderCover={renderCover}
+            />
           );
         })}
       </TracklistViewport>
