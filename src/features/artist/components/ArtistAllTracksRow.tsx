@@ -43,6 +43,8 @@ interface Props {
   /** Set only on the list's cursor row (`useTrackListCursor`). */
   cursorRowId?: string;
   cb: ArtistAllTracksRowCallbacks;
+  /** Optional cover override (artist top tracks keeps its album-cover fallback). */
+  renderCover?: (song: SubsonicSong) => React.ReactNode;
 }
 
 /**
@@ -52,7 +54,7 @@ interface Props {
  */
 function ArtistAllTracksRow({
   song, index: i, visibleCols, gridStyle, showBitrate,
-  isActive, showEq, isPreviewing, previewStarted, doubleClickActive, cursorRowId, cb,
+  isActive, showEq, isPreviewing, previewStarted, doubleClickActive, cursorRowId, cb, renderCover,
 }: Props) {
   const { t } = useTranslation();
   // `song.serverId` is only stamped on owned/multi-server rows.
@@ -96,7 +98,7 @@ function ArtistAllTracksRow({
               ? <Square size={9} fill="currentColor" strokeWidth={0} className="playlist-suggestion-preview-icon" />
               : <ChevronRight size={14} className="playlist-suggestion-preview-icon playlist-suggestion-preview-icon-play" />}
           </button>
-          <OptionalBrowseTrackRowCoverThumb song={song} size="dense" />
+          {renderCover ? renderCover(song) : <OptionalBrowseTrackRowCoverThumb song={song} size="dense" />}
           <ExplicitCoverVeil explicit={isExplicit(song)} />
           <ExplicitTitle status={song.explicitStatus}><span className="track-title">{song.title}</span></ExplicitTitle>
         </div>

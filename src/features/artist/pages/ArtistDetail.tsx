@@ -66,9 +66,9 @@ export default function ArtistDetail() {
   const sourceSelections = useAuthStore(s => s.libraryBrowseSelectionByServer);
   const sourceMusicFoldersByServer = useAuthStore(s => s.musicFoldersByServer);
   const {
-    artist, setArtist, albums, topSongs, info, featuredAlbums,
+    artist, setArtist, albums, topSongs, personalTopSongs, info, featuredAlbums,
     infoServerId, audiomuseNavidromeEnabled,
-    loading, topSongsLoading, artistInfoLoading, featuredLoading,
+    loading, topSongsLoading, personalTopSongsLoading, artistInfoLoading, featuredLoading,
     isStarred, setIsStarred,
   } = useArtistDetailData(id, { losslessOnly });
   const artistOwnerServerId = artist?.serverId ?? activeServerId;
@@ -176,14 +176,16 @@ export default function ArtistDetail() {
     return runArtistDetailStartRadio({ artist, t, setRadioLoading, playTrack, enqueue });
   };
 
-  const playTopSongWithContinuation = (startIndex: number) => runArtistDetailPlayTopSong({
-    topSongs,
-    albums,
-    serverId: activeServerId,
-    startIndex,
-    setPlayAllLoading,
-    playTrack,
-  });
+  const playTopSongWithContinuation = (songs: SubsonicSong[], startIndex: number) => (
+    runArtistDetailPlayTopSong({
+      topSongs: songs,
+      albums,
+      serverId: activeServerId,
+      startIndex,
+      setPlayAllLoading,
+      playTrack,
+    })
+  );
 
   // The full list needs no continuation the way the top five do: it already holds
   // everything, so it becomes the queue as it stands on screen — in whatever order
@@ -254,8 +256,12 @@ export default function ArtistDetail() {
   }, [coverId, coverRevision, id]);
 
   const artistCoverWarmAlbums = useMemo(
-    () => artistDetailCoverWarmAlbums(topSongs, albums, GRID_COVER_WARM_LIMIT),
-    [topSongs, albums],
+    () => artistDetailCoverWarmAlbums(
+      [...topSongs, ...personalTopSongs],
+      albums,
+      GRID_COVER_WARM_LIMIT,
+    ),
+    [topSongs, personalTopSongs, albums],
   );
   useWarmGridCovers(artistCoverWarmAlbums, COVER_DENSE_GRID_MIN_CELL_CSS_PX, {
     enabled: artistCoverWarmAlbums.length > 0,
@@ -310,7 +316,8 @@ export default function ArtistDetail() {
       // there is nothing to show: the offline and local-index branches clear
       // `topSongs` while the full list still reads fine from the index. A
       // discography is the signal that tracks exist at all.
-      case 'topTracks': return topSongsLoading || topSongs.length > 0 || albums.length > 0;
+      case 'topTracks': return topSongsLoading || topSongs.length > 0
+        || personalTopSongsLoading || personalTopSongs.length > 0 || albums.length > 0;
       case 'similar':   return showSimilarSection;
       case 'albums':    return true; // always renders (empty state included)
       case 'featured':  return featuredLoading || featuredAlbums.length > 0;
@@ -395,6 +402,8 @@ export default function ArtistDetail() {
               key={`topTracks:${id ?? ''}`}
               topSongs={topSongs}
               topSongsLoading={topSongsLoading}
+              personalTopSongs={personalTopSongs}
+              personalTopSongsLoading={personalTopSongsLoading}
               albums={albums}
               marginTop={sectionMt('topTracks')}
               playTopSongWithContinuation={playTopSongWithContinuation}

@@ -4,22 +4,27 @@ import type { SubsonicAlbum, SubsonicSong } from '@/lib/api/subsonicTypes';
 import type { LibraryScopePair } from '@/lib/api/library/scopeReads';
 import { useTracklistColumns } from '@/lib/hooks/useTracklistColumns';
 import { TracklistColumnPicker } from '@/ui/TracklistColumnPicker';
+import CustomSelect from '@/ui/CustomSelect';
 import ArtistDetailTopTracks from '@/features/artist/components/ArtistDetailTopTracks';
 import ArtistAllTracksList from '@/features/artist/components/ArtistAllTracksList';
 import { useArtistAllTracks } from '@/features/artist/hooks/useArtistAllTracks';
 import {
   ARTIST_ALL_TRACKS_COLUMNS,
   ARTIST_ALL_TRACKS_STORAGE_KEY,
+  ARTIST_TOP_TRACKS_STORAGE_KEY,
 } from '@/features/artist/utils/artistAllTracksColumns';
 
 type TracksTab = 'top' | 'all';
+type TopTracksSource = 'community' | 'personal';
 
 interface Props {
   topSongs: SubsonicSong[];
   topSongsLoading: boolean;
+  personalTopSongs: SubsonicSong[];
+  personalTopSongsLoading?: boolean;
   albums: SubsonicAlbum[];
   marginTop: string;
-  playTopSongWithContinuation: (startIndex: number) => Promise<void>;
+  playTopSongWithContinuation: (songs: SubsonicSong[], startIndex: number) => Promise<void>;
   losslessOnly?: boolean;
   /** Scope the full list is read under — falls back to the active server. */
   scopes: LibraryScopePair[];
@@ -29,14 +34,15 @@ interface Props {
 }
 
 /**
- * The artist's two track views behind one pair of tabs: the server's popularity
- * ranking, and everything the artist performs on.
+ * The artist's two track views behind one pair of tabs: the ranked tracks
+ * (Community or Personal), and everything the artist performs on.
  *
  * Only the table below the tabs changes. The full list is fetched the first time
  * its tab is opened — see `useArtistAllTracks` for why it is not loaded upfront.
  */
 export default function ArtistDetailTracksSection({
-  topSongs, topSongsLoading, albums, marginTop, playTopSongWithContinuation,
+  topSongs, topSongsLoading, personalTopSongs, personalTopSongsLoading = false,
+  albums, marginTop, playTopSongWithContinuation,
   losslessOnly = false, scopes, serverId, artistId, onPlayAllTracks,
 }: Props) {
   const { t } = useTranslation();
@@ -44,6 +50,7 @@ export default function ArtistDetailTracksSection({
   // artist id, so landing on another one mounts a fresh tab state rather than
   // carrying the previous artist's choice over.
   const [tab, setTab] = useState<TracksTab>('top');
+  const [topSource, setTopSource] = useState<TopTracksSource>('community');
 
   const allTracks = useArtistAllTracks({
     scopes,
@@ -53,14 +60,16 @@ export default function ArtistDetailTracksSection({
     losslessOnly,
   });
 
-  // Owned here so the picker can live in the tab row; the table only reads it.
-  const columns = useTracklistColumns(ARTIST_ALL_TRACKS_COLUMNS, ARTIST_ALL_TRACKS_STORAGE_KEY);
-  const { setPickerOpen } = columns;
+  // Owned here so one header picker can drive whichever table is showing. The
+  // top-tracks table keeps its own saved layout while offering the same columns
+  // as the full list; switching tabs closes any open column menu.
+  const topColumns = useTracklistColumns(ARTIST_ALL_TRACKS_COLUMNS, ARTIST_TOP_TRACKS_STORAGE_KEY);
+  const allColumns = useTracklistColumns(ARTIST_ALL_TRACKS_COLUMNS, ARTIST_ALL_TRACKS_STORAGE_KEY);
+  const activeColumns = tab === 'top' ? topColumns : allColumns;
 
-  // The picker menu renders into a portal on `body`, so hiding its button would
-  // leave an open menu floating with nothing to belong to.
   const selectTab = (id: TracksTab) => {
-    if (id !== 'all') setPickerOpen(() => false);
+    topColumns.setPickerOpen(() => false);
+    allColumns.setPickerOpen(() => false);
     setTab(id);
   };
 
@@ -81,6 +90,20 @@ export default function ArtistDetailTracksSection({
     e.currentTarget.querySelector<HTMLButtonElement>(`#artist-tracks-tab-${next.id}`)?.focus();
   };
 
+  const showSourceSelector = !losslessOnly;
+  const effectiveSource: TopTracksSource = showSourceSelector ? topSource : 'community';
+  const activeSongs = effectiveSource === 'personal' ? personalTopSongs : topSongs;
+  const activeLoading = effectiveSource === 'personal' ? personalTopSongsLoading : topSongsLoading;
+  const activeEmptyMessage = t(
+    effectiveSource === 'personal'
+      ? 'artistDetail.personalTopTracksEmpty'
+      : 'artistDetail.topTracksEmpty',
+  );
+  const sourceOptions = [
+    { value: 'community', label: t('artistDetail.topSourceCommunity') },
+    { value: 'personal', label: t('artistDetail.topSourcePersonal') },
+  ];
+
   return (
     <div style={{ marginTop }}>
       <div className="artist-tracks-header">
@@ -88,6 +111,19 @@ export default function ArtistDetailTracksSection({
           {t('artistDetail.tracksSectionTitle')}
         </h2>
         <div className="artist-tracks-controls">
+          {showSourceSelector && (
+            <div className="artist-tracks-source">
+              {tab === 'top' && (
+                <CustomSelect
+                  value={topSource}
+                  options={sourceOptions}
+                  onChange={value => setTopSource(value as TopTracksSource)}
+                  ariaLabel={t('artistDetail.topSourceLabel')}
+                  className="artist-tracks-source-select"
+                />
+              )}
+            </div>
+          )}
           <div
             className="artist-tracks-tabs"
             role="tablist"
@@ -110,24 +146,15 @@ export default function ArtistDetailTracksSection({
               </button>
             ))}
           </div>
-          {/*
-            Only the full list has columns to pick, but the picker keeps its space
-            on the ranking tab: removing it would let the group re-centre and make
-            the tabs jump sideways on every switch. `visibility: hidden` also takes
-            it out of the tab order and off the accessibility tree.
-          */}
-          <div
-            className={`artist-tracks-picker${tab === 'all' ? '' : ' is-hidden'}`}
-            aria-hidden={tab !== 'all'}
-          >
+          <div className="artist-tracks-picker">
             <TracklistColumnPicker
               allColumns={ARTIST_ALL_TRACKS_COLUMNS}
-              pickerRef={columns.pickerRef}
-              pickerOpen={columns.pickerOpen}
-              setPickerOpen={columns.setPickerOpen}
-              colVisible={columns.colVisible}
-              toggleColumn={columns.toggleColumn}
-              resetColumns={columns.resetColumns}
+              pickerRef={activeColumns.pickerRef}
+              pickerOpen={activeColumns.pickerOpen}
+              setPickerOpen={activeColumns.setPickerOpen}
+              colVisible={activeColumns.colVisible}
+              toggleColumn={activeColumns.toggleColumn}
+              resetColumns={activeColumns.resetColumns}
               t={t}
             />
           </div>
@@ -142,10 +169,14 @@ export default function ArtistDetailTracksSection({
       >
         {tab === 'top' ? (
           <ArtistDetailTopTracks
-            topSongs={topSongs}
-            loading={topSongsLoading}
+            topSongs={activeSongs}
+            loading={activeLoading}
             albums={albums}
-            playTopSongWithContinuation={playTopSongWithContinuation}
+            columns={topColumns}
+            emptyMessage={activeEmptyMessage}
+            playTopSongWithContinuation={startIndex => (
+              playTopSongWithContinuation(activeSongs, startIndex)
+            )}
           />
         ) : (
           <ArtistAllTracksList
@@ -153,7 +184,7 @@ export default function ArtistDetailTracksSection({
             loading={allTracks.loading}
             failed={allTracks.failed}
             onPlay={onPlayAllTracks}
-            columns={columns}
+            columns={allColumns}
           />
         )}
       </div>

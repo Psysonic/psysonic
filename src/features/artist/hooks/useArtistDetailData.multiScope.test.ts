@@ -6,14 +6,24 @@ import { useAuthStore } from '@/store/authStore';
 
 const tryLoadArtistDetailMultiScopeMock = vi.fn();
 const loadScopedArtistTopSongsMock = vi.fn();
+const loadArtistPersonalTopSongsMock = vi.fn();
 
 vi.mock('@/lib/library/loadArtistDetailMultiScope', () => ({
   tryLoadArtistDetailMultiScope: (...args: unknown[]) => tryLoadArtistDetailMultiScopeMock(...args),
 }));
 
 vi.mock('@/lib/library/loadScopedArtistTopSongs', () => ({
+  ARTIST_TOP_TRACKS_LIMIT: 50,
   loadScopedArtistTopSongs: (...args: unknown[]) => loadScopedArtistTopSongsMock(...args),
 }));
+
+vi.mock('@/lib/library/artistPersonalTopSongs', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/library/artistPersonalTopSongs')>();
+  return {
+    ...actual,
+    loadArtistPersonalTopSongs: (...args: unknown[]) => loadArtistPersonalTopSongsMock(...args),
+  };
+});
 
 vi.mock('@/lib/network/subsonicNetworkGuard', () => ({
   shouldAttemptSubsonicForServer: () => true,
@@ -54,6 +64,7 @@ describe('useArtistDetailData — multi-library selection', () => {
   beforeEach(() => {
     tryLoadArtistDetailMultiScopeMock.mockReset();
     loadScopedArtistTopSongsMock.mockReset();
+    loadArtistPersonalTopSongsMock.mockReset().mockResolvedValue([]);
     vi.mocked(getTopSongs).mockResolvedValue([]);
     vi.mocked(getTopSongsForServer).mockResolvedValue([]);
     vi.mocked(getArtistInfo).mockResolvedValue({} as Awaited<ReturnType<typeof getArtistInfo>>);
@@ -95,12 +106,13 @@ describe('useArtistDetailData — multi-library selection', () => {
     expect(tryLoadArtistDetailMultiScopeMock).toHaveBeenCalledWith([
       { serverId: 'srv-1', libraryId: 'lib-a' },
       { serverId: 'srv-2', libraryId: 'lib-b' },
-    ], 'srv-1', 'art-1');
+    ], 'srv-1', 'art-1', 50);
     expect(getArtistForServer).not.toHaveBeenCalled();
     expect(getArtist).not.toHaveBeenCalled();
     expect(result.current.artist).toMatchObject({ id: 'art-1', name: 'Merged' });
     expect(result.current.albums).toHaveLength(1);
     expect(result.current.topSongs.map(s => s.id)).toEqual(['trk-high', 'trk-low']);
+    expect(result.current.personalTopSongs.map(s => s.id)).toEqual(['trk-high', 'trk-low']);
   });
 
   it('drops the previous artist when the next route resolves to nothing', async () => {
@@ -417,7 +429,7 @@ describe('useArtistDetailData — multi-library selection', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(tryLoadArtistDetailMultiScopeMock).toHaveBeenCalledWith([
       { serverId: 'srv-1', libraryId: 'lib-a' },
-    ], 'srv-1', 'art-1');
+    ], 'srv-1', 'art-1', 50);
     expect(getArtistForServer).not.toHaveBeenCalled();
     expect(result.current.albums).toHaveLength(1);
   });
@@ -436,6 +448,43 @@ describe('useArtistDetailData — multi-library selection', () => {
     expect(getArtistForServer).toHaveBeenCalled();
     expect(getArtist).not.toHaveBeenCalled();
     expect(result.current.artist).toMatchObject({ name: 'Network' });
+  });
+
+  it('loads personal top songs from the local index on the network path', async () => {
+    useAuthStore.setState({
+      activeServerId: 'srv-1',
+      servers: [
+        { id: 'srv-1', name: 'S1', url: 'https://s1.test', username: 'u', password: 'p' },
+      ],
+      musicFoldersByServer: {},
+      libraryBrowseServerIds: [],
+      libraryBrowseSelectionByServer: {},
+    });
+    vi.mocked(getArtistForServer).mockResolvedValue({
+      artist: { id: 'art-1', name: 'Network' },
+      albums: [],
+    });
+    loadArtistPersonalTopSongsMock.mockResolvedValue([
+      { id: 'played-1', title: 'Played', artist: 'A', album: 'Album', albumId: 'alb', duration: 100, playCount: 7 },
+    ]);
+    vi.mocked(getTopSongsForServer).mockResolvedValue([
+      { id: 'community-1', title: 'Community', artist: 'A', album: 'Album', albumId: 'alb', duration: 100 },
+    ]);
+
+    const { result } = renderHook(() => useArtistDetailData('art-1'), { wrapper: routerWrapper });
+
+    await waitFor(() => expect(result.current.personalTopSongs.map(s => s.id)).toEqual(['played-1']));
+    expect(loadArtistPersonalTopSongsMock).toHaveBeenCalledWith({
+      scopes: [{ serverId: 'srv-1', libraryId: null }],
+      serverId: 'srv-1',
+      artistId: 'art-1',
+    });
+    await waitFor(() => expect(result.current.topSongs.map(s => s.id)).toEqual(['community-1']));
+    expect(getTopSongsForServer).toHaveBeenCalledWith('srv-1', 'Network', {
+      requestCount: 50,
+      limit: 50,
+    });
+    expect(result.current.personalTopSongsLoading).toBe(false);
   });
 
   it('falls back to the local library index when network getArtist fails', async () => {

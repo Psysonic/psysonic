@@ -128,4 +128,16 @@ describe('ArtistDetailTopTracks row click to play', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(play).toHaveBeenCalledWith(0);
   });
+
+  it('uses the supplied empty message when the list has no rows', () => {
+    renderWithProviders(
+      <ArtistDetailTopTracks
+        topSongs={[]}
+        albums={[]}
+        emptyMessage="No personal listening history yet"
+        playTopSongWithContinuation={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('No personal listening history yet')).toBeTruthy();
+  });
 });

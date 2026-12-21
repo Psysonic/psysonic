@@ -182,10 +182,13 @@ export async function getArtistInfoForServer(
   return similarArtist ? { ...baseInfo, similarArtist } : baseInfo;
 }
 
-export async function getTopSongs(artist: string): Promise<SubsonicSong[]> {
+export async function getTopSongs(
+  artist: string,
+  options?: GetTopSongsForServerOptions,
+): Promise<SubsonicSong[]> {
   const { activeServerId } = useAuthStore.getState();
   if (!activeServerId) return [];
-  return getTopSongsForServer(activeServerId, artist);
+  return getTopSongsForServer(activeServerId, artist, options);
 }
 
 export interface GetTopSongsForServerOptions {
