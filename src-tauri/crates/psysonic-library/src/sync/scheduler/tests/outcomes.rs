@@ -216,6 +216,53 @@ async fn poll_stats_persist_round_trip_through_tick() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn tick_classifies_the_tier_from_the_get_artists_count() {
+    let server = MockServer::start().await;
+    let artists: Vec<_> = (0..614)
+        .map(|i| json!({ "id": format!("ar_{i}"), "name": format!("Artist {i}") }))
+        .collect();
+    Mock::given(wm_method("GET"))
+        .and(wm_path("/rest/getArtists.view"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "subsonic-response": {
+                "status": "ok",
+                "artists": {
+                    "lastModified": 1_716_840_000_000_i64,
+                    "index": [{ "name": "A", "artist": artists }]
+                }
+            }
+        })))
+        .mount(&server)
+        .await;
+
+    let store = LibraryStore::open_in_memory();
+    let sync_state = SyncStateRepository::new(&store);
+    sync_state.ensure("s1", "").unwrap();
+    // Nothing new on the server: the tier must not depend on a change.
+    sync_state
+        .set_artists_last_modified_ms("s1", "", 1_716_840_000_000)
+        .unwrap();
+    let subsonic = test_subsonic(&server.uri());
+    let report = BackgroundScheduler::new(
+        &store,
+        &subsonic,
+        "s1",
+        "",
+        flags(CapabilityFlags::SUBSONIC_SEARCH3_BULK),
+    )
+    .with_sleep_disabled()
+    .tick(1_000)
+    .await
+    .unwrap();
+
+    assert_eq!(
+        sync_state.get_library_tier("s1", "").unwrap().as_deref(),
+        Some("small")
+    );
+    assert_eq!(report.next_poll_at_ms, 1_000 + 5 * 60_000);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_persisted_transport_failure_carries_no_credentials() {
     // Port 1 on loopback refuses the connection, so the failure is a send
     // error whose text would carry the full request URL.

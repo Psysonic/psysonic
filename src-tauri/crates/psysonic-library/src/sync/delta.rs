@@ -20,7 +20,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use psysonic_core::server_http::ServerHttpRegistry;
-use psysonic_integration::subsonic::SubsonicClient;
+use psysonic_integration::subsonic::{ArtistIndex, SubsonicClient};
 
 use super::backoff::{jitter_salt, with_jitter, Backoff};
 use super::capability::{CapabilityFlags, NavidromeProbeCredentials};
@@ -62,6 +62,9 @@ pub struct DeltaSyncReport {
     /// configured with `with_tombstone_budget`.
     pub tombstones_checked: u32,
     pub tombstones_deleted: u32,
+    /// Artists in the last `getArtists` body this pass read, `None` when it
+    /// read none. The scheduler classifies the library tier from it.
+    pub artist_count: Option<u64>,
 }
 
 pub struct DeltaSyncRunner<'a> {
@@ -194,6 +197,7 @@ impl<'a> DeltaSyncRunner<'a> {
         // DS-0 / DS-1 / DS-2 / DS-3 — poll + watermark compare.
         let probe = self.poll_for_change(&sync_state).await?;
         report.deferred_scanning = probe.deferred_scanning;
+        report.artist_count = probe.artist_count;
         if probe.deferred_scanning {
             return Ok(report);
         }
@@ -246,9 +250,10 @@ impl<'a> DeltaSyncRunner<'a> {
         }
 
         // DS-9 — stamp watermarks + refresh artist browse index when applicable.
-        if let Some(ms) = probe.next_artists_watermark {
+        if probe.has_new_watermark() {
             let scope = self.library_scope_opt();
             if let Ok(index) = self.subsonic.get_artists(scope).await {
+                report.artist_count = Some(count_artists(&index));
                 let confirmed = super::artist_index::apply_artist_index(
                     self.store,
                     &self.server_id,
@@ -265,11 +270,18 @@ impl<'a> DeltaSyncRunner<'a> {
                     );
                 }
             }
-            // Advance the watermark to the probed value regardless of the index
-            // refresh result — a failed/empty `getArtists` must not force a full
-            // refetch on every delta. Wins over the index's own last-modified.
+        }
+        // Advance the watermark to the probed value regardless of the index
+        // refresh result — a failed/empty `getArtists` must not force a full
+        // refetch on every delta. Wins over the index's own last-modified.
+        if let Some(ms) = probe.next_artists_watermark {
             sync_state
                 .set_artists_last_modified_ms(&self.server_id, &self.library_scope, ms)
+                .map_err(SyncError::Storage)?;
+        }
+        if let Some(ms) = probe.next_indexes_watermark {
+            sync_state
+                .set_indexes_last_modified_ms(&self.server_id, &self.library_scope, ms)
                 .map_err(SyncError::Storage)?;
         }
         if let Some(iso) = probe.next_last_scan_iso.as_deref() {
@@ -425,26 +437,69 @@ impl<'a> DeltaSyncRunner<'a> {
                     return Ok(outcome);
                 }
             }
-            outcome.next_last_scan_iso = scan.last_scan;
-        } else {
-            // Small/medium tier (or unknown): `getArtists` carries
-            // `lastModified` which is the watermark.
-            let scope = self.library_scope_opt();
-            let artists = self.subsonic.get_artists(scope).await?;
+            if scan.last_scan.is_some() {
+                outcome.next_last_scan_iso = scan.last_scan;
+                return Ok(outcome);
+            }
+            // `lastScan` is optional. Without it there is nothing to compare,
+            // so use the smaller tiers' watermark below.
+        }
+
+        // Small/medium tier (or unknown): `getArtists` carries
+        // `lastModified` which is the watermark.
+        let scope = self.library_scope_opt();
+        let artists = self.subsonic.get_artists(scope).await?;
+        outcome.artist_count = Some(count_artists(&artists));
+        if let Some(live) = artists.last_modified_ms {
             let stored = sync_state
                 .get_artists_last_modified_ms(&self.server_id, &self.library_scope)
                 .map_err(SyncError::Storage)?;
-            if let (Some(stored), Some(live)) = (stored, artists.last_modified_ms) {
-                if stored == live {
-                    outcome.up_to_date = true;
-                    return Ok(outcome);
-                }
-            }
-            outcome.next_artists_watermark = artists.last_modified_ms;
+            outcome.up_to_date = stored == Some(live);
+            outcome.next_artists_watermark = Some(live);
+            return Ok(outcome);
+        }
+
+        // Not every server sends it there: the Subsonic API only defines it on
+        // `getIndexes`.
+        if let Some(live) = self.fetch_indexes_last_modified().await? {
+            let stored = sync_state
+                .get_indexes_last_modified_ms(&self.server_id, &self.library_scope)
+                .map_err(SyncError::Storage)?;
+            outcome.up_to_date = stored == Some(live);
+            outcome.next_indexes_watermark = Some(live);
         }
 
         Ok(outcome)
     }
+
+    /// `None` when the server has no usable value: no `getIndexes`, or the
+    /// constant `0` some servers send. A transport failure is an error instead,
+    /// so a server that rate-limits us does not get a full re-fetch in return.
+    ///
+    /// Asked without `ifModifiedSince`: some servers then leave out the whole
+    /// `indexes` body, `lastModified` included, when nothing changed.
+    async fn fetch_indexes_last_modified(&self) -> Result<Option<i64>, SyncError> {
+        if !self
+            .capability_flags
+            .contains(CapabilityFlags::FILE_TREE_BROWSE)
+        {
+            return Ok(None);
+        }
+        let indexes = self.subsonic.get_indexes(self.library_scope_opt(), None);
+        match indexes.await.map_err(SyncError::from) {
+            Ok(indexes) => Ok(indexes.last_modified_ms.filter(|&ms| ms > 0)),
+            Err(SyncError::Subsonic { .. } | SyncError::NotFound) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+}
+
+fn count_artists(index: &ArtistIndex) -> u64 {
+    index
+        .index
+        .iter()
+        .map(|bucket| bucket.artist.len() as u64)
+        .sum()
 }
 
 #[derive(Debug, Default)]
@@ -453,6 +508,16 @@ struct DeltaPollOutcome {
     up_to_date: bool,
     next_last_scan_iso: Option<String>,
     next_artists_watermark: Option<i64>,
+    next_indexes_watermark: Option<i64>,
+    artist_count: Option<u64>,
+}
+
+impl DeltaPollOutcome {
+    fn has_new_watermark(&self) -> bool {
+        self.next_last_scan_iso.is_some()
+            || self.next_artists_watermark.is_some()
+            || self.next_indexes_watermark.is_some()
+    }
 }
 
 use super::now_unix_ms;
