@@ -11,7 +11,8 @@
    here. */
 .back-to-top-btn {
   position: absolute;
-  bottom: 16px;
+  /* Set only while the floating player overlays the content area. */
+  bottom: calc(var(--floating-player-reserve, 0px) + 16px);
   right: 20px;
   z-index: 50;
   display: inline-flex;
