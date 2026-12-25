@@ -38,17 +38,17 @@ export function LiveSearchAlbumThumb({
 
 export function LiveSearchSongThumb({ song }: { song: Pick<SubsonicSong, 'id' | 'albumId' | 'coverArt' | 'discNumber' | 'serverId' | 'album' | 'artist' | 'albumArtist' | 'displayAlbumArtist'> }) {
   // Search results carry the per-track `mf-…` coverArt id, which the cover
-  // pipeline fails to resolve and the thumbnail goes blank. The album-scoped
-  // `al-<albumId>_0` id is what actually loads (verified in the RC1 blank-thumb
-  // investigation), and a song's search thumbnail is its album cover anyway —
-  // so fetch the album cover from the albumId. Falls back to a music glyph when
-  // there is no album to key on.
+  // pipeline fails to resolve and the thumbnail goes blank. The album-scoped id
+  // (`al-<albumId>_0` on Navidrome) is what actually loads (verified in the RC1
+  // blank-thumb investigation), and a song's search thumbnail is its album cover
+  // anyway — so fetch the album cover from the albumId. Falls back to a music
+  // glyph when there is no album to key on.
   const albumId = song.albumId?.trim();
   const coverRef = React.useMemo(
     () => (albumId
       ? albumCoverRef(
           albumId,
-          `al-${albumId}_0`,
+          null,
           song.serverId ? coverServerScopeForOwnerServerId(song.serverId) : undefined,
         )
       : undefined),

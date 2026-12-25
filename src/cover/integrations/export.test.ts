@@ -21,7 +21,7 @@ describe('albumExportCoverRef', () => {
   });
 
   it('returns null without an album id, instead of rebuilding the broken ref', () => {
-    // `coverArt` as a stand-in id would rewrite back to `al-al-abc_0`.
+    // `coverArt` as a stand-in id would open a second cache slot.
     expect(albumExportCoverRef({ id: '', coverArt: 'al-abc' })).toBeNull();
     expect(albumExportCoverRef({ id: '   ', coverArt: 'al-abc' })).toBeNull();
     expect(albumExportCoverRef({ id: '', coverArt: '' })).toBeNull();

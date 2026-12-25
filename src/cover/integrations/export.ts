@@ -12,11 +12,9 @@ import type { SubsonicAlbum } from '@/lib/api/subsonicTypes';
  * already filled instead of opening a second one.
  *
  * Passing `coverArt` as *both* ids (the old `coverArtRef(album.coverArt)`
- * shortcut) makes `resolveAlbumCoverEntry` take its bare-album-id branch and
- * rewrite an already prefixed Navidrome id into `al-al-<id>_0` — an id no
- * server resolves, so every tile fell back to an empty panel. An album with no
- * id cannot reach the card's slot at all, so it yields `null` rather than
- * falling back to `coverArt` and reintroducing that rewrite.
+ * shortcut) keys the export by the cover id, a slot no album card fills. An
+ * album with no id cannot reach the card's slot at all, so it yields `null`
+ * rather than falling back to `coverArt`.
  *
  * Per-disc artwork is deliberately not requested: `resolveDistinctDiscCoversForAlbum`
  * is keyed per server here but written per server in `AlbumDetail`, so an unscoped

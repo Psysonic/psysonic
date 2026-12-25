@@ -43,6 +43,14 @@ describe('resolveAlbumCoverEntry', () => {
     expect(e?.fetchCoverArtId).toBe('ext-tidal-album-123');
   });
 
+  it('keeps album ids that name their kind (Aurral, gonic) for getCoverArt (no al- prefix)', () => {
+    for (const id of ['album:release-group:97d88d61-9e5a-4911-be31-333f4e5313c6', 'al-12']) {
+      const expected = { cacheKind: 'album', cacheEntityId: id, fetchCoverArtId: id };
+      expect(resolveAlbumCoverEntry(id, id)).toEqual(expected);
+      expect(resolveAlbumCoverEntry(id, null)).toEqual(expected);
+    }
+  });
+
   it('keeps Navidrome pl-{uuid}_0 playlist coverArt from Subsonic API', () => {
     const id = 'pl-18690de0-151b-4d86-81cb-f418a907315a_0';
     const e = resolveAlbumCoverEntry(id, id);
