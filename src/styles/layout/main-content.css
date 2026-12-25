@@ -103,11 +103,19 @@
   contain: paint;
 }
 
-/* When floating player is active, add extra bottom padding so content doesn't
-   get hidden behind the fixed floating bar (player height + bottom offset + minimal spacing).
-   !important needed to override inline padding:0 on App.tsx content-body */
-.app-shell.floating-player .content-body {
-  padding-bottom: calc(var(--player-height) + 12px) !important;
+/* Floating player: the bar overlays the content area instead of taking a grid
+   row. Reserve its height (plus its 12px window offset) as padding inside the
+   element that actually scrolls, so content runs on behind the bar and the last
+   row can still be scrolled clear of it. Never pad a non-scrolling
+   `overflow: hidden` wrapper: that cuts the content off above the bar.
+   The compact (mobile) shell has its own padding rules. */
+.app-shell.floating-player:not([data-mobile]) {
+  --floating-player-reserve: calc(var(--player-height) + 12px);
+}
+
+.app-shell.floating-player:not([data-mobile]) .app-shell-route-scroll__viewport:not(.app-shell-route-scroll__viewport--inpage-split) {
+  padding-bottom: var(--floating-player-reserve);
+  scroll-padding-bottom: var(--floating-player-reserve);
 }
 
 /* Every page re-uses .content-body as its outer wrapper, but App.tsx already
@@ -231,6 +239,16 @@
 .mainstage-inpage-scroll__viewport {
   padding-bottom: var(--space-6);
   padding-right: var(--space-6);
+}
+
+/* Floating player: let the in-page scroller reach the window edge. */
+.app-shell.floating-player:not([data-mobile]) .content-body.mainstage-inpage-split {
+  padding-bottom: 0;
+}
+
+.app-shell.floating-player:not([data-mobile]) .mainstage-inpage-scroll__viewport {
+  padding-bottom: calc(var(--floating-player-reserve) + var(--space-6));
+  scroll-padding-bottom: var(--floating-player-reserve);
 }
 
 /* Sticky page header: keeps page title + filter/search bar visible while the

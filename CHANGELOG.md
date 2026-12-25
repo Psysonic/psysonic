@@ -109,6 +109,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Album Artists and Tracks do less work per page, and background artist queries no longer tie up the main library reader.
 * Favorites shows results as servers respond. On Mainstage, New Releases and Recently Played can appear independently, and multi-server sections wait at most 500 ms after the first successful response for the remaining servers.
 
+### Floating player bar no longer cuts off the page
+
+**By [@circle3451](https://github.com/circle3451), PR [#1984](https://github.com/Psysonic/psysonic/pull/1984)**
+
+* With the floating player bar on, an empty strip hid the bottom of the page above the bar. Albums and other content now continue behind it, and the last row can still be scrolled into full view.
+
 
 ## [1.57.0]
 

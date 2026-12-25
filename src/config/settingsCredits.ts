@@ -639,6 +639,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Albums — sort by year (PR #1672)',
       'Labels tab — browse albums by record label (PR #1682)',
       'Touchpad swipe navigation and pinch-to-zoom covers (PR #1695)',
+      'Floating player bar — pages scroll behind it instead of being cut off (PR #1984)',
     ],
   },
   {
