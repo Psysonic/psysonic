@@ -109,6 +109,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Album Artists and Tracks do less work per page, and background artist queries no longer tie up the main library reader.
 * Favorites shows results as servers respond. On Mainstage, New Releases and Recently Played can appear independently, and multi-server sections wait at most 500 ms after the first successful response for the remaining servers.
 
+### Library sync — no more full re-check every minute on some servers
+
+**By [@quatrecentdouze](https://github.com/quatrecentdouze), PR [#1981](https://github.com/Psysonic/psysonic/pull/1981), reported in [#1975](https://github.com/Psysonic/psysonic/issues/1975)**
+
+* Some servers leave the date of the last library change out of their artist list. Psysonic now reads it from the folder index instead of fetching every album again at each background check.
+* Background checks now depend on the library size: every 5 minutes below 2,000 artists instead of every minute, and less often above that.
+
 
 ## [1.57.0]
 

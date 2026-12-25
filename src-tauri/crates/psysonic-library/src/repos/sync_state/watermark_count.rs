@@ -64,6 +64,26 @@ impl<'a> SyncStateRepository<'a> {
             })
     }
 
+    /// Read `indexes_last_modified_ms`. Returns `None` when the row
+    /// doesn't exist or the column is `NULL`. DS-2 compares it when
+    /// the server's `getArtists` has no `lastModified`.
+    pub fn get_indexes_last_modified_ms(
+        &self,
+        server_id: &str,
+        library_scope: &str,
+    ) -> Result<Option<i64>, String> {
+        self.read(|conn| {
+            conn.query_row(
+                "SELECT indexes_last_modified_ms FROM sync_state \
+                 WHERE server_id = ?1 AND library_scope = ?2",
+                params![server_id, library_scope],
+                |row| row.get::<_, Option<i64>>(0),
+            )
+            .optional()
+        })
+        .map(|opt| opt.flatten())
+    }
+
     /// Read `artists_last_modified_ms`. Returns `None` when the row
     /// doesn't exist or the column is `NULL`. DS-2 in §6.4 compares
     /// the live `getArtists.lastModified` against this to decide

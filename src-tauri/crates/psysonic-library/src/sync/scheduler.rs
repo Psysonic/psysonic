@@ -336,10 +336,13 @@ impl<'a> BackgroundScheduler<'a> {
 
         // Update poll_stats: nothing measured per-request yet in
         // PR-3d2 (PR-5 will plumb byte/duration via a custom HTTP
-        // wrapper). For now the tier signal updates from artist_count
-        // when the next probe lands; we just persist the artist_count
-        // we know from the local DB so the tier classifier has data.
+        // wrapper). For now the tier signal is the artist count of the
+        // `getArtists` body the delta read. A pass that read none (huge
+        // tier, nothing new) or an empty one keeps the persisted count.
         let mut stats = self.load_poll_stats(&sync_state)?;
+        if let Some(count) = delta_report.artist_count.filter(|&n| n > 0) {
+            stats.set_artist_count(count);
+        }
         let mut census_changed_index = false;
         let mut census_release_years_updated = false;
         let mut census_left_work = false;
