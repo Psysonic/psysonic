@@ -109,6 +109,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Album Artists and Tracks do less work per page, and background artist queries no longer tie up the main library reader.
 * Favorites shows results as servers respond. On Mainstage, New Releases and Recently Played can appear independently, and multi-server sections wait at most 500 ms after the first successful response for the remaining servers.
 
+### Audio — APE and WavPack files no longer play as loud noise
+
+**By [@quatrecentdouze](https://github.com/quatrecentdouze), PR [#1983](https://github.com/Psysonic/psysonic/pull/1983), reported in [#1885](https://github.com/Psysonic/psysonic/issues/1885)**
+
+* When the server sends the original file, Monkey's Audio, WavPack, OptimFROG, TAK, OSQ and LPAC tracks now stop with a "not supported" message instead of loud white noise.
+* These files no longer get a waveform and a loudness value made from that noise, and CD burning refuses them too.
+
 
 ## [1.57.0]
 

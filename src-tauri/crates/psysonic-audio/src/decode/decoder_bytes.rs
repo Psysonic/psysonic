@@ -2,6 +2,7 @@ use std::io::Cursor;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use psysonic_core::container_sniff::reject_undecodable_container;
 use symphonia::core::{
     codecs::audio::AudioDecoderOptions,
     common::Limit,
@@ -29,6 +30,7 @@ impl SizedDecoder {
         format_hint: Option<&str>,
         hi_res: bool,
     ) -> Result<Self, String> {
+        reject_undecodable_container(data.as_slice())?;
         let data_len = data.len() as u64;
         let sniffed_hint = crate::helpers::sniff_stream_format_extension(&data);
         let format_hint = format_hint.or(sniffed_hint.as_deref());

@@ -1,11 +1,13 @@
+use std::io::{Read, Seek, SeekFrom};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use psysonic_core::container_sniff::reject_undecodable_container;
 use symphonia::core::{
     codecs::audio::AudioDecoderOptions,
     formats::probe::Hint,
     formats::FormatOptions,
-    io::{MediaSource, MediaSourceStream, MediaSourceStreamOptions},
+    io::{MediaSource, MediaSourceStream, MediaSourceStreamOptions, SeekBuffered},
     meta::MetadataOptions,
     units::Timestamp,
 };
@@ -19,6 +21,34 @@ use super::decoder::{
 };
 use super::format::{log_codec_resolution, resolve_codec_info};
 use super::source_probe::ProbeSeekGate;
+
+/// Read-ahead for the streaming decoder.
+const STREAM_BUFFER_LEN: usize = 512 * 1024;
+/// How far `MediaSourceStream` can always step back in that buffer: one read block
+/// (32 KiB) of it may be overwritten.
+const STREAM_REWIND_LEN: u64 = (STREAM_BUFFER_LEN - 32 * 1024) as u64;
+
+/// [`reject_undecodable_container`] on a stream, which is back at its start afterwards.
+///
+/// The probe reads the same bytes next, out of the buffer. Only an ID3v2 tag larger
+/// than that buffer needs a real seek, so on a source that cannot seek the file
+/// behind such a tag is not checked.
+fn reject_undecodable_stream(
+    mss: &mut MediaSourceStream<'_>,
+    source_can_seek: bool,
+) -> Result<(), String> {
+    let limit = if source_can_seek {
+        u64::MAX
+    } else {
+        STREAM_REWIND_LEN
+    };
+    reject_undecodable_container(mss.by_ref().take(limit))?;
+    if mss.seek_buffered(0) != 0 {
+        mss.seek(SeekFrom::Start(0))
+            .map_err(|e| format!("rewinding the stream failed: {e}"))?;
+    }
+    Ok(())
+}
 
 impl SizedDecoder {
     /// Build a decoder from any `MediaSource` (e.g. track-stream or radio).
@@ -63,6 +93,7 @@ impl SizedDecoder {
         // and ranged sources with on-demand fetches all make those seeks cheap.
         // Legacy non-seekable AIFF retries from completed full-buffer bytes.
         let stream_len = media.byte_len();
+        let source_can_seek = media.is_seekable();
         let (media, layout_capture) = LayoutCapture::wrap(media);
         let random_access_needs_seekable_probe = source_random_access
             && (crate::stream::container_hint_is_ogg(format_hint)
@@ -80,10 +111,10 @@ impl SizedDecoder {
 
         // Larger read-ahead buffer for the live streaming SPSC consumer — reduces
         // read() call frequency into the ring buffer, easing I/O spikes.
-        let mss = MediaSourceStream::new(
+        let mut mss = MediaSourceStream::new(
             media,
             MediaSourceStreamOptions {
-                buffer_len: 512 * 1024,
+                buffer_len: STREAM_BUFFER_LEN,
             },
         );
         let format_opts = FormatOptions::default();
@@ -114,9 +145,13 @@ impl SizedDecoder {
                 if let Some(ext) = &hint_ext {
                     hint.with_extension(ext);
                 }
-                let result = symphonia::default::get_probe()
-                    .probe(&hint, mss, format_opts, meta_opts)
-                    .map_err(|e| format!("{tag_owned}: format probe failed: {e}"));
+                // Without the words `is_stream_probe_failure_with_full_buffer_retry`
+                // looks for: the complete file would be rejected just the same.
+                let result = reject_undecodable_stream(&mut mss, source_can_seek).and_then(|()| {
+                    symphonia::default::get_probe()
+                        .probe(&hint, mss, format_opts, meta_opts)
+                        .map_err(|e| format!("{tag_owned}: format probe failed: {e}"))
+                });
                 // Receiver is gone if we already timed out — ignore the send error.
                 let _ = tx.send(result);
             })

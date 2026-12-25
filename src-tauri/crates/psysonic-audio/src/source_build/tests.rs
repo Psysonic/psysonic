@@ -63,6 +63,24 @@ fn does_not_retry_unrelated_legacy_stream_failures() {
     ));
 }
 
+#[test]
+fn does_not_download_an_undecodable_container_to_reject_it_again() {
+    let reader = std::io::Cursor::new(b"MAC \x96\x0f\0\0\x34\0".to_vec());
+    let error = crate::decode::SizedDecoder::new_streaming(
+        Box::new(reader),
+        Some("ape"),
+        "ranged-stream",
+        true,
+        None,
+    )
+    .err()
+    .expect("an APE file has no decoder");
+    assert!(
+        !is_stream_probe_failure_with_full_buffer_retry(&error, Some("ape")),
+        "{error}"
+    );
+}
+
 /// Decodes two WAV sources with distinct sample-counter owners and verifies
 /// that only the active owner counts samples across a clock handoff.
 #[tokio::test]

@@ -9,10 +9,11 @@
 //! buffer. Memory stays bounded by the resampler chunk size.
 
 use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::io::{BufWriter, Seek, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use psysonic_core::container_sniff::reject_undecodable_container;
 use symphonia::core::codecs::audio::{AudioDecoder, AudioDecoderOptions};
 use symphonia::core::codecs::registry::CodecRegistry;
 use symphonia::core::errors::Error as SymphoniaError;
@@ -125,7 +126,10 @@ fn unreadable_detail(path: &Path) -> String {
 }
 
 fn open_decode_session(path: &Path) -> Result<DecodeSession, String> {
-    let file = File::open(path).map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+    let mut file = File::open(path).map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+    reject_undecodable_container(&file)?;
+    file.rewind()
+        .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let mss = MediaSourceStream::new(Box::new(file), Default::default());
 
     let mut hint = Hint::new();
@@ -789,6 +793,17 @@ mod tests {
             result.is_err(),
             "a source that ends early must not render as a whole track: {result:?}"
         );
+    }
+
+    #[test]
+    fn a_wavpack_file_is_refused_instead_of_burned_as_noise() {
+        // It holds the header of the WAV it was made from, which the probe finds
+        // and opens as PCM.
+        let mut body = b"wvpk\x90\x32\x00\x00\x10\x04".to_vec();
+        body.resize(40, 0);
+        body.extend_from_slice(&wav_bytes(44_100));
+        let error = render_failure("src-04.wv", &body);
+        assert!(error.contains("WavPack"), "{error}");
     }
 
     #[test]
