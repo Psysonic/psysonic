@@ -9,7 +9,7 @@ use rodio::Source;
 use symphonia::core::{
     formats::probe::Hint,
     formats::FormatOptions,
-    io::{MediaSource, MediaSourceStream, MediaSourceStreamOptions},
+    io::{MediaSource, MediaSourceStream, MediaSourceStreamOptions, ReadOnlySource},
     meta::MetadataOptions,
 };
 

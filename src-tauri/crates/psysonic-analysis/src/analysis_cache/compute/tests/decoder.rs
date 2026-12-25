@@ -115,6 +115,20 @@ fn decode_mono_pcm_limited_rejects_invalid_bytes() {
 }
 
 #[test]
+fn wav_header_inside_an_ape_file_is_not_analysed_as_pcm() {
+    let mut ape = b"MAC \x96\x0f\x00\x00".to_vec();
+    ape.resize(224, 0);
+    ape.extend_from_slice(&build_mono_pcm16_wav(
+        &sine_440_at_minus_6db(44_100, 0.5),
+        44_100,
+    ));
+    assert!(count_mono_frames_from_audio_bytes(&ape, Some("ape")).is_none());
+    assert!(audio_duration_from_bytes(&ape).is_none());
+    let error = decode_mono_pcm_limited(&ape, None).unwrap_err();
+    assert!(error.contains("Monkey's Audio"), "{error}");
+}
+
+#[test]
 fn decode_mono_pcm_limited_ignores_non_positive_or_non_finite_cap() {
     let wav = build_mono_pcm16_wav(&sine_440_at_minus_6db(44_100, 1.0), 44_100);
     let (full_a, _) = decode_mono_pcm_limited(&wav, None).unwrap();

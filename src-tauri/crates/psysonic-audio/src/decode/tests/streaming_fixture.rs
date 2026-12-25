@@ -184,3 +184,46 @@ fn a_built_streaming_source_reports_what_it_delivers_not_the_server_hint() {
         "built source claims {reported_frames} frames but yields {delivered_frames}"
     );
 }
+
+#[test]
+fn a_wav_header_inside_an_ape_file_is_not_played_as_pcm() {
+    // Monkey's Audio keeps the source's WAV header right behind its own. The probe
+    // skipped `MAC ` as junk and opened the compressed data as 16-bit PCM.
+    let mut ape = b"MAC \x96\x0f\x00\x00".to_vec();
+    ape.resize(224, 0);
+    ape.extend_from_slice(&synthetic_wav_bytes(0.5));
+
+    let mut errors = Vec::new();
+    for hint in [Some("ape"), None] {
+        errors.push(SizedDecoder::new(ape.clone(), hint, false).err());
+        for random_access in [true, false] {
+            let media = seekable_source(ape.clone());
+            errors.push(
+                SizedDecoder::new_streaming(media, hint, "test-stream", random_access, None).err(),
+            );
+        }
+    }
+    for error in errors {
+        let error = error.expect("an APE file must not construct a decoder");
+        assert!(error.contains("Monkey's Audio"), "{error}");
+    }
+}
+
+#[test]
+fn an_id3v2_tag_larger_than_the_stream_buffer_is_rewound() {
+    // Looking behind the tag must hand the probe the stream from its start again,
+    // whether the source can seek back or only has the read-ahead buffer.
+    let mut data = b"ID3\x04\x00\x00\x00\x30\x00\x00".to_vec(); // 768 KiB of padding
+    data.resize(data.len() + 768 * 1024, 0);
+    data.extend_from_slice(LAME_SINE_MP3);
+
+    assert_eq!(
+        decoded_frames_streaming(data.clone(), Some("mp3"), true, 0),
+        LAME_SINE_TRIMMED_FRAMES
+    );
+    let media = Box::new(ReadOnlySource::new(Cursor::new(data)));
+    let decoder = SizedDecoder::new_streaming(media, Some("mp3"), "test-stream", false, None)
+        .expect("a tagged MP3 must decode without seeking");
+    let channels = decoder.channels().get() as u64;
+    assert_eq!(decoder.count() as u64 / channels, LAME_SINE_RAW_FRAMES);
+}

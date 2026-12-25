@@ -1,5 +1,6 @@
 use std::io::Cursor;
 
+use psysonic_core::container_sniff::reject_undecodable_container;
 use symphonia::core::codecs::audio::{AudioDecoder, AudioDecoderOptions};
 use symphonia::core::errors::Error as SymphoniaError;
 use symphonia::core::formats::probe::Hint;
@@ -52,6 +53,7 @@ pub(super) fn open_decode_session(
     bytes: &[u8],
     format_hint: Option<&str>,
 ) -> Result<DecodeSession, String> {
+    reject_undecodable_container(bytes)?;
     let source = Box::new(Cursor::new(bytes.to_vec()));
     let mss = MediaSourceStream::new(source, Default::default());
     let sniffed = format_hint_from_bytes(bytes);

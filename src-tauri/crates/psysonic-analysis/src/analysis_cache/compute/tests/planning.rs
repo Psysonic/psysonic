@@ -208,6 +208,24 @@ fn seed_from_bytes_into_cache_falls_back_to_byte_envelope_for_undecodable_input(
 }
 
 #[test]
+fn seed_from_bytes_into_cache_draws_no_waveform_for_a_compressed_container() {
+    let cache = AnalysisCache::open_in_memory();
+    let mut wavpack = b"wvpk\x90\x32\x00\x00\x10\x04".to_vec();
+    wavpack.resize(8 * 1024, 0xAA);
+    let error = seed_from_bytes_into_cache(&cache, "server-a", "wv", &wavpack, Some("wv"), None)
+        .unwrap_err();
+    assert!(error.contains("WavPack"), "{error}");
+
+    let key = TrackKey {
+        server_id: "server-a".to_string(),
+        track_id: "wv".to_string(),
+        md5_16kb: md5_first_16kb(&wavpack),
+    };
+    assert!(cache.get_waveform(&key).unwrap().is_none());
+    assert_eq!(cache.count_failed_tracks("server-a").unwrap(), 1);
+}
+
+#[test]
 fn seed_from_bytes_reanalyzes_when_waveform_exists_without_loudness() {
     let cache = AnalysisCache::open_in_memory();
     let wav = build_mono_pcm16_wav(&sine_440_at_minus_6db(44_100, 1.0), 44_100);

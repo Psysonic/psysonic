@@ -1,5 +1,6 @@
 use std::time::Instant;
 
+use psysonic_core::container_sniff::reject_undecodable_container;
 use psysonic_core::track_enrichment::TrackEnrichmentOutcome;
 use tauri::{Manager, Runtime};
 
@@ -243,6 +244,8 @@ pub(super) fn seed_from_bytes_into_cache_with_policy(
 
     let build = (|| -> Result<(bool, usize), String> {
         cache.touch_track_status(&key, "queued")?;
+        // No byte envelope for these: it would draw the compressed data as noise too.
+        reject_undecodable_container(bytes)?;
 
         let (wf_bins, loudness_opt, used_pcm_decode) =
             match analyze_loudness_and_waveform(bytes, -16.0, 500, format_hint) {

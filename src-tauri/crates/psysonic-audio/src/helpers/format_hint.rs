@@ -1,3 +1,5 @@
+use psysonic_core::container_sniff::id3v2_tag_len;
+
 pub(crate) fn content_type_to_hint(ct: &str) -> Option<String> {
     let ct = ct.to_ascii_lowercase();
     if ct.contains("mpeg") || ct.contains("mp3") {
@@ -122,18 +124,6 @@ pub(crate) fn normalize_stream_suffix_for_hint(suffix: Option<&str>) -> Option<S
 
 /// Max prefix length for an optional `Range` probe GET when ranged open needs a format hint.
 pub(crate) const STREAM_FORMAT_SNIFF_PROBE_BYTES: usize = 256 * 1024;
-
-fn id3v2_tag_len(data: &[u8]) -> usize {
-    if data.len() >= 10 && data[0..3] == *b"ID3" {
-        let size = ((data[6] as usize & 0x7f) << 21)
-            | ((data[7] as usize & 0x7f) << 14)
-            | ((data[8] as usize & 0x7f) << 7)
-            | (data[9] as usize & 0x7f);
-        10usize.saturating_add(size)
-    } else {
-        0
-    }
-}
 
 fn adts_frame_sync(b0: u8, b1: u8) -> bool {
     b0 == 0xff && (b1 & 0xf6) == 0xf0
