@@ -40,6 +40,16 @@ export function isFetchOnlyCoverId(id: string): boolean {
   );
 }
 
+/**
+ * True for ids that can be a bare Navidrome album id, the only ones `al-<id>_0` works for.
+ * Other servers put the kind in the album id (`album:…` on Aurral, `al-…` on gonic) and
+ * serve the art by that same id.
+ * Keep in sync with Rust `psysonic_core::cover_cache_layout::is_bare_navidrome_album_id`.
+ */
+function isBareNavidromeAlbumId(id: string): boolean {
+  return !id.includes(':') && !id.startsWith('al-') && !isFetchOnlyCoverId(id);
+}
+
 /** Navidrome `getCoverArt` id for a song row (ignores echo of track id with no art). */
 export function resolveSongFetchCoverArtId(song: CoverArtResolvableSong): string | undefined {
   const albumId = song.albumId?.trim();
@@ -128,8 +138,9 @@ export function resolveAlbumCoverEntry(
     return { cacheKind: 'album', cacheEntityId: album, fetchCoverArtId: fetch };
   }
   // Bare album ids need `al-<albumId>_0` on Navidrome when no mf id is available.
-  // Playlist / radio / other fetch-only ids must keep their native prefix (e.g. `pl-*`).
-  if (!distinctDiscCovers && fetch === album && !isFetchOnlyCoverId(fetch)) {
+  // Playlist / radio / other fetch-only ids must keep their native prefix (e.g. `pl-*`),
+  // and so must the album ids of other servers.
+  if (!distinctDiscCovers && fetch === album && isBareNavidromeAlbumId(fetch)) {
     fetch = `al-${album}_0`;
   }
   const cacheEntityId =

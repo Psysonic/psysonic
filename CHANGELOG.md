@@ -109,6 +109,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Album Artists and Tracks do less work per page, and background artist queries no longer tie up the main library reader.
 * Favorites shows results as servers respond. On Mainstage, New Releases and Recently Played can appear independently, and multi-server sections wait at most 500 ms after the first successful response for the remaining servers.
 
+### Album covers on Aurral and gonic
+
+**By [@quatrecentdouze](https://github.com/quatrecentdouze), PR [#1982](https://github.com/Psysonic/psysonic/pull/1982), reported in [#1973](https://github.com/Psysonic/psysonic/issues/1973)**
+
+* Albums on Aurral had no cover because Psysonic asked for it with a Navidrome-style id. It now uses the id the server sent. On gonic this affected albums whose only artwork is an image in the album folder.
+
 
 ## [1.57.0]
 

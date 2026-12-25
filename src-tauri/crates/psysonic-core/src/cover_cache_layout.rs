@@ -32,6 +32,13 @@ pub fn is_fetch_only_cover_id(id: &str) -> bool {
         || id.starts_with("ext-")
 }
 
+/// True for ids that can be a bare Navidrome album id, the only ones `al-<id>_0` works for.
+/// Other servers put the kind in the album id (`album:…` on Aurral, `al-…` on gonic) and
+/// serve the art by that same id. Keep in sync with TS `isBareNavidromeAlbumId`.
+fn is_bare_navidrome_album_id(id: &str) -> bool {
+    !id.contains(':') && !id.starts_with("al-") && !is_fetch_only_cover_id(id)
+}
+
 /// Windows reserved device names (case-insensitive) — invalid as path components.
 const WINDOWS_RESERVED_NAMES: &[&str] = &[
     "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
@@ -122,7 +129,7 @@ pub fn resolve_album_cover(
             fetch_cover_art_id: fetch.to_string(),
         });
     }
-    let fetch_id = if !distinct_disc_covers && fetch == album && !is_fetch_only_cover_id(fetch) {
+    let fetch_id = if !distinct_disc_covers && fetch == album && is_bare_navidrome_album_id(fetch) {
         format!("al-{album}_0")
     } else {
         fetch.to_string()
@@ -322,6 +329,21 @@ mod tests {
             resolve_album_cover("ext-tidal-album-123", Some("ext-tidal-album-123"), false).unwrap();
         assert_eq!(e.cache_entity_id, "ext-tidal-album-123");
         assert_eq!(e.fetch_cover_art_id, "ext-tidal-album-123");
+    }
+
+    #[test]
+    fn resolve_album_id_naming_its_kind_is_fetched_as_is() {
+        // Aurral, gonic
+        for id in [
+            "album:release-group:97d88d61-9e5a-4911-be31-333f4e5313c6",
+            "al-12",
+        ] {
+            for cover_art_id in [Some(id), None] {
+                let e = resolve_album_cover(id, cover_art_id, false).unwrap();
+                assert_eq!(e.cache_entity_id, id);
+                assert_eq!(e.fetch_cover_art_id, id);
+            }
+        }
     }
 
     #[test]
