@@ -109,6 +109,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Album Artists and Tracks do less work per page, and background artist queries no longer tie up the main library reader.
 * Favorites shows results as servers respond. On Mainstage, New Releases and Recently Played can appear independently, and multi-server sections wait at most 500 ms after the first successful response for the remaining servers.
 
+### Library sync keeps working past Navidrome's session timeout
+
+**By [@kris-anderson](https://github.com/kris-anderson), PR [#1875](https://github.com/Psysonic/psysonic/pull/1875)**
+
+* On Navidrome, background library sync stopped about two days after Psysonic started: the login it used had expired (Navidrome's default session timeout is 48 hours), and every check failed until Psysonic was restarted. Psysonic now logs in again when that happens, so new albums and tag edits keep reaching the local library.
+* If that login fails, Psysonic waits 10 minutes before trying again.
+
 
 ## [1.57.0]
 
