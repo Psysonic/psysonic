@@ -410,7 +410,7 @@ export const settings = {
   libraryGridMaxColumnsPerfHint: 'A magasabb értékek több csempét pakolnak soronként, és növelhetik az elrendezési és rajzolási munkát — ez észrevehető nagyon nagy könyvtáraknál vagy lassabb eszközöknél.',
   libraryGridMaxColumnsRangeLabel: 'Maximális oszlopok ({{min}}–{{max}})',
   libraryGridMaxColumnsDesc: 'Az album-, előadó-, lejátszási lista-, rádió-, offline és más kártyaalapú könyvtárnézetekre vonatkozik. Az alacsonyabb értékek nagyobb csempéket használnak, és általában kíméletesebbek a CPU-hoz.',
-  libraryIndexTitle: 'Helyi könyvtárindex (előzetes)',
+  libraryIndexTitle: 'Helyi könyvtárindex',
   libraryIndexDesc: 'Minden szerver szám-adatbázisának helyi másolatát tartja, hogy a böngészés és a keresés gyors maradjon, és offline is működjön. A kezdeti szinkronizálás minden beállított szerverhez lefut; az offline szerverek automatikusan újrapróbálkoznak.',
   libraryIndexDeltaHint: 'A háttér delta-szinkronizálás 30 másodpercenként ellenőrzi a kötött szervereket, és esedékességkor lefut — jellemzően 5–45 percenként, a könyvtár méretétől és a terheléstől függően.',
   libraryIndexEnable: 'Helyi könyvtárindex engedélyezése',

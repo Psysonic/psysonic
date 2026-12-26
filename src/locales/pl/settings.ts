@@ -410,7 +410,7 @@ export const settings = {
   libraryGridMaxColumnsPerfHint: 'Wyższe wartości mieszczą więcej kafelków w jednym wierszu i mogą zwiększyć obciążenie układu oraz renderowania — będzie to zauważalne przy bardzo dużych bibliotekach lub wolniejszych urządzeniach.',
   libraryGridMaxColumnsRangeLabel: 'Maksymalna liczba kolumn ({{min}}–{{max}})',
   libraryGridMaxColumnsDesc: 'Dotyczy albumów, wykonawców, playlist, radia, trybu offline i innych widoków biblioteki opartych na kartach. Niższe wartości powodują użycie większych kafelków i zazwyczaj są mniej obciążające dla procesora.',
-  libraryIndexTitle: 'Indeks lokalnej biblioteki (podgląd)',
+  libraryIndexTitle: 'Indeks lokalnej biblioteki',
   libraryIndexDesc: 'Przechowuj lokalną kopię bazy utworów każdego serwera, aby przeglądanie i wyszukiwanie były szybkie oraz działały offline. Początkowa synchronizacja jest uruchamiana dla każdego skonfigurowanego serwera; serwery offline są ponawiane automatycznie.',
   libraryIndexDeltaHint: 'Synchronizacja zmian w tle sprawdza powiązane serwery co 30 sekund i uruchamia się, gdy nadejdzie jej kolej — zwykle co 5–45 minut, zależnie od rozmiaru biblioteki i obciążenia.',
   libraryIndexEnable: 'Włącz indeks lokalnej biblioteki',
