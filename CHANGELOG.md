@@ -121,6 +121,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * The title of the local library index no longer says "(preview)" in any language. The index has been a regular, always-on part of the app for a long time.
 
+### Floating player bar no longer cuts off the page
+
+**By [@circle3451](https://github.com/circle3451), PR [#1984](https://github.com/Psysonic/psysonic/pull/1984)**
+
+* With the floating player bar on, an empty strip hid the bottom of the page above the bar. Albums and other content now continue behind it, and the last row can still be scrolled into full view.
+
 
 ## [1.57.0]
 
