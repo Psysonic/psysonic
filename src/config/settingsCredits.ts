@@ -638,6 +638,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Device Sync — sync to a local folder (PR #1671)',
       'Albums — sort by year (PR #1672)',
       'Labels tab — browse albums by record label (PR #1682)',
+      'Floating player bar — volume slider stays inside the bar (PR #1985)',
       'Touchpad swipe navigation and pinch-to-zoom covers (PR #1695)',
     ],
   },

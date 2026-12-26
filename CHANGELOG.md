@@ -102,6 +102,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Already downloaded items appear without waiting for active transfers to finish. Psysonic checks the files in the background and refreshes the list when the check is done.
 
+### Floating player bar keeps the volume slider inside
+
+**By [@circle3451](https://github.com/circle3451), PR [#1985](https://github.com/Psysonic/psysonic/pull/1985)**
+
+* At some window widths the volume slider ran past the end of the floating player bar. The controls now move into the "…" menu when they do not fit, and come back when the window gets wider.
+
 ### Multi-server libraries — faster browsing and earlier results
 
 **By [@cucadmuh](https://github.com/cucadmuh), PR [#1970](https://github.com/Psysonic/psysonic/pull/1970)**
