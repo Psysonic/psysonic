@@ -59,8 +59,10 @@
 }
 
 .player-bar.floating .player-waveform-section {
-  flex: 1;
-  min-width: 200px;
+  /* Gives up some width before the controls move into the overflow menu. */
+  flex: 1 1 auto;
+  width: 200px;
+  min-width: 160px;
 }
 
 .player-bar.floating .player-volume-section {

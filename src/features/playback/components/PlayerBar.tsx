@@ -113,7 +113,11 @@ export default function PlayerBar() {
     volumeWheelMenuTimerRef,
     suppressOverflowTooltip,
     setSuppressOverflowTooltip,
-  } = useUtilityOverflowMenu(playerBarRef, floatingPlayerBar);
+  } = useUtilityOverflowMenu(
+    playerBarRef,
+    floatingPlayerBar,
+    typeof floatingStyle.maxWidth === 'number' ? floatingStyle.maxWidth : undefined,
+  );
 
   const toggleEqualizer = useCallback(() => {
     if (!eqOpen) prepareTransientUiOpen();

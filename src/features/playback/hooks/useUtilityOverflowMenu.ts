@@ -1,9 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { INITIAL_FLOATING_BAR_FIT, nextFloatingBarFit } from '@/features/playback/hooks/floatingBarOverflow';
 import { TRANSIENT_UI_CLOSE_EVENT } from '@/lib/dom/transientUi';
 
+function measureFloatingBar(bar: HTMLElement, maxWidth: number) {
+  const style = getComputedStyle(bar);
+  const rect = bar.getBoundingClientRect();
+  const contentRight = rect.right
+    - (parseFloat(style.borderRightWidth) || 0)
+    - (parseFloat(style.paddingRight) || 0);
+  const lastRight = bar.lastElementChild?.getBoundingClientRect().right ?? contentRight;
+  return { available: maxWidth, width: rect.width, overflow: lastRight - contentRight };
+}
+
 /** Wires the utility-overflow Ellipsis button + its portaled menu:
- *  - watches the player-bar width via ResizeObserver and flips `utilityOverflow`
- *    when it crosses the threshold (980 px floating / 1140 px docked)
+ *  - watches the player-bar width via ResizeObserver and flips `utilityOverflow`:
+ *    docked below 1140 px, floating when the controls do not fit
  *  - owns the menu open state and the 'full' vs. 'volume' display mode
  *  - closes the menu on outside click or Escape
  *  - re-positions the menu (fixed, above the trigger) on resize/scroll
@@ -12,6 +23,8 @@ import { TRANSIENT_UI_CLOSE_EVENT } from '@/lib/dom/transientUi';
 export function useUtilityOverflowMenu(
   playerBarRef: React.RefObject<HTMLElement | null>,
   floatingPlayerBar: boolean,
+  /** Widest the floating bar may get; undefined until it has been positioned. */
+  floatingMaxWidth?: number,
 ) {
   const [utilityOverflow, setUtilityOverflow] = useState(false);
   const [utilityMenuOpen, setUtilityMenuOpen] = useState(false);
@@ -21,26 +34,42 @@ export function useUtilityOverflowMenu(
   const utilityMenuRef = useRef<HTMLDivElement>(null);
   const utilityBtnRef = useRef<HTMLButtonElement>(null);
   const volumeWheelMenuTimerRef = useRef<number | null>(null);
+  const floatingFitRef = useRef(INITIAL_FLOATING_BAR_FIT);
 
   useEffect(() => {
+    const el = playerBarRef.current;
+    if (!floatingPlayerBar) floatingFitRef.current = INITIAL_FLOATING_BAR_FIT;
     const updateOverflow = () => {
-      const width = playerBarRef.current?.clientWidth ?? window.innerWidth;
-      const threshold = floatingPlayerBar ? 980 : 1140;
-      setUtilityOverflow(width < threshold);
+      if (!floatingPlayerBar) {
+        setUtilityOverflow((el?.clientWidth ?? window.innerWidth) < 1140);
+        return;
+      }
+      if (!el || floatingMaxWidth === undefined) return;
+      // The rendered controls still lag behind the last decision: wait for them.
+      if (floatingFitRef.current.collapsed !== utilityOverflow) {
+        setUtilityOverflow(floatingFitRef.current.collapsed);
+        return;
+      }
+      const fit = nextFloatingBarFit(floatingFitRef.current, measureFloatingBar(el, floatingMaxWidth));
+      floatingFitRef.current = fit;
+      setUtilityOverflow(fit.collapsed);
     };
 
     updateOverflow();
     const ro = typeof ResizeObserver !== 'undefined'
       ? new ResizeObserver(updateOverflow)
       : null;
-    const el = playerBarRef.current;
-    if (ro && el) ro.observe(el);
+    if (ro && el) {
+      ro.observe(el);
+      // At its maximum width the bar no longer resizes when a control grows.
+      if (floatingPlayerBar) for (const child of el.children) ro.observe(child);
+    }
     window.addEventListener('resize', updateOverflow);
     return () => {
       ro?.disconnect();
       window.removeEventListener('resize', updateOverflow);
     };
-  }, [floatingPlayerBar, playerBarRef]);
+  }, [floatingPlayerBar, floatingMaxWidth, utilityOverflow, playerBarRef]);
 
   useEffect(() => {
     const closeTransientUi = () => {
