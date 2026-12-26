@@ -718,6 +718,13 @@ const CONTRIBUTOR_ENTRIES = [
       'Mini player — choose where it opens on screen (PR #1940)',
     ],
   },
+  {
+    github: 'devinimbesi',
+    since: '1.58.0',
+    contributions: [
+      'Artist page — community and personal top tracks (PR #1976)',
+    ],
+  },
 ] as const;
 
 // PR number of a contributor's first listed contribution, used as the
