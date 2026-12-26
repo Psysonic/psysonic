@@ -219,6 +219,20 @@ describe('ArtistDetailTracksSection', () => {
     expect(screen.queryByRole('combobox', { name: 'artistDetail.topSourceLabel' })).toBeNull();
   });
 
+  it('collapses the ranking to five rows, but not the lossless list', () => {
+    renderSection();
+    expect(topTracksProps.current?.collapsedCount).toBe(5);
+    cleanup();
+    renderSection({ losslessOnly: true });
+    expect(topTracksProps.current?.collapsedCount).toBeUndefined();
+  });
+
+  it('does not claim an empty history when the index could not answer', () => {
+    renderSection({ personalTopSongsFailed: true });
+    selectTopSource('artistDetail.topSourcePersonal');
+    expect(topTracksProps.current?.emptyMessage).toBe('artistDetail.allTracksUnavailable');
+  });
+
   it('passes the personal loading state to the active source table', () => {
     renderSection({ personalTopSongsLoading: true });
     selectTopSource('artistDetail.topSourcePersonal');

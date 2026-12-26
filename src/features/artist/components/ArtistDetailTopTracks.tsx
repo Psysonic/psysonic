@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { SubsonicAlbum, SubsonicSong } from '@/lib/api/subsonicTypes';
 import { usePlayerStore } from '@/features/playback/store/playerStore';
 import { previewInputFromSong, usePreviewStore } from '@/features/playback/store/previewStore';
@@ -35,6 +36,8 @@ interface Props {
   playTopSongWithContinuation: (startIndex: number) => Promise<void>;
   /** Empty-state copy; the section swaps it for the Personal source. */
   emptyMessage?: string;
+  /** Rows shown before the list is expanded; absent = always show every row. */
+  collapsedCount?: number;
   /** Column state owned by the section so its header picker can drive both tabs. */
   columns?: TopTracksColumns;
 }
@@ -55,7 +58,7 @@ function ArtistDetailTopTracksWithColumns(props: Props) {
 
 function ArtistDetailTopTracksView({
   topSongs, loading = false, albums, playTopSongWithContinuation, emptyMessage,
-  columns,
+  collapsedCount, columns,
 }: Props & { columns: TopTracksColumns }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -72,11 +75,19 @@ function ArtistDetailTopTracksView({
     visibleCols, gridStyle, colWidths, contentWidth, colVisible, setColumnWidth, startResize,
     moveColumn, toggleColumn, resetColumns, tracklistRef,
   } = columns;
-  const cursorKeys = useMemo(() => topSongs.map((song, idx) => `${song.id}:${idx}`), [topSongs]);
+  const [expanded, setExpanded] = useState(false);
+  const hiddenCount = collapsedCount == null ? 0 : Math.max(0, topSongs.length - collapsedCount);
+  // Always a prefix of the ranking, so a row index stays valid for the full list
+  // that playback continues through.
+  const visibleSongs = useMemo(
+    () => (hiddenCount > 0 && !expanded ? topSongs.slice(0, collapsedCount) : topSongs),
+    [topSongs, hiddenCount, expanded, collapsedCount],
+  );
+  const cursorKeys = useMemo(() => visibleSongs.map((song, idx) => `${song.id}:${idx}`), [visibleSongs]);
   const cursor = useTrackListCursor({
     keys: cursorKeys,
     onActivate: idx => {
-      const song = topSongs[idx];
+      const song = visibleSongs[idx];
       if (!song) return;
       if (orbitActive) addTrackToOrbit(song.id, song.serverId);
       else void playTopSongWithContinuation(idx);
@@ -99,7 +110,7 @@ function ArtistDetailTopTracksView({
     const col = visibleCols[colIndex];
     const root = tracklistRef.current;
     if (!col || !root) return;
-    const content = measureColumnContent(root, col.key, songColumnTexts(topSongs, col.key));
+    const content = measureColumnContent(root, col.key, songColumnTexts(visibleSongs, col.key));
     setColumnWidth(col.key, fittedWidth(content, col.minWidth));
   };
 
@@ -189,7 +200,7 @@ function ArtistDetailTopTracksView({
     }
   };
 
-  return (
+  const table = (
     <div
       className="tracklist tracklist--model-a"
       data-preview-loc="artist"
@@ -208,7 +219,7 @@ function ArtistDetailTopTracksView({
           >
             {visibleCols.map(col => <TracklistCell key={col.key} col={col}>{renderSkeletonCell(col)}</TracklistCell>)}
           </div>
-        )) : topSongs.map((song, idx) => {
+        )) : visibleSongs.map((song, idx) => {
           const isActive = currentTrack?.id === song.id;
           return (
             <ArtistAllTracksRow
@@ -231,5 +242,23 @@ function ArtistDetailTopTracksView({
         })}
       </TracklistViewport>
     </div>
+  );
+
+  if (hiddenCount === 0) return table;
+  return (
+    <>
+      {table}
+      <button
+        type="button"
+        className="btn btn-ghost artist-top-tracks-toggle"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(v => !v)}
+      >
+        {expanded ? <ChevronUp size={22} aria-hidden="true" /> : <ChevronDown size={22} aria-hidden="true" />}
+        {expanded
+          ? t('nowPlaying.showLessTracks')
+          : t('nowPlaying.showMoreTracks', { count: hiddenCount })}
+      </button>
+    </>
   );
 }

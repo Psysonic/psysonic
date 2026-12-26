@@ -102,6 +102,21 @@
   font-size: 13px;
 }
 
+/* Full-width bar under the ranking: the only hint that there are more tracks. */
+.artist-top-tracks-toggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.artist-top-tracks-toggle svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
 .artist-tracks-tab {
   font-size: 13px;
   padding: 6px 14px;

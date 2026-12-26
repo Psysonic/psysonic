@@ -14,6 +14,9 @@ import {
   ARTIST_TOP_TRACKS_STORAGE_KEY,
 } from '@/features/artist/utils/artistAllTracksColumns';
 
+/** Ranked rows shown before the list is expanded, so the albums stay within reach. */
+const TOP_TRACKS_COLLAPSED_COUNT = 5;
+
 type TracksTab = 'top' | 'all';
 type TopTracksSource = 'community' | 'personal';
 
@@ -22,6 +25,8 @@ interface Props {
   topSongsLoading: boolean;
   personalTopSongs: SubsonicSong[];
   personalTopSongsLoading?: boolean;
+  /** The local index could not answer, which is not the same as nothing played yet. */
+  personalTopSongsFailed?: boolean;
   albums: SubsonicAlbum[];
   marginTop: string;
   playTopSongWithContinuation: (songs: SubsonicSong[], startIndex: number) => Promise<void>;
@@ -42,6 +47,7 @@ interface Props {
  */
 export default function ArtistDetailTracksSection({
   topSongs, topSongsLoading, personalTopSongs, personalTopSongsLoading = false,
+  personalTopSongsFailed = false,
   albums, marginTop, playTopSongWithContinuation,
   losslessOnly = false, scopes, serverId, artistId, onPlayAllTracks,
 }: Props) {
@@ -96,7 +102,7 @@ export default function ArtistDetailTracksSection({
   const activeLoading = effectiveSource === 'personal' ? personalTopSongsLoading : topSongsLoading;
   const activeEmptyMessage = t(
     effectiveSource === 'personal'
-      ? 'artistDetail.personalTopTracksEmpty'
+      ? (personalTopSongsFailed ? 'artistDetail.allTracksUnavailable' : 'artistDetail.personalTopTracksEmpty')
       : 'artistDetail.topTracksEmpty',
   );
   const sourceOptions = [
@@ -169,11 +175,13 @@ export default function ArtistDetailTracksSection({
       >
         {tab === 'top' ? (
           <ArtistDetailTopTracks
+            key={effectiveSource}
             topSongs={activeSongs}
             loading={activeLoading}
             albums={albums}
             columns={topColumns}
             emptyMessage={activeEmptyMessage}
+            collapsedCount={losslessOnly ? undefined : TOP_TRACKS_COLLAPSED_COUNT}
             playTopSongWithContinuation={startIndex => (
               playTopSongWithContinuation(activeSongs, startIndex)
             )}

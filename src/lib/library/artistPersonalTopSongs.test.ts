@@ -94,22 +94,22 @@ describe('loadArtistPersonalTopSongs', () => {
       serverId: 'srv-1',
       topTracksLimit: ARTIST_TOP_TRACKS_LIMIT,
     });
-    expect(result.map(song => song.id)).toEqual(['high', 'low']);
+    expect(result?.map(song => song.id)).toEqual(['high', 'low']);
   });
 
-  it('returns an empty list when the lookup fails or there is no scope', async () => {
+  it('reports null, not an empty history, when the index cannot answer', async () => {
     libraryScopeArtistDetailMock.mockRejectedValue(new Error('index unavailable'));
 
     await expect(loadArtistPersonalTopSongs({
       scopes: [{ serverId: 'srv-1', libraryId: null }],
       serverId: 'srv-1',
       artistId: 'art-1',
-    })).resolves.toEqual([]);
+    })).resolves.toBeNull();
     await expect(loadArtistPersonalTopSongs({
       scopes: [],
       serverId: 'srv-1',
       artistId: 'art-1',
-    })).resolves.toEqual([]);
+    })).resolves.toBeNull();
     expect(libraryScopeArtistDetailMock).toHaveBeenCalledTimes(1);
   });
 });

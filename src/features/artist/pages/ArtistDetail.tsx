@@ -68,7 +68,7 @@ export default function ArtistDetail() {
   const {
     artist, setArtist, albums, topSongs, personalTopSongs, info, featuredAlbums,
     infoServerId, audiomuseNavidromeEnabled,
-    loading, topSongsLoading, personalTopSongsLoading, artistInfoLoading, featuredLoading,
+    loading, topSongsLoading, personalTopSongsLoading, personalTopSongsFailed, artistInfoLoading, featuredLoading,
     isStarred, setIsStarred,
   } = useArtistDetailData(id, { losslessOnly });
   const artistOwnerServerId = artist?.serverId ?? activeServerId;
@@ -404,6 +404,7 @@ export default function ArtistDetail() {
               topSongsLoading={topSongsLoading}
               personalTopSongs={personalTopSongs}
               personalTopSongsLoading={personalTopSongsLoading}
+              personalTopSongsFailed={personalTopSongsFailed}
               albums={albums}
               marginTop={sectionMt('topTracks')}
               playTopSongWithContinuation={playTopSongWithContinuation}

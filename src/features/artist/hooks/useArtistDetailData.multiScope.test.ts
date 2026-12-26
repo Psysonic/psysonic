@@ -485,6 +485,30 @@ describe('useArtistDetailData — multi-library selection', () => {
       limit: 50,
     });
     expect(result.current.personalTopSongsLoading).toBe(false);
+    expect(result.current.personalTopSongsFailed).toBe(false);
+  });
+
+  it('reports a failed personal lookup instead of an empty history', async () => {
+    useAuthStore.setState({
+      activeServerId: 'srv-1',
+      servers: [
+        { id: 'srv-1', name: 'S1', url: 'https://s1.test', username: 'u', password: 'p' },
+      ],
+      musicFoldersByServer: {},
+      libraryBrowseServerIds: [],
+      libraryBrowseSelectionByServer: {},
+    });
+    vi.mocked(getArtistForServer).mockResolvedValue({
+      artist: { id: 'art-1', name: 'Network' },
+      albums: [],
+    });
+    loadArtistPersonalTopSongsMock.mockResolvedValue(null);
+
+    const { result } = renderHook(() => useArtistDetailData('art-1'), { wrapper: routerWrapper });
+
+    await waitFor(() => expect(result.current.personalTopSongsFailed).toBe(true));
+    expect(result.current.personalTopSongs).toEqual([]);
+    expect(result.current.personalTopSongsLoading).toBe(false);
   });
 
   it('falls back to the local library index when network getArtist fails', async () => {

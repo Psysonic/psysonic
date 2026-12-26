@@ -60,6 +60,8 @@ export interface ArtistDetailDataResult {
   loading: boolean;
   topSongsLoading: boolean;
   personalTopSongsLoading: boolean;
+  /** The local index could not answer, as opposed to holding no plays for this artist. */
+  personalTopSongsFailed: boolean;
   artistInfoLoading: boolean;
   featuredLoading: boolean;
   isStarred: boolean;
@@ -162,6 +164,7 @@ export function useArtistDetailData(
   const [loading, setLoading] = useState(true);
   const [topSongsLoading, setTopSongsLoading] = useState(false);
   const [personalTopSongsLoading, setPersonalTopSongsLoading] = useState(false);
+  const [personalTopSongsFailed, setPersonalTopSongsFailed] = useState(false);
   const [isStarred, setIsStarred] = useState(false);
   const [artistInfoLoading, setArtistInfoLoading] = useState(false);
   const [featuredLoading, setFeaturedLoading] = useState(false);
@@ -182,6 +185,7 @@ export function useArtistDetailData(
     setPersonalTopSongs([]);
     setTopSongsLoading(false);
     setPersonalTopSongsLoading(false);
+    setPersonalTopSongsFailed(false);
     setFeaturedAlbums([]);
     // Drop the owner before every scoped load, not only when the next one wins a row.
     // It is an answer about one particular scope: once the selection changes, or the
@@ -205,9 +209,10 @@ export function useArtistDetailData(
         setPersonalTopSongsLoading(true);
         void loadArtistPersonalTopSongs({ scopes, serverId, artistId: targetArtistId })
           .then(songs => {
-            if (!cancelled) setPersonalTopSongs(songs);
+            if (cancelled) return;
+            setPersonalTopSongs(songs ?? []);
+            setPersonalTopSongsFailed(songs === null);
           })
-          .catch(() => undefined)
           .finally(() => {
             if (!cancelled) setPersonalTopSongsLoading(false);
           });
@@ -493,7 +498,7 @@ export function useArtistDetailData(
   return {
     artist, setArtist, albums, topSongs, personalTopSongs, info, featuredAlbums,
     infoServerId, audiomuseNavidromeEnabled,
-    loading, topSongsLoading, personalTopSongsLoading, artistInfoLoading, featuredLoading,
+    loading, topSongsLoading, personalTopSongsLoading, personalTopSongsFailed, artistInfoLoading, featuredLoading,
     isStarred, setIsStarred,
     losslessOnly,
   };

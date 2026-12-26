@@ -37,15 +37,16 @@ export interface LoadArtistPersonalTopSongsOptions {
 /**
  * Read the listener's personal Top Songs for an artist from the local index.
  * Used by artist-detail branches that do not already load scoped detail (for
- * example the network fallback when no browse scope is configured). Failures
- * resolve to an empty list so the rest of the artist page is unaffected.
+ * example the network fallback when no browse scope is configured). Resolves to
+ * null when the index cannot answer, so the page can tell that apart from an
+ * artist the listener has not played yet; it never rejects.
  */
 export async function loadArtistPersonalTopSongs({
   scopes,
   serverId,
   artistId,
-}: LoadArtistPersonalTopSongsOptions): Promise<SubsonicSong[]> {
-  if (!serverId || !artistId || scopes.length === 0) return [];
+}: LoadArtistPersonalTopSongsOptions): Promise<SubsonicSong[] | null> {
+  if (!serverId || !artistId || scopes.length === 0) return null;
   try {
     const response = await libraryScopeArtistDetail(serverId, {
       scopes,
@@ -53,9 +54,9 @@ export async function loadArtistPersonalTopSongs({
       serverId,
       topTracksLimit: ARTIST_TOP_TRACKS_LIMIT,
     });
-    if (!response.artist?.id) return [];
+    if (!response.artist?.id) return null;
     return personalTopSongsFromLocal(response.tracks.map(trackToSong));
   } catch {
-    return [];
+    return null;
   }
 }
