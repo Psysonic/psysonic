@@ -43,6 +43,7 @@ export const musicNetwork = {
     malojaCompat: { desc: 'Self-hosted Maloja διακομιστής μέσω του Audioscrobbler (GNU FM) API.' },
     malojaListenbrainz: { desc: 'Self-hosted Maloja διακομιστής μέσω του ListenBrainz συμβατού API.' },
     koito: { desc: 'Self-hosted καταγραφέας ακρόασης μέσω του ListenBrainz συμβατού API.' },
+    earlog: { desc: 'Self-hosted διακομιστής σκρομπλάρισματος μέσω του ListenBrainz συμβατού API.' },
     customGnufm: { desc: 'Οποιαδήποτε self-hosted GNU FM / Last.fm συμβατό στιγμιότυπο.' },
   },
   fields: {
@@ -52,6 +53,9 @@ export const musicNetwork = {
     koitoUrl: 'URL διακομιστή',
     koitoToken: 'Κλειδί API',
     koitoTokenHelp: 'Δημιουργήστε ένα κλειδί API στο Koito στις Ρυθμίσεις → Κλειδιά API, μετά επικολλήστε το εδώ.',
+    earlogUrl: 'URL διακομιστή',
+    earlogToken: 'Token API',
+    earlogTokenHelp: 'Στο Earlog, στο Settings → Scrobbling. Το token εμφανίζεται μόνο μία φορά, όταν δημιουργείται.',
     rockskySessionKey: 'Κλειδί συνεδρίας χρήστη',
     rockskySessionKeyHelp: 'Το Rocksky εκδίδει το κλειδί μόνο μέσω του CLI:\n1. npx -y @rocksky/cli@latest login your-handle\n2. cat ~/.rocksky/token.json\n3. Επικολλήστε την τιμή "token" εδώ.',
     gnufmUrl: 'URL διακομιστή',

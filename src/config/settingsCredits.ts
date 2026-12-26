@@ -513,6 +513,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Navidrome — one player per device across updates and the cover cache (PR #1923)',
       'About — "Unleash Your Music" motto under the app name (PR #1937)',
       'Themes — optional spectrum analyzer in the home hero (PR #1960)',
+      'Music Network — Earlog scrobbling (PR #1988)',
     ],
   },
   {

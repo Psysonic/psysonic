@@ -40,6 +40,7 @@ export const musicNetwork = {
     malojaCompat: { desc: '通过其 Audioscrobbler（GNU FM）API 连接的自托管 Maloja。' },
     malojaListenbrainz: { desc: '通过其 ListenBrainz 兼容 API 的自托管 Maloja。' },
     koito: { desc: '通过其 ListenBrainz 兼容 API 连接的自托管收听记录器。' },
+    earlog: { desc: '通过其 ListenBrainz 兼容 API 连接的自托管 scrobble 服务器。' },
     customGnufm: { desc: '任何自托管的 GNU FM / Last.fm 兼容实例。' },
   },
   fields: {
@@ -49,6 +50,9 @@ export const musicNetwork = {
     koitoUrl: '服务器 URL',
     koitoToken: 'API 密钥',
     koitoTokenHelp: '在 Koito 的 设置 → API Keys 中生成一个 API 密钥，然后粘贴到此处。',
+    earlogUrl: '服务器 URL',
+    earlogToken: 'API 令牌',
+    earlogTokenHelp: '位于 Earlog 的 Settings → Scrobbling 中。令牌仅在创建时显示一次。',
     rockskySessionKey: '会话密钥',
     rockskySessionKeyHelp: 'Rocksky 仅通过其 CLI 提供此密钥：\n1. npx -y @rocksky/cli@latest login 你的-handle\n2. cat ~/.rocksky/token.json\n3. 将"token"值粘贴到此处。',
     gnufmUrl: '服务器 URL',

@@ -52,6 +52,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * When browsing multiple servers, Song Info shows the name of the server the track comes from.
 
+### Scrobble to Earlog
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1988](https://github.com/Psysonic/psysonic/pull/1988)**
+
+* **Settings → Integrations → Music Network** lists Earlog, a self-hosted scrobble server. Enter your server address and API token, and Psysonic sends scrobbles and Now Playing there.
+
 ## Fixed
 
 ### AUR package verifies its source
