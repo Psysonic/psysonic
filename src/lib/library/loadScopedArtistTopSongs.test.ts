@@ -15,7 +15,7 @@ vi.mock('@/lib/api/library/reads', () => ({
   libraryGetTracksBatch: (...args: unknown[]) => libraryGetTracksBatchMock(...args),
 }));
 
-import { loadScopedArtistTopSongs } from './loadScopedArtistTopSongs';
+import { ARTIST_TOP_TRACKS_LIMIT, loadScopedArtistTopSongs } from './loadScopedArtistTopSongs';
 
 function song(id: string, title: string, album = 'Album'): SubsonicSong {
   return { id, title, album, albumId: `${album}-id`, artist: 'Artist', duration: 180 };
@@ -66,13 +66,13 @@ describe('loadScopedArtistTopSongs', () => {
 
     expect(getTopSongsForServerMock).toHaveBeenCalledOnce();
     expect(getTopSongsForServerMock).toHaveBeenCalledWith('srv-2', 'Unique Artist One', {
-      requestCount: 20,
-      limit: 20,
+      requestCount: ARTIST_TOP_TRACKS_LIMIT,
+      limit: ARTIST_TOP_TRACKS_LIMIT,
       timeout: 5000,
       libraryIds: ['lib-b'],
       filterToLibrary: false,
     });
-    expect(result.map(track => track.id)).toEqual(['global-2', 'global-1', 'fallback-local']);
+    expect(result.map(track => track.id)).toEqual(['global-2', 'global-1']);
     expect(result[0]?.serverId).toBe('srv-2');
   });
 
@@ -99,19 +99,22 @@ describe('loadScopedArtistTopSongs', () => {
     });
 
     expect(getTopSongsForServerMock).toHaveBeenCalledWith('srv-2', 'Unique Artist Whole Server', {
-      requestCount: 20,
-      limit: 20,
+      requestCount: ARTIST_TOP_TRACKS_LIMIT,
+      limit: ARTIST_TOP_TRACKS_LIMIT,
       timeout: 5000,
       libraryIds: [],
       filterToLibrary: false,
     });
-    expect(result.map(track => track.id)).toEqual(['global-2', 'global-1', 'fallback-local']);
+    expect(result.map(track => track.id)).toEqual(['global-2', 'global-1']);
   });
 
   it('uses the bounded local fallback when the chosen server fails', async () => {
     getTopSongsForServerMock.mockRejectedValue(new Error('offline'));
 
-    const fallback = Array.from({ length: 7 }, (_, index) => song(`local-${index}`, `Local ${index}`));
+    const fallback = Array.from(
+      { length: ARTIST_TOP_TRACKS_LIMIT + 5 },
+      (_, index) => song(`local-${index}`, `Local ${index}`),
+    );
     const result = await loadScopedArtistTopSongs({
       artistName: 'Unique Artist Two',
       sourceServerId: 'srv-2',
@@ -120,9 +123,10 @@ describe('loadScopedArtistTopSongs', () => {
       tracksFingerprint: 'tracks-2',
     });
 
-    expect(result.map(track => track.id)).toEqual([
-      'local-0', 'local-1', 'local-2', 'local-3', 'local-4',
-    ]);
+    expect(result).toHaveLength(ARTIST_TOP_TRACKS_LIMIT);
+    expect(result.map(track => track.id)).toEqual(
+      fallback.slice(0, ARTIST_TOP_TRACKS_LIMIT).map(track => track.id),
+    );
     expect(libraryGetTracksBatchMock).not.toHaveBeenCalled();
   });
 
@@ -147,11 +151,9 @@ describe('loadScopedArtistTopSongs', () => {
     resolveNetwork([song('global', 'Global')]);
     await expect(first).resolves.toEqual([
       expect.objectContaining({ id: 'global' }),
-      expect.objectContaining({ id: 'local' }),
     ]);
     await expect(second).resolves.toEqual([
       expect.objectContaining({ id: 'global' }),
-      expect.objectContaining({ id: 'local' }),
     ]);
   });
 
@@ -191,14 +193,12 @@ describe('loadScopedArtistTopSongs', () => {
 
     await expect(loadScopedArtistTopSongs(options)).resolves.toEqual([
       expect.objectContaining({ id: 'global-v1' }),
-      expect.objectContaining({ id: 'local' }),
     ]);
     await expect(loadScopedArtistTopSongs({
       ...options,
       localFallback: [song('local-new', 'Local New')],
     })).resolves.toEqual([
       expect.objectContaining({ id: 'global-v1' }),
-      expect.objectContaining({ id: 'local-new' }),
     ]);
     expect(getTopSongsForServerMock).toHaveBeenCalledTimes(1);
 
@@ -207,9 +207,41 @@ describe('loadScopedArtistTopSongs', () => {
       tracksFingerprint: 'tracks-v2',
     })).resolves.toEqual([
       expect.objectContaining({ id: 'global-v2' }),
-      expect.objectContaining({ id: 'local' }),
     ]);
     expect(getTopSongsForServerMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('returns more than five community tracks when the server ranks them', async () => {
+    const ranked = Array.from({ length: 12 }, (_, index) => song(`ranked-${index}`, `Ranked ${index}`));
+    getTopSongsForServerMock.mockResolvedValue(ranked);
+    libraryGetTracksBatchMock.mockResolvedValue(
+      ranked.map((entry, index) => indexedTrack(entry.id, index % 2 === 0 ? 'lib-b' : 'lib-c')),
+    );
+
+    const result = await loadScopedArtistTopSongs({
+      artistName: 'Unique Artist Many Tracks',
+      sourceServerId: 'srv-2',
+      scopes: [{ serverId: 'srv-2', libraryId: null }],
+      localFallback: [song('local-fallback', 'Local')],
+      tracksFingerprint: 'tracks-many',
+    });
+
+    expect(result.map(track => track.id)).toEqual(ranked.map(track => track.id));
+  });
+
+  it('keeps the server ranking free of personal fallback tracks', async () => {
+    getTopSongsForServerMock.mockResolvedValue([song('global-1', 'Global')]);
+    libraryGetTracksBatchMock.mockResolvedValue([indexedTrack('global-1', 'lib-b')]);
+
+    const result = await loadScopedArtistTopSongs({
+      artistName: 'Unique Artist Distinct Lists',
+      sourceServerId: 'srv-2',
+      scopes: [{ serverId: 'srv-2', libraryId: 'lib-b' }],
+      localFallback: [song('personal-1', 'Personal')],
+      tracksFingerprint: 'tracks-distinct',
+    });
+
+    expect(result.map(track => track.id)).toEqual(['global-1']);
   });
 
   it('accepts OpenSubsonic isrc arrays when merging Top Songs', async () => {

@@ -128,4 +128,66 @@ describe('ArtistDetailTopTracks row click to play', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     expect(play).toHaveBeenCalledWith(0);
   });
+
+  it('uses the supplied empty message when the list has no rows', () => {
+    renderWithProviders(
+      <ArtistDetailTopTracks
+        topSongs={[]}
+        albums={[]}
+        emptyMessage="No personal listening history yet"
+        playTopSongWithContinuation={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('No personal listening history yet')).toBeTruthy();
+  });
+});
+
+describe('ArtistDetailTopTracks expanding', () => {
+  beforeEach(() => {
+    resetAllStores();
+  });
+
+  const songs = Array.from({ length: 12 }, (_, i) => makeSubsonicSong({ id: `s-${i}`, title: `Track ${i}` }));
+
+  function renderList(collapsedCount?: number, list = songs) {
+    const play = vi.fn().mockResolvedValue(undefined);
+    const { container } = renderWithProviders(
+      <ArtistDetailTopTracks
+        topSongs={list}
+        albums={[]}
+        collapsedCount={collapsedCount}
+        playTopSongWithContinuation={play}
+      />,
+    );
+    return { play, rows: () => container.querySelectorAll('.track-row') };
+  }
+
+  it('shows only the first rows until the list is expanded, and folds back', () => {
+    const { rows } = renderList(5);
+    expect(rows()).toHaveLength(5);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show 7 more' }));
+    expect(rows()).toHaveLength(12);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show less' }));
+    expect(rows()).toHaveLength(5);
+  });
+
+  it('plays an expanded row by its position in the full ranking', () => {
+    const { play, rows } = renderList(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Show 7 more' }));
+    fireEvent.click(rows()[8]!);
+    expect(play).toHaveBeenCalledWith(8);
+  });
+
+  it('offers no toggle when nothing is hidden', () => {
+    const { rows } = renderList(5, songs.slice(0, 5));
+    expect(rows()).toHaveLength(5);
+    expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
+  });
+
+  it('shows every row when no collapsed size is given', () => {
+    const { rows } = renderList();
+    expect(rows()).toHaveLength(12);
+  });
 });

@@ -58,6 +58,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * **Settings → Integrations → Music Network** lists Earlog, a self-hosted scrobble server. Enter your server address and API token, and Psysonic sends scrobbles and Now Playing there.
 
+### Artist page — community and personal top tracks
+
+**By [@devinimbesi](https://github.com/devinimbesi), PR [#1976](https://github.com/Psysonic/psysonic/pull/1976)**
+
+* Next to the **Top** tab, choose between **Community**, the ranking from your server, and **Personal**, your own most-played tracks by this artist.
+* The list still opens with five tracks. An arrow below it shows the rest, up to 50.
+* The **Top** tab now offers the same columns as **All**.
+
 ## Fixed
 
 ### AUR package verifies its source
