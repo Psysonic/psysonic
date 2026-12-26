@@ -28,6 +28,17 @@
   z-index: 1;
 }
 
+/* Floating player: this page fills the route viewport and scrolls inside
+   `.np-main`, so extend it over the reserved strip and reserve it in here. */
+.app-shell.floating-player:not([data-mobile]) .np-page {
+  height: calc(100% + var(--floating-player-reserve));
+  margin-bottom: calc(-1 * var(--floating-player-reserve));
+}
+
+.app-shell.floating-player:not([data-mobile]) .np-main__viewport {
+  padding-bottom: calc(var(--floating-player-reserve) + 40px);
+}
+
 /* ── Hero card: 3-column (cover+info | EQ | tag cloud) ── */
 .np-hero-card {
   display: grid;

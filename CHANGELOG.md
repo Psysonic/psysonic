@@ -52,6 +52,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * When browsing multiple servers, Song Info shows the name of the server the track comes from.
 
+### Scrobble to Earlog
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1988](https://github.com/Psysonic/psysonic/pull/1988)**
+
+* **Settings → Integrations → Music Network** lists Earlog, a self-hosted scrobble server. Enter your server address and API token, and Psysonic sends scrobbles and Now Playing there.
+
 ## Fixed
 
 ### AUR package verifies its source
@@ -108,6 +114,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Album Artists and Tracks do less work per page, and background artist queries no longer tie up the main library reader.
 * Favorites shows results as servers respond. On Mainstage, New Releases and Recently Played can appear independently, and multi-server sections wait at most 500 ms after the first successful response for the remaining servers.
+
+### Local library index — no longer labelled as a preview
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1972](https://github.com/Psysonic/psysonic/pull/1972)**
+
+* The title of the local library index no longer says "(preview)" in any language. The index has been a regular, always-on part of the app for a long time.
+
+### Floating player bar no longer cuts off the page
+
+**By [@circle3451](https://github.com/circle3451), PR [#1984](https://github.com/Psysonic/psysonic/pull/1984)**
+
+* With the floating player bar on, an empty strip hid the bottom of the page above the bar. Albums and other content now continue behind it, and the last row can still be scrolled into full view.
 
 
 ## [1.57.0]

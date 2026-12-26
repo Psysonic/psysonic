@@ -513,6 +513,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Navidrome — one player per device across updates and the cover cache (PR #1923)',
       'About — "Unleash Your Music" motto under the app name (PR #1937)',
       'Themes — optional spectrum analyzer in the home hero (PR #1960)',
+      'Music Network — Earlog scrobbling (PR #1988)',
     ],
   },
   {
@@ -639,6 +640,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Albums — sort by year (PR #1672)',
       'Labels tab — browse albums by record label (PR #1682)',
       'Touchpad swipe navigation and pinch-to-zoom covers (PR #1695)',
+      'Floating player bar — pages scroll behind it instead of being cut off (PR #1984)',
     ],
   },
   {

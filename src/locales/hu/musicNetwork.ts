@@ -40,6 +40,7 @@ export const musicNetwork = {
     malojaCompat: { desc: 'Saját üzemeltetésű Maloja az Audioscrobbler (GNU FM) API-ján keresztül.' },
     malojaListenbrainz: { desc: 'Saját üzemeltetésű Maloja a ListenBrainz-kompatibilis API-ján keresztül.' },
     koito: { desc: 'Saját üzemeltetésű hallgatáskövető a ListenBrainz-kompatibilis API-ján keresztül.' },
+    earlog: { desc: 'Saját üzemeltetésű scrobble-szerver a ListenBrainz-kompatibilis API-ján keresztül.' },
     customGnufm: { desc: 'Bármilyen saját üzemeltetésű GNU FM / Last.fm-kompatibilis példány.' },
   },
   fields: {
@@ -49,6 +50,9 @@ export const musicNetwork = {
     koitoUrl: 'Szerver URL',
     koitoToken: 'API-kulcs',
     koitoTokenHelp: 'Hozz létre egy API-kulcsot a Koito Beállítások → API Keys menüjében, majd illeszd be ide.',
+    earlogUrl: 'Szerver URL',
+    earlogToken: 'API-token',
+    earlogTokenHelp: 'Az Earlogban a Settings → Scrobbling alatt. A token csak egyszer, a létrehozásakor látható.',
     rockskySessionKey: 'Munkamenet-kulcs',
     rockskySessionKeyHelp: 'A Rocksky ezt a kulcsot csak a CLI-jén keresztül adja ki:\n1. npx -y @rocksky/cli@latest login your-handle\n2. cat ~/.rocksky/token.json\n3. Illeszd be ide a "token" értéket.',
     gnufmUrl: 'Szerver URL',

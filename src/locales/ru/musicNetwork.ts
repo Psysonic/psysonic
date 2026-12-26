@@ -40,6 +40,7 @@ export const musicNetwork = {
     malojaCompat: { desc: 'Самостоятельно размещённый Maloja через его Audioscrobbler-(GNU FM)-API.' },
     malojaListenbrainz: { desc: 'Самостоятельно размещённый Maloja через ListenBrainz-совместимый API.' },
     koito: { desc: 'Самостоятельно размещённый трекер прослушиваний через его ListenBrainz-совместимый API.' },
+    earlog: { desc: 'Самостоятельно размещённый сервер скробблинга через его ListenBrainz-совместимый API.' },
     customGnufm: { desc: 'Любой самостоятельно размещённый экземпляр, совместимый с GNU FM / Last.fm.' },
   },
   fields: {
@@ -49,6 +50,9 @@ export const musicNetwork = {
     koitoUrl: 'URL сервера',
     koitoToken: 'API-ключ',
     koitoTokenHelp: 'Создайте API-ключ в Koito в разделе «Настройки → API Keys» и вставьте его сюда.',
+    earlogUrl: 'URL сервера',
+    earlogToken: 'API-токен',
+    earlogTokenHelp: 'В Earlog в разделе Settings → Scrobbling. Токен показывается только один раз, при создании.',
     rockskySessionKey: 'Ключ сессии',
     rockskySessionKeyHelp: 'Rocksky выдаёт этот ключ только через свой CLI:\n1. npx -y @rocksky/cli@latest login ваш-handle\n2. cat ~/.rocksky/token.json\n3. Вставьте сюда значение "token".',
     gnufmUrl: 'URL сервера',

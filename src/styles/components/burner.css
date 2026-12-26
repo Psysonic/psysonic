@@ -122,6 +122,11 @@
   padding-right: var(--burner-gutter);
 }
 
+/* The burner frame does not scroll, so it has to end above the floating player. */
+.app-shell.floating-player:not([data-mobile]) .content-body.mainstage-inpage-split.burner-page {
+  padding-bottom: calc(var(--floating-player-reserve) + var(--space-4));
+}
+
 /* The commitment is acknowledged by the room opening, once, while both
    canvases are idle. */
 .burner-page[data-expanded="1"] {

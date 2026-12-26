@@ -404,7 +404,7 @@ export const settings = {
   libraryGridMaxColumnsPerfHint: '値を大きくすると 1 行に多くのタイルを詰められますが、非常に大きなライブラリや遅いデバイスではレイアウトと描画負荷が増えます。',
   libraryGridMaxColumnsRangeLabel: '最大列数 ({{min}}-{{max}})',
   libraryGridMaxColumnsDesc: 'アルバム、アーティスト、プレイリスト、ラジオ、オフラインなど、カードベースのライブラリ表示に適用されます。小さい値ではタイルが大きくなり、通常は CPU に優しくなります。',
-  libraryIndexTitle: 'ローカルライブラリインデックス (プレビュー)',
+  libraryIndexTitle: 'ローカルライブラリインデックス',
   libraryIndexDesc: '各サーバーのトラックデータベースをローカルに保持し、ブラウズと検索を高速化し、オフラインでも動作させます。初回同期は設定済みサーバーごとに実行され、オフラインサーバーは自動で再試行されます。',
   libraryIndexDeltaHint: 'バックグラウンド差分同期はバインド済みサーバーを 30 秒ごとに確認し、期限が来たら実行します。通常はライブラリサイズと負荷により 5-45 分ごとです。',
   libraryIndexEnable: 'ローカルライブラリインデックスを有効化',
