@@ -26,6 +26,16 @@ describe('renderPresetIcon', () => {
     }
   });
 
+  it('draws the five bars of the Earlog mark for the Earlog preset', () => {
+    const icon = getPreset('earlog')?.manifest.icon;
+    expect(icon).toBe('earlog');
+    const { container } = render(<>{renderPresetIcon(icon!, 20)}</>);
+    const svg = container.querySelector('svg');
+    expect(svg?.getAttribute('width')).toBe('20');
+    expect(svg?.getAttribute('fill')).toBe('currentColor');
+    expect(svg?.querySelectorAll('rect')).toHaveLength(5);
+  });
+
   it('keeps the generic globe for custom servers', () => {
     const { container } = render(<>{renderPresetIcon('custom')}</>);
     expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 24 24');

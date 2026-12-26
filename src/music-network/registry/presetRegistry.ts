@@ -17,6 +17,7 @@ import { listenbrainzPreset } from '../wires/listenbrainz/presets/listenbrainz';
 import { malojaListenbrainzPreset } from '../wires/listenbrainz/presets/malojaListenbrainz';
 import { malojaNativePreset } from '../wires/maloja/presets/malojaNative';
 import { koitoPreset } from '../wires/listenbrainz/presets/koito';
+import { earlogPreset } from '../wires/listenbrainz/presets/earlog';
 
 const PRESETS: readonly BuiltinPreset[] = [
   lastfmPreset,
@@ -29,6 +30,7 @@ const PRESETS: readonly BuiltinPreset[] = [
   malojaCompatPreset,
   malojaListenbrainzPreset,
   koitoPreset,
+  earlogPreset,
 ];
 
 const byId = new Map<PresetId, BuiltinPreset>(

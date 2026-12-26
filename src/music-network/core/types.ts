@@ -19,6 +19,7 @@ export type PresetId =
   | 'maloja_native'
   | 'maloja_listenbrainz'
   | 'koito'
+  | 'earlog'
   | 'custom_gnufm';
 
 /**

@@ -26,7 +26,7 @@ Everything below is **off by default** or runs only when you actively use the fe
 Psysonic can connect to one or more scrobble services in Settings → Integrations. Each service you connect is opt-in and independent; nothing is sent to a service you have not connected. Supported service classes:
 
 - **Audioscrobbler / GNU FM services** — Last.fm, Libre.fm, Rocksky (AT Protocol), and any self-hosted GNU FM-compatible instance
-- **ListenBrainz** — the public ListenBrainz.org service, or a self-hosted instance (e.g. Koito) via its ListenBrainz-compatible API
+- **ListenBrainz** — the public ListenBrainz.org service, or a self-hosted instance (e.g. Koito or Earlog) via its ListenBrainz-compatible API
 - **Maloja** — your own self-hosted Maloja server (native API or its ListenBrainz-compatible API)
 
 To each connected service, Psysonic may send:
