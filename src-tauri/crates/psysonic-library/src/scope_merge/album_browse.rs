@@ -187,7 +187,7 @@ pub(crate) fn list_albums_layer1_filtered(
                   SELECT track_winners.*, {ALBUM_PICK_KEY} AS _pick \
                   FROM track_winners \
                 ) GROUP BY album_dedup \
-             ) \
+             ) album_page \
              {deduped_order_sql} \
              LIMIT ? OFFSET ?"
         ),

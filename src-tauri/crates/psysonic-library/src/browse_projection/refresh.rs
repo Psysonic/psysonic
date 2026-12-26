@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) fn add_scope(
+pub(crate) fn add_scope(
     scopes: &mut HashSet<AlbumScope>,
     server_id: &str,
     library_id: Option<String>,
@@ -102,12 +102,14 @@ pub(crate) fn refresh_album_scopes(
     let mut insert = tx.prepare_cached(
         "INSERT INTO album_browse_projection ( \
            server_id, library_id, album_id, name, artist, artist_id, song_count, \
-           duration_sec, year, genre, cover_art_id, starred_at, synced_at, representative_track_id \
+           duration_sec, year, genre, cover_art_id, starred_at, synced_at, representative_track_id, \
+           created_at \
          ) \
          SELECT t.server_id, COALESCE(t.library_id, ''), t.album_id, MAX(t.album), \
                 MAX(COALESCE(NULLIF(TRIM(t.album_artist), ''), t.artist)), MAX(t.artist_id), \
                 COUNT(*), SUM(t.duration_sec), MAX(t.year), MAX(t.genre), MAX(t.cover_art_id), \
-                MAX(t.starred_at), MAX(t.synced_at), MIN(t.id) \
+                MAX(t.starred_at), MAX(t.synced_at), MIN(t.id), \
+                MIN(t.server_created_at) \
          FROM track t \
          WHERE t.server_id = ?1 AND COALESCE(t.library_id, '') = ?2 AND t.album_id = ?3 \
            AND t.deleted = 0 \
@@ -128,6 +130,26 @@ pub(crate) fn refresh_album_scopes(
     Ok(())
 }
 
+/// Re-read only the date added of `scopes`, for repairs that rewrite
+/// `track.server_created_at` in place and leave everything else alone.
+pub(crate) fn refresh_album_created_at(
+    tx: &Transaction<'_>,
+    scopes: &HashSet<AlbumScope>,
+) -> rusqlite::Result<()> {
+    let mut update = tx.prepare_cached(
+        "UPDATE album_browse_projection SET created_at = ( \
+           SELECT MIN(t.server_created_at) FROM track t \
+           WHERE t.server_id = ?1 AND COALESCE(t.library_id, '') = ?2 AND t.album_id = ?3 \
+             AND t.deleted = 0 \
+         ) \
+         WHERE server_id = ?1 AND library_id = ?2 AND album_id = ?3",
+    )?;
+    for (server_id, library_id, album_id) in scopes {
+        update.execute(params![server_id, library_id, album_id])?;
+    }
+    Ok(())
+}
+
 /// Full resync can tombstone arbitrary old rows, so rebuild one server's compact
 /// projection after its orphan sweep instead of leaving deleted albums visible.
 pub(crate) fn rebuild_server(tx: &Transaction<'_>, server_id: &str) -> rusqlite::Result<()> {
@@ -138,12 +160,14 @@ pub(crate) fn rebuild_server(tx: &Transaction<'_>, server_id: &str) -> rusqlite:
     tx.execute(
         "INSERT INTO album_browse_projection ( \
            server_id, library_id, album_id, name, artist, artist_id, song_count, \
-           duration_sec, year, genre, cover_art_id, starred_at, synced_at, representative_track_id \
+           duration_sec, year, genre, cover_art_id, starred_at, synced_at, representative_track_id, \
+           created_at \
          ) \
          SELECT t.server_id, COALESCE(t.library_id, ''), t.album_id, MAX(t.album), \
                 MAX(COALESCE(NULLIF(TRIM(t.album_artist), ''), t.artist)), MAX(t.artist_id), \
                 COUNT(*), SUM(t.duration_sec), MAX(t.year), MAX(t.genre), MAX(t.cover_art_id), \
-                MAX(t.starred_at), MAX(t.synced_at), MIN(t.id) \
+                MAX(t.starred_at), MAX(t.synced_at), MIN(t.id), \
+                MIN(t.server_created_at) \
          FROM track t \
          WHERE t.server_id = ?1 AND t.deleted = 0 AND t.album_id IS NOT NULL AND t.album_id != '' \
          GROUP BY t.server_id, COALESCE(t.library_id, ''), t.album_id",

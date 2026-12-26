@@ -15,6 +15,8 @@ import {
   useAlbumBrowseSessionStore,
 } from '@/features/album/store/albumBrowseSessionStore';
 import type { AlbumBrowseSort } from '@/lib/library/browseTextSearch';
+import { serverListSort } from '@/lib/library/albumBrowseSort';
+import { useLibraryIndexStore } from '@/store/libraryIndexStore';
 import { shouldRestoreAlbumBrowseSession } from '@/lib/navigation/albumDetailNavigation';
 import { useLiveSearchScopeStore } from '@/store/liveSearchScopeStore';
 
@@ -75,7 +77,10 @@ export function useAlbumBrowseFilters(
 ) {
   const navigationType = useNavigationType();
   const location = useLocation();
-  const sort = useAlbumBrowseSessionStore(s => albumBrowseSortForServer(s.sortByServer, serverId));
+  const storedSort = useAlbumBrowseSessionStore(s => albumBrowseSortForServer(s.sortByServer, serverId));
+  const indexEnabled = useLibraryIndexStore(s => s.isIndexEnabled(serverId));
+  // Show the order the page can deliver, so the arrow never disagrees with the list.
+  const sort = indexEnabled ? storedSort : serverListSort(storedSort);
   const setBrowseSort = useAlbumBrowseSessionStore(s => s.setSort);
 
   const [selectedGenres, setSelectedGenres] = useState<string[]>(() =>

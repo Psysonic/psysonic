@@ -4,6 +4,7 @@ export const albums = {
   sortByArtist: 'A–Ω (Καλλιτέχνης)',
   sortByArtistYear: 'Καλλιτέχνης → Έτος',
   sortByYear: 'Έτος',
+  sortByDateAdded: 'Ημ/νια προσθήκης',
   sortNewest: 'Νεότερο πρώτα',
   sortRandom: 'Τυχαίο',
   yearFrom: 'Από',

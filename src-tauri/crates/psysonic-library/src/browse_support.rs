@@ -91,6 +91,21 @@ pub(crate) fn overlay_album_starred_at_rows(
     }
 }
 
+/// SQL for when an album arrived, for ordering a browse by date added.
+/// `server_id` and `album_id` name the outer query's qualified columns.
+///
+/// The same figure [`overlay_album_artist_links`] puts on the card: the earliest
+/// track of the complete physical album, whatever the browse filtered out.
+/// Aggregating the query's own rows instead could sort a genre or lossless page
+/// by a date the user does not see.
+pub(crate) fn album_created_at_sql(server_id: &str, album_id: &str) -> String {
+    format!(
+        "(SELECT MIN(added.server_created_at) FROM track added \
+          WHERE added.server_id = {server_id} AND added.album_id = {album_id} \
+            AND added.deleted = 0)"
+    )
+}
+
 /// Resolve which entity each album card's credit links to, read back from the
 /// **complete physical album** `(server_id, album_id)` instead of one representative
 /// track.

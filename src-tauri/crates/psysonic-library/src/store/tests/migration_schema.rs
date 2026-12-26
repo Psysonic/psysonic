@@ -2,8 +2,8 @@ use rusqlite::{params, Connection};
 
 use super::super::migrations::{
     ensure_additive_schema, ensure_entity_user_rating_schema, ensure_genre_tags_schema,
-    run_migrations, run_migrations_with, MigrationOutcome, INITIAL_SQL,
-    LIBRARY_DB_MIN_COMPATIBLE_VERSION, LIBRARY_DB_SCHEMA_VERSION, MIGRATIONS,
+    ensure_scope_browse_projection_schema, run_migrations, run_migrations_with, MigrationOutcome,
+    INITIAL_SQL, LIBRARY_DB_MIN_COMPATIBLE_VERSION, LIBRARY_DB_SCHEMA_VERSION, MIGRATIONS,
     MIGRATION_012_TRACK_GENRE_LEGACY, MIGRATION_013_ARTIST_ARTWORK_LOOKUP,
     MIGRATION_014_ARTIST_NAME_SORT,
 };
@@ -868,4 +868,60 @@ fn migration_019_creates_mainstage_rating_and_lossless_schema_idempotently() {
         })
         .unwrap();
     assert_eq!(index_count, 1);
+}
+
+#[test]
+fn migration_035_dates_the_album_rows_of_a_version_34_database() {
+    let conn = Connection::open_in_memory().unwrap();
+    let through_34 = MIGRATIONS
+        .iter()
+        .copied()
+        .filter(|(version, _)| *version <= 34)
+        .collect::<Vec<_>>();
+    run_migrations_with(
+        &conn,
+        &through_34,
+        LIBRARY_DB_MIN_COMPATIBLE_VERSION,
+        no_op_hook,
+    )
+    .unwrap();
+    conn.execute_batch(
+        "INSERT INTO track (server_id, id, title, album, album_id, library_id, deleted, \
+           server_created_at, synced_at, raw_json) VALUES \
+           ('s1', 't1', 'T', 'A', 'a1', 'lib', 0, 500, 1, '{}'), \
+           ('s1', 't2', 'T', 'A', 'a1', 'lib', 0, 200, 1, '{}'), \
+           ('s1', 't3', 'T', 'A', 'a1', 'lib', 1, 100, 1, '{}'), \
+           ('s1', 't4', 'T', 'B', 'a2', NULL, 0, 300, 1, '{}'); \
+         INSERT INTO album_browse_projection (server_id, library_id, album_id, name, song_count, \
+           duration_sec, synced_at, representative_track_id) VALUES \
+           ('s1', 'lib', 'a1', 'A', 2, 0, 1, 't1'), \
+           ('s1', '', 'a2', 'B', 1, 0, 1, 't4');",
+    )
+    .unwrap();
+
+    run_migrations(&conn).unwrap();
+
+    let dates = conn
+        .prepare("SELECT created_at FROM album_browse_projection ORDER BY album_id")
+        .unwrap()
+        .query_map([], |row| row.get::<_, Option<i64>>(0))
+        .unwrap()
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .unwrap();
+    assert_eq!(dates, vec![Some(200), Some(300)]);
+}
+
+#[test]
+fn album_projection_recreated_on_open_has_the_date_added_column() {
+    let conn = Connection::open_in_memory().unwrap();
+    run_migrations(&conn).unwrap();
+    conn.execute("DROP TABLE album_browse_projection", [])
+        .unwrap();
+
+    ensure_scope_browse_projection_schema(&conn).unwrap();
+    // Healthy databases run this on every open.
+    ensure_scope_browse_projection_schema(&conn).unwrap();
+
+    conn.prepare("SELECT created_at FROM album_browse_projection")
+        .unwrap();
 }

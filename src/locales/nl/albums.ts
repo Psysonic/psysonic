@@ -4,6 +4,7 @@ export const albums = {
   sortByArtist: 'A–Z (Artiest)',
   sortByArtistYear: 'Artiest → Jaar',
   sortByYear: 'Jaar',
+  sortByDateAdded: 'Datum toegevoegd',
   sortNewest: 'Nieuwste eerst',
   sortRandom: 'Willekeurig',
   yearFrom: 'Van',

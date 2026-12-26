@@ -11,6 +11,7 @@ import {
   albumListFetchParams,
   albumListFetchType,
   isYearSort,
+  serverListSort,
   sortSubsonicAlbums,
 } from './albumBrowseSort';
 import type { AlbumBrowsePageResult, AlbumBrowseQuery } from './albumBrowseTypes';
@@ -80,22 +81,25 @@ export async function fetchAlbumBrowseNetwork(
     return { albums: data, hasMore: data.length === pageSize };
   }
 
+  // Pages must be re-sorted in the direction the server listed them, or each page
+  // would be flipped on its own.
+  const listQuery = { ...query, sort: serverListSort(query.sort) };
   const data = applyNetworkPostFilters(
     serverId
       ? await getAlbumListForServer(
           serverId,
-          albumListFetchType(query.sort),
+          albumListFetchType(listQuery.sort),
           pageSize,
           offset,
-          albumListFetchParams(query.sort),
+          albumListFetchParams(listQuery.sort),
         )
       : await getAlbumList(
-          albumListFetchType(query.sort),
+          albumListFetchType(listQuery.sort),
           pageSize,
           offset,
-          albumListFetchParams(query.sort),
+          albumListFetchParams(listQuery.sort),
         ),
-    query,
+    listQuery,
   );
   return { albums: data, hasMore: data.length === pageSize };
 }

@@ -3,6 +3,7 @@
 //! Uses the same subquery shape as lossless album browse (single SQL round-trip,
 //! LIMIT/OFFSET on grouped rows) instead of the heavier Advanced Search builder.
 
+use crate::browse_support::album_created_at_sql;
 use crate::dto::{
     multi_library_merge_enabled, ordered_library_scope_pairs, LibraryAlbumDto,
     LibraryGenreAlbumsRequest, LibraryGenreAlbumsResponse, LibraryScopePair, LibrarySortClause,
@@ -26,6 +27,7 @@ fn genre_album_order_sql(sort: &[LibrarySortClause]) -> String {
             "name" => "COALESCE(a.name, la.album_name) COLLATE NOCASE".to_string(),
             "artist" => format!("COALESCE(a.artist, {la_artist}) COLLATE NOCASE"),
             "year" => "COALESCE(a.year, la.year)".to_string(),
+            "created" => album_created_at_sql("la.server_id", "la.album_id"),
             _ => continue,
         };
         let dir = match s.dir {
@@ -236,6 +238,7 @@ fn genre_multi_scope_order_sql(sort: &[LibrarySortClause]) -> String {
             "name" => "name COLLATE NOCASE".to_string(),
             "artist" => "artist COLLATE NOCASE".to_string(),
             "year" => "year".to_string(),
+            "created" => album_created_at_sql("ranked.server_id", "ranked.album_id"),
             _ => continue,
         };
         let dir = match s.dir {

@@ -92,3 +92,23 @@ describe('fetchAlbumBrowseNetwork year sorts', () => {
     expect(second.hasMore).toBe(false);
   });
 });
+
+describe('fetchAlbumBrowseNetwork date added sorts', () => {
+  it.each(['byDateAddedDesc', 'byDateAdded'] as const)(
+    'keeps the newest-first server order across pages for %s',
+    async sort => {
+      const newest = [4, 3, 2, 1].map(day =>
+        ({ id: `d${day}`, name: `d${day}`, artist: 'Artist', created: `2024-01-0${day}T00:00:00Z` }) as SubsonicAlbum);
+      getAlbumListMock.mockReset();
+      getAlbumListMock.mockImplementation(
+        async (_type: string, size: number, offset: number) => newest.slice(offset, offset + size),
+      );
+
+      const first = await fetchAlbumBrowseNetwork(query({ sort }), 0, 2, 'srv');
+      const second = await fetchAlbumBrowseNetwork(query({ sort }), 2, 2, 'srv');
+
+      expect([...first.albums, ...second.albums].map(a => a.id)).toEqual(['d4', 'd3', 'd2', 'd1']);
+      expect(getAlbumListMock).toHaveBeenCalledWith('newest', 2, 0, {});
+    },
+  );
+});

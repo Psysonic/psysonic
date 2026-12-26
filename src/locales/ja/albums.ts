@@ -4,6 +4,7 @@ export const albums = {
   sortByArtist: 'A-Z (アーティスト)',
   sortByArtistYear: 'アーティスト → 年',
   sortByYear: '年',
+  sortByDateAdded: '追加日',
   sortNewest: '新しい順',
   sortRandom: 'ランダム',
   yearFrom: '開始',

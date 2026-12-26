@@ -436,7 +436,8 @@ fn same_server_occurrence_ranks_survive_across_cursor_pages() {
     );
 }
 
-fn year_request(
+fn number_first_request(
+    field: &str,
     scopes: Vec<LibraryScopePair>,
     dir: crate::dto::SortDir,
     limit: u32,
@@ -450,7 +451,7 @@ fn year_request(
         entity: LibraryScopeBrowseEntity::Album,
         scopes,
         sort: vec![
-            clause("year", dir),
+            clause(field, dir),
             clause("artist", crate::dto::SortDir::Asc),
             clause("name", crate::dto::SortDir::Asc),
         ],
@@ -480,8 +481,16 @@ fn insert_dated_projection(
         .unwrap();
 }
 
-/// Walks every cursor page of a year sort over two merged servers.
 fn year_pages(store: &LibraryStore, dir: crate::dto::SortDir) -> Vec<Vec<String>> {
+    number_first_pages(store, "year", dir)
+}
+
+/// Walks every cursor page of a sort led by `field` over two merged servers.
+fn number_first_pages(
+    store: &LibraryStore,
+    field: &str,
+    dir: crate::dto::SortDir,
+) -> Vec<Vec<String>> {
     let scopes = vec![
         LibraryScopePair {
             server_id: "a".into(),
@@ -495,7 +504,11 @@ fn year_pages(store: &LibraryStore, dir: crate::dto::SortDir) -> Vec<Vec<String>
     let mut pages = Vec::new();
     let mut cursor = None;
     loop {
-        let page = browse(store, &year_request(scopes.clone(), dir, 2, cursor)).unwrap();
+        let page = browse(
+            store,
+            &number_first_request(field, scopes.clone(), dir, 2, cursor),
+        )
+        .unwrap();
         pages.push(page.albums.iter().map(|album| album.id.clone()).collect());
         if !page.has_more {
             return pages;
@@ -539,6 +552,55 @@ fn year_sort_pages_newest_first_keeping_same_year_ties_ascending() {
             vec!["b-2010", "b-1999-abba"],
             vec!["a-1999-alpha", "a-1999-zed"],
             vec!["b-1980", "a-untagged"],
+        ],
+    );
+}
+
+fn insert_added_projection(
+    store: &LibraryStore,
+    server_id: &str,
+    album_id: &str,
+    name: &str,
+    artist: &str,
+    created_at: Option<i64>,
+) {
+    insert_dated_projection(store, server_id, album_id, name, artist, None);
+    store
+        .with_conn_mut("test.scope_browse.created_seed", |conn| {
+            conn.execute(
+                "UPDATE album_browse_projection SET created_at = ?1 \
+                 WHERE server_id = ?2 AND album_id = ?3",
+                rusqlite::params![created_at, server_id, album_id],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
+fn date_added_sort_pages_both_ways_across_servers() {
+    let store = LibraryStore::open_in_memory();
+    insert_added_projection(&store, "a", "a-300-zed", "Zed", "Beta", Some(300));
+    insert_added_projection(&store, "b", "b-300-abba", "Arrival", "abba", Some(300));
+    insert_added_projection(&store, "a", "a-300-alpha", "Alpha", "Beta", Some(300));
+    insert_added_projection(&store, "b", "b-400", "Later", "Gamma", Some(400));
+    insert_added_projection(&store, "a", "a-undated", "Unknown", "Delta", None);
+    insert_added_projection(&store, "b", "b-100", "Early", "Omega", Some(100));
+
+    assert_eq!(
+        number_first_pages(&store, "created", crate::dto::SortDir::Desc),
+        vec![
+            vec!["b-400", "b-300-abba"],
+            vec!["a-300-alpha", "a-300-zed"],
+            vec!["b-100", "a-undated"],
+        ],
+    );
+    assert_eq!(
+        number_first_pages(&store, "created", crate::dto::SortDir::Asc),
+        vec![
+            vec!["a-undated", "b-100"],
+            vec!["b-300-abba", "a-300-alpha"],
+            vec!["a-300-zed", "b-400"],
         ],
     );
 }
