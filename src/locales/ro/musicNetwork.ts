@@ -40,6 +40,7 @@ export const musicNetwork = {
     malojaCompat: { desc: 'Maloja auto-găzduit prin API-ul său Audioscrobbler (GNU FM).' },
     malojaListenbrainz: { desc: 'Maloja auto-găzduit prin API-ul său compatibil ListenBrainz.' },
     koito: { desc: 'Tracker de ascultări auto-găzduit prin API-ul său compatibil ListenBrainz.' },
+    earlog: { desc: 'Server de scrobbling auto-găzduit prin API-ul său compatibil ListenBrainz.' },
     customGnufm: { desc: 'Orice instanță auto-găzduită compatibilă GNU FM / Last.fm.' },
   },
   fields: {
@@ -49,6 +50,9 @@ export const musicNetwork = {
     koitoUrl: 'URL server',
     koitoToken: 'Cheie API',
     koitoTokenHelp: 'Generează o cheie API în Koito la Setări → API Keys, apoi lipește-o aici.',
+    earlogUrl: 'URL server',
+    earlogToken: 'Token API',
+    earlogTokenHelp: 'În Earlog, la Settings → Scrobbling. Tokenul este afișat o singură dată, la creare.',
     rockskySessionKey: 'Cheie de sesiune',
     rockskySessionKeyHelp: 'Rocksky emite această cheie doar prin CLI-ul său:\n1. npx -y @rocksky/cli@latest login handle-ul-tău\n2. cat ~/.rocksky/token.json\n3. Lipește aici valoarea "token".',
     gnufmUrl: 'URL server',

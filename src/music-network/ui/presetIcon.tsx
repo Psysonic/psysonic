@@ -1,5 +1,6 @@
 import { Globe, Radio, Server, Music2, Headphones } from 'lucide-react';
 import LastfmIcon from '@/ui/LastfmIcon';
+import EarlogIcon from '@/ui/EarlogIcon';
 import SonosphereIcon from '@/ui/SonosphereIcon';
 import type { PresetIcon } from '../contracts/PresetManifest';
 
@@ -21,6 +22,8 @@ export function renderPresetIcon(icon: PresetIcon, size = 16): React.ReactNode {
       return <Radio size={size} />;
     case 'koito':
       return <Headphones size={size} />;
+    case 'earlog':
+      return <EarlogIcon size={size} />;
     case 'maloja':
       return <Server size={size} />;
     case 'custom':

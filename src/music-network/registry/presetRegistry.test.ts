@@ -10,6 +10,7 @@ describe('built-in preset catalogue', () => {
     const ids = listPresets().map(p => p.manifest.presetId).sort();
     expect(ids).toEqual([
       'custom_gnufm',
+      'earlog',
       'koito',
       'lastfm',
       'librefm',
