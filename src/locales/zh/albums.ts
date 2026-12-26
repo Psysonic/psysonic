@@ -4,6 +4,7 @@ export const albums = {
   sortByArtist: '按艺术家排序 (A-Z)',
   sortByArtistYear: '艺术家 → 年份',
   sortByYear: '年份',
+  sortByDateAdded: '添加日期',
   sortNewest: '最新优先',
   sortRandom: '随机排序',
   yearFrom: '从',

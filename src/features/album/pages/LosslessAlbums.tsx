@@ -42,7 +42,7 @@ import {
   sortSubsonicAlbums,
   type AlbumBrowseSort,
 } from '@/lib/library/browseTextSearch';
-import { pickedSort, yearSortOption } from '@/lib/library/albumBrowseSort';
+import { dateAddedSortOption, pickedSort, yearSortOption } from '@/lib/library/albumBrowseSort';
 import { useOfflineLocalLibrarySyncRevision } from '@/store/offlineLocalLibrarySyncRevision';
 
 /** Local index page size — SQLite is cheap; larger pages than the network walk. */
@@ -110,6 +110,7 @@ export default function LosslessAlbums() {
     { value: 'alphabeticalByName', label: t('albums.sortByName') },
     { value: 'alphabeticalByArtist', label: t('albums.sortByArtist') },
     yearSortOption(sort, t('albums.sortByYear')),
+    dateAddedSortOption(sort, t('albums.sortByDateAdded')),
   ];
 
   const mainstageHeaderTight = useMainstageInpageHeaderTight(scrollBodyEl, [

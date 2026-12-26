@@ -7,6 +7,8 @@ enum AlbumSort {
     ArtistYear,
     Year,
     YearDesc,
+    Created,
+    CreatedDesc,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -21,6 +23,7 @@ struct AlbumCursorPosition {
     name: String,
     artist: String,
     year: i64,
+    created_at: i64,
     album_id: String,
 }
 
@@ -41,6 +44,7 @@ struct AlbumCandidate {
     cover_art_id: Option<String>,
     starred_at: Option<i64>,
     synced_at: i64,
+    created_at: Option<i64>,
 }
 
 fn album_sort(sort: &[LibrarySortClause]) -> Result<AlbumSort, String> {
@@ -54,6 +58,13 @@ fn album_sort(sort: &[LibrarySortClause]) -> Result<AlbumSort, String> {
                 AlbumSort::YearDesc
             } else {
                 AlbumSort::Year
+            })
+        }
+        ["created"] | ["created", "artist"] | ["created", "artist", "name"] => {
+            Ok(if matches!(sort[0].dir, crate::dto::SortDir::Desc) {
+                AlbumSort::CreatedDesc
+            } else {
+                AlbumSort::Created
             })
         }
         _ => Err("unsupported scope browse album sort".into()),
@@ -77,6 +88,12 @@ fn order_sql(sort: AlbumSort) -> &'static str {
         AlbumSort::YearDesc => {
             "COALESCE(year, 0) DESC, COALESCE(artist, '') COLLATE NOCASE ASC, name COLLATE NOCASE ASC, album_id ASC"
         }
+        AlbumSort::Created => {
+            "COALESCE(created_at, 0) ASC, COALESCE(artist, '') COLLATE NOCASE ASC, name COLLATE NOCASE ASC, album_id ASC"
+        }
+        AlbumSort::CreatedDesc => {
+            "COALESCE(created_at, 0) DESC, COALESCE(artist, '') COLLATE NOCASE ASC, name COLLATE NOCASE ASC, album_id ASC"
+        }
     }
 }
 
@@ -86,12 +103,18 @@ fn candidate_cmp(sort: AlbumSort, a: &AlbumCandidate, b: &AlbumCandidate) -> Ord
     let by_artist =
         || fold(a.artist.as_deref().unwrap_or("")).cmp(&fold(b.artist.as_deref().unwrap_or("")));
     let by_year = || a.year.unwrap_or(0).cmp(&b.year.unwrap_or(0));
+    let by_created = || a.created_at.unwrap_or(0).cmp(&b.created_at.unwrap_or(0));
     let order = match sort {
         AlbumSort::Name => by_name().then_with(by_artist),
         AlbumSort::Artist => by_artist().then_with(by_name),
         AlbumSort::ArtistYear => by_artist().then_with(by_year).then_with(by_name),
         AlbumSort::Year => by_year().then_with(by_artist).then_with(by_name),
         AlbumSort::YearDesc => by_year().reverse().then_with(by_artist).then_with(by_name),
+        AlbumSort::Created => by_created().then_with(by_artist).then_with(by_name),
+        AlbumSort::CreatedDesc => by_created()
+            .reverse()
+            .then_with(by_artist)
+            .then_with(by_name),
     };
     order
         .then_with(|| a.priority.cmp(&b.priority))
@@ -142,6 +165,7 @@ fn cursor_position(candidate: &AlbumCandidate) -> AlbumCursorPosition {
         name: candidate.name.clone(),
         artist: candidate.artist.clone().unwrap_or_default(),
         year: candidate.year.unwrap_or(0),
+        created_at: candidate.created_at.unwrap_or(0),
         album_id: candidate.album_id.clone(),
     }
 }
@@ -183,22 +207,43 @@ fn seek_sql(sort: AlbumSort, position: Option<&AlbumCursorPosition>) -> (String,
                 SqlValue::Text(position.album_id.clone()),
             ],
         ),
-        AlbumSort::Year | AlbumSort::YearDesc => (
-            format!(
-                "AND (COALESCE(year, 0) {} ? OR (COALESCE(year, 0) = ? AND (COALESCE(artist, '') COLLATE NOCASE > ? OR (COALESCE(artist, '') COLLATE NOCASE = ? AND (name COLLATE NOCASE > ? OR (name COLLATE NOCASE = ? AND album_id > ?))))))",
-                if sort == AlbumSort::YearDesc { "<" } else { ">" },
-            ),
-            vec![
-                SqlValue::Integer(position.year),
-                SqlValue::Integer(position.year),
-                SqlValue::Text(position.artist.clone()),
-                SqlValue::Text(position.artist.clone()),
-                SqlValue::Text(position.name.clone()),
-                SqlValue::Text(position.name.clone()),
-                SqlValue::Text(position.album_id.clone()),
-            ],
+        AlbumSort::Year | AlbumSort::YearDesc => number_first_seek_sql(
+            "year",
+            sort == AlbumSort::YearDesc,
+            position.year,
+            position,
+        ),
+        AlbumSort::Created | AlbumSort::CreatedDesc => number_first_seek_sql(
+            "created_at",
+            sort == AlbumSort::CreatedDesc,
+            position.created_at,
+            position,
         ),
     }
+}
+
+/// Seek for the sorts led by one numeric `column`, then artist and title.
+fn number_first_seek_sql(
+    column: &str,
+    descending: bool,
+    value: i64,
+    position: &AlbumCursorPosition,
+) -> (String, Vec<SqlValue>) {
+    (
+        format!(
+            "AND (COALESCE({column}, 0) {} ? OR (COALESCE({column}, 0) = ? AND (COALESCE(artist, '') COLLATE NOCASE > ? OR (COALESCE(artist, '') COLLATE NOCASE = ? AND (name COLLATE NOCASE > ? OR (name COLLATE NOCASE = ? AND album_id > ?))))))",
+            if descending { "<" } else { ">" },
+        ),
+        vec![
+            SqlValue::Integer(value),
+            SqlValue::Integer(value),
+            SqlValue::Text(position.artist.clone()),
+            SqlValue::Text(position.artist.clone()),
+            SqlValue::Text(position.name.clone()),
+            SqlValue::Text(position.name.clone()),
+            SqlValue::Text(position.album_id.clone()),
+        ],
+    )
 }
 
 fn query_scope_candidates(
@@ -217,7 +262,7 @@ fn query_scope_candidates(
     };
     let sql = format!(
         "SELECT server_id, library_id, album_id, identity_key, name, artist, artist_id, song_count, \
-                 duration_sec, year, genre, cover_art_id, starred_at, synced_at \
+                 duration_sec, year, genre, cover_art_id, starred_at, synced_at, created_at \
          FROM album_browse_projection \
          WHERE server_id = ? {library_filter} {seek} \
          ORDER BY {} LIMIT ?",
@@ -249,6 +294,7 @@ fn query_scope_candidates(
                     cover_art_id: row.get(11)?,
                     starred_at: row.get(12)?,
                     synced_at: row.get(13)?,
+                    created_at: row.get(14)?,
                 })
             })?;
             rows.collect::<rusqlite::Result<Vec<_>>>()

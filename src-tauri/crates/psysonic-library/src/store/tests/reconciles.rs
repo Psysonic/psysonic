@@ -978,3 +978,36 @@ fn native_strong_keys_backfill_is_not_part_of_database_open() {
         .expect("strong-key marker count");
     assert_eq!(marker_count, 0);
 }
+
+#[test]
+fn track_timestamp_backfill_redates_the_album_row() {
+    let store = LibraryStore::open_in_memory();
+    store
+        .with_conn_mut("test.seed_album_redate", |conn| {
+            conn.execute_batch(
+                "INSERT INTO track (server_id, id, title, album, album_id, library_id, deleted, \
+                   synced_at, raw_json) VALUES ('s1', 't1', 'T', 'A', 'a1', 'lib', 0, 1, \
+                   '{\"createdAt\":\"2024-01-01T00:00:00-07:00\"}'); \
+                 INSERT INTO album_browse_projection (server_id, library_id, album_id, name, \
+                   song_count, duration_sec, synced_at, representative_track_id) \
+                   VALUES ('s1', 'lib', 'a1', 'A', 1, 0, 1, 't1');",
+            )
+        })
+        .unwrap();
+
+    assert_eq!(
+        store.run_track_timestamp_backfill_batch().unwrap(),
+        TrackTimestampBackfillStep::Pending
+    );
+
+    let created_at: Option<i64> = store
+        .with_read_conn(|conn| {
+            conn.query_row(
+                "SELECT created_at FROM album_browse_projection",
+                [],
+                |row| row.get(0),
+            )
+        })
+        .unwrap();
+    assert_eq!(created_at, Some(1_704_092_400_000));
+}

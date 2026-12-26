@@ -259,3 +259,51 @@ fn list_albums_by_atomic_genre_from_compound_tag() {
     .unwrap();
     assert_eq!(noise.total, Some(1));
 }
+
+#[test]
+fn genre_albums_sort_by_date_added_with_and_without_a_scope() {
+    let store = LibraryStore::open_in_memory();
+    let added = |id: &str, album: &str, at: i64| {
+        let mut row = track("s1", id, album, "Rock");
+        row.server_created_at = Some(at);
+        row
+    };
+    TrackRepository::new(&store)
+        .upsert_batch(&[
+            added("t1", "alpha", 100),
+            added("t2", "bravo", 300),
+            added("t3", "charlie", 200),
+        ])
+        .unwrap();
+    let scope = LibraryScopePair {
+        server_id: "s1".into(),
+        library_id: Some("lib1".into()),
+    };
+    for library_scopes in [None, Some(vec![scope])] {
+        for (dir, expected) in [
+            (SortDir::Desc, ["bravo", "charlie", "alpha"]),
+            (SortDir::Asc, ["alpha", "charlie", "bravo"]),
+        ] {
+            let page = list_albums_by_genre(
+                &store,
+                &LibraryGenreAlbumsRequest {
+                    server_id: "s1".into(),
+                    genre: "Rock".into(),
+                    library_scope: None,
+                    library_scopes: library_scopes.clone(),
+                    sort: vec![LibrarySortClause {
+                        field: "created".into(),
+                        dir,
+                    }],
+                    limit: 10,
+                    offset: 0,
+                    include_total: false,
+                    count_only: false,
+                },
+            )
+            .unwrap();
+            let ids: Vec<&str> = page.albums.iter().map(|album| album.id.as_str()).collect();
+            assert_eq!(ids, expected);
+        }
+    }
+}

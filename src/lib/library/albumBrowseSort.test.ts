@@ -4,8 +4,11 @@ import {
   albumListFetchParams,
   albumListFetchType,
   albumSortClauses,
+  dateAddedSortOption,
+  nextDateAddedSort,
   nextYearSort,
   pickedSort,
+  serverListSort,
   sortSubsonicAlbums,
   yearSortOption,
 } from './albumBrowseSort';
@@ -188,5 +191,50 @@ describe('year sort toggle', () => {
     expect(pickedSort('byYearDesc', 'byYearDesc')).toBe('byYear');
     expect(pickedSort('byYear', 'byYear')).toBe('byYearDesc');
     expect(pickedSort('byYear', 'alphabeticalByArtist')).toBe('alphabeticalByArtist');
+  });
+});
+
+describe('date added sort', () => {
+  const added = (artist: string, name: string, created?: string): SubsonicAlbum =>
+    ({ ...album(artist, name), created }) as SubsonicAlbum;
+
+  it('sorts the local index by date added in both directions, then artist and title', () => {
+    const ties = [{ field: 'artist', dir: 'asc' }, { field: 'name', dir: 'asc' }];
+    expect(albumSortClauses('byDateAdded')).toEqual([{ field: 'created', dir: 'asc' }, ...ties]);
+    expect(albumSortClauses('byDateAddedDesc')).toEqual([{ field: 'created', dir: 'desc' }, ...ties]);
+  });
+
+  it('fetches the newest list, which the server only offers newest first', () => {
+    expect(albumListFetchType('byDateAddedDesc')).toBe('newest');
+    expect(albumListFetchParams('byDateAddedDesc')).toEqual({});
+    expect(serverListSort('byDateAdded')).toBe('byDateAddedDesc');
+    expect(serverListSort('byYear')).toBe('byYear');
+  });
+
+  it('compares instants, not timestamp text, and puts undated albums at the old end', () => {
+    const input = [
+      added('Artist B', 'Same', '2024-05-01T10:00:00Z'),
+      added('Artist A', 'Undated'),
+      added('Artist A', 'Same', '2024-05-01T12:00:00+02:00'),
+      added('Artist A', 'Latest', '2025-01-01T00:00:00Z'),
+    ];
+    const names = (sort: 'byDateAdded' | 'byDateAddedDesc') =>
+      sortSubsonicAlbums(input, sort).map(a => `${a.artist} - ${a.name}`);
+    expect(names('byDateAddedDesc')).toEqual([
+      'Artist A - Latest', 'Artist A - Same', 'Artist B - Same', 'Artist A - Undated',
+    ]);
+    expect(names('byDateAdded')).toEqual([
+      'Artist A - Undated', 'Artist A - Same', 'Artist B - Same', 'Artist A - Latest',
+    ]);
+  });
+
+  it('starts newest first and flips when picked again, independently of year', () => {
+    expect(nextDateAddedSort('byYearDesc')).toBe('byDateAddedDesc');
+    expect(nextDateAddedSort('byDateAddedDesc')).toBe('byDateAdded');
+    expect(pickedSort('byDateAddedDesc', 'byDateAddedDesc')).toBe('byDateAdded');
+    expect(pickedSort('byYearDesc', 'byDateAddedDesc')).toBe('byDateAddedDesc');
+    expect(pickedSort('byDateAdded', 'byYearDesc')).toBe('byYearDesc');
+    expect(dateAddedSortOption('byYear', 'Added')).toEqual({ value: 'byDateAddedDesc', label: 'Added ↓' });
+    expect(dateAddedSortOption('byDateAdded', 'Added')).toEqual({ value: 'byDateAdded', label: 'Added ↑' });
   });
 });

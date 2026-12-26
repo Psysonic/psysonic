@@ -10,7 +10,7 @@ use super::reconciles::{
 ///
 /// Migration checklist (wiring, data backfill, open/swap path):
 /// psysonic-workdocs `ai/agent-rules/08-library-db-migrations.md`.
-pub const LIBRARY_DB_SCHEMA_VERSION: i64 = 34;
+pub const LIBRARY_DB_SCHEMA_VERSION: i64 = 35;
 
 /// Lowest applied schema version the current code can advance from purely
 /// additively. If a DB carries a version below this, the breaking-bump hook
@@ -91,6 +91,9 @@ pub(crate) const MIGRATION_033_TRACK_LABEL_KEY: &str =
 /// Version 34: album-level original and edition release years from `getAlbumList2`.
 pub(crate) const MIGRATION_034_ALBUM_RELEASE_YEAR: &str =
     include_str!("../../migrations/034_album_release_year.sql");
+/// Version 35: date-added sort key on the materialized album rows.
+pub(crate) const MIGRATION_035_ALBUM_PROJECTION_CREATED_AT: &str =
+    include_str!("../../migrations/035_album_projection_created_at.sql");
 const TRACK_LABEL_SCHEMA: &str = include_str!("track_label_schema.sql");
 
 /// Embedded migrations. Ordered ascending by `version`; the runner sorts
@@ -120,6 +123,7 @@ pub(super) const MIGRATIONS: &[(i64, &str)] = &[
     (32, MIGRATION_032_TRACK_LABEL),
     (33, MIGRATION_033_TRACK_LABEL_KEY),
     (34, MIGRATION_034_ALBUM_RELEASE_YEAR),
+    (35, MIGRATION_035_ALBUM_PROJECTION_CREATED_AT),
 ];
 
 /// Additive schema invariants that can be restored without rewriting user data.
@@ -397,7 +401,26 @@ pub(crate) fn ensure_entity_user_rating_schema(conn: &Connection) -> rusqlite::R
 }
 
 pub(crate) fn ensure_scope_browse_projection_schema(conn: &Connection) -> rusqlite::Result<()> {
-    conn.execute_batch(MIGRATION_020_SCOPE_BROWSE_PROJECTION)
+    conn.execute_batch(MIGRATION_020_SCOPE_BROWSE_PROJECTION)?;
+    // A table recreated here starts at its version 20 shape.
+    ensure_album_projection_created_at(conn)
+}
+
+/// Add and fill `album_browse_projection.created_at` when it is missing. One
+/// transaction, so a crash cannot leave the column in place but empty.
+fn ensure_album_projection_created_at(conn: &Connection) -> rusqlite::Result<()> {
+    let column_exists: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('album_browse_projection') \
+         WHERE name = 'created_at')",
+        [],
+        |row| row.get(0),
+    )?;
+    if column_exists {
+        return Ok(());
+    }
+    let tx = conn.unchecked_transaction()?;
+    tx.execute_batch(MIGRATION_035_ALBUM_PROJECTION_CREATED_AT)?;
+    tx.commit()
 }
 
 pub(crate) fn ensure_composer_browse_projection_schema(conn: &Connection) -> rusqlite::Result<()> {
@@ -529,6 +552,12 @@ pub(crate) fn run_migrations_with(
             // Only the mood repair belongs to version 31; later guards are
             // created by their own migration and by the open-time repair.
             ensure_additive_schema_guards(conn, &[&TRACK_MOOD_GUARD])?;
+            record_schema_migration(conn, version)?;
+            continue;
+        }
+        if version == 35 {
+            // Also recreates the table when a version-20 marker outlived it.
+            ensure_scope_browse_projection_schema(conn)?;
             record_schema_migration(conn, version)?;
             continue;
         }

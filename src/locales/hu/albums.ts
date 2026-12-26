@@ -4,6 +4,7 @@ export const albums = {
   sortByArtist: 'A–Z (előadó)',
   sortByArtistYear: 'Előadó → év',
   sortByYear: 'Év',
+  sortByDateAdded: 'Hozzáadás dátuma',
   sortNewest: 'Legújabb elöl',
   sortRandom: 'Véletlen',
   yearFrom: 'Ettől',

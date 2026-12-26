@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use rusqlite::{params, Connection, OptionalExtension};
 
 use super::LibraryStore;
@@ -105,7 +107,8 @@ fn reconcile_track_timestamp_backfill_batch(
     )?;
     let rows = {
         let mut stmt = conn.prepare(
-            "SELECT rowid, raw_json, server_created_at, server_updated_at \
+            "SELECT rowid, raw_json, server_created_at, server_updated_at, \
+                    server_id, library_id, album_id \
              FROM track WHERE rowid > ?1 ORDER BY rowid LIMIT ?2",
         )?;
         let rows = stmt
@@ -117,6 +120,9 @@ fn reconcile_track_timestamp_backfill_batch(
                         row.get::<_, String>(1)?,
                         row.get::<_, Option<i64>>(2)?,
                         row.get::<_, Option<i64>>(3)?,
+                        row.get::<_, String>(4)?,
+                        row.get::<_, Option<String>>(5)?,
+                        row.get::<_, Option<String>>(6)?,
                     ))
                 },
             )?
@@ -133,7 +139,10 @@ fn reconcile_track_timestamp_backfill_batch(
     };
 
     let tx = conn.unchecked_transaction()?;
-    for (rowid, raw_json, server_created_at, server_updated_at) in rows {
+    let mut redated_albums = HashSet::new();
+    for (rowid, raw_json, server_created_at, server_updated_at, server_id, library_id, album_id) in
+        rows
+    {
         let Ok(raw) = serde_json::from_str::<serde_json::Value>(&raw_json) else {
             continue;
         };
@@ -149,7 +158,16 @@ fn reconcile_track_timestamp_backfill_batch(
                 params![rowid, repaired_created, repaired_updated],
             )?;
         }
+        if repaired_created.is_some() {
+            crate::browse_projection::add_scope(
+                &mut redated_albums,
+                &server_id,
+                library_id,
+                album_id,
+            );
+        }
     }
+    crate::browse_projection::refresh_album_created_at(&tx, &redated_albums)?;
     tx.execute(
         "UPDATE library_data_migration SET cursor_rowid = ?2 WHERE id = ?1",
         params![TRACK_TIMESTAMP_BACKFILL_RECONCILE_ID, last_rowid],

@@ -1,12 +1,13 @@
-use super::support::{req, scope_pair, scoped_track, track};
+use super::support::{clause, insert_album, req, scope_pair, scoped_track, track};
 use crate::advanced_search::{
     album_order_from_track_groups, deduped_album_order_sql, grouped_album_order_sql,
     run_advanced_search,
 };
 use crate::dto::{LibrarySortClause, SortDir};
-use crate::filter::EntityKind;
+use crate::filter::{EntityKind, FilterOp};
 use crate::repos::TrackRepository;
 use crate::store::LibraryStore;
+use serde_json::json;
 
 /// #1217: the album browse sorted by `MAX(t.artist)` — the raw *track* artist —
 /// while the row displays the *album* artist. On an album with featured guests
@@ -309,4 +310,103 @@ fn scoped_album_artist_year_sort_handles_sparse_album_artist_within_an_album() {
     // "Featured" displays as Alpha, so it belongs inside Alpha's year run —
     // not after "Other" under the feat credit.
     assert_eq!(names, vec!["Early", "Featured", "Late", "Other"]);
+}
+
+/// Date added orders by what the card shows: the earliest track of the whole
+/// album, even when that track is filtered out of the query, in every shape.
+#[test]
+fn album_date_added_sort_uses_the_whole_album_in_every_query_shape() {
+    let store = LibraryStore::open_in_memory();
+    let added = |server: &str, id: &str, album: &str, lib: &str, genre: &str, at: Option<i64>| {
+        let album_id = format!("al_{album}");
+        let genre = Some(genre);
+        let mut row = scoped_track(
+            server, id, id, "Artist", album, &album_id, lib, genre, None, None,
+        );
+        row.server_created_at = at;
+        row
+    };
+    TrackRepository::new(&store)
+        .upsert_batch(&[
+            // Old album with a late Rock track: must not count as new.
+            added("s1", "t1", "Old", "l1", "Jazz", Some(100)),
+            added("s1", "t2", "Old", "l1", "Rock", Some(900)),
+            added("s1", "t3", "Mid", "l1", "Rock", Some(500)),
+            added("s1", "t4", "New", "l2", "Rock", Some(700)),
+            added("s1", "t5", "Undated", "l1", "Rock", None),
+            added("s2", "t6", "Remote", "l1", "Rock", Some(600)),
+        ])
+        .unwrap();
+
+    let l1 = scope_pair("s1", "l1");
+    let l2 = scope_pair("s1", "l2");
+    let remote = scope_pair("s2", "l1");
+    let cases = [
+        (None, vec!["New", "Mid", "Old", "Undated"]),
+        (Some(vec![l1.clone()]), vec!["Mid", "Old", "Undated"]),
+        (
+            Some(vec![l1.clone(), l2.clone()]),
+            vec!["New", "Mid", "Old", "Undated"],
+        ),
+        (
+            Some(vec![l1, l2, remote]),
+            vec!["New", "Remote", "Mid", "Old", "Undated"],
+        ),
+    ];
+    for (scopes, newest_first) in cases {
+        for filtered in [false, true] {
+            for skip_totals in [false, true] {
+                for dir in [SortDir::Desc, SortDir::Asc] {
+                    let mut r = req("s1", &[EntityKind::Album]);
+                    r.library_scopes = scopes.clone();
+                    r.skip_totals = skip_totals;
+                    if filtered {
+                        r.filters = vec![clause("genre", FilterOp::Eq, Some(json!("Rock")), None)];
+                    }
+                    r.sort = vec![LibrarySortClause {
+                        field: "created".into(),
+                        dir,
+                    }];
+                    let resp = run_advanced_search(&store, &r).unwrap();
+                    let names: Vec<&str> = resp.albums.iter().map(|a| a.name.as_str()).collect();
+                    let mut expected = newest_first.clone();
+                    if matches!(dir, SortDir::Asc) {
+                        expected.reverse();
+                    }
+                    assert_eq!(
+                        names, expected,
+                        "scopes: {scopes:?}, filtered: {filtered}, skip_totals: {skip_totals}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// Starred browse reads the `album` table instead of track groups.
+#[test]
+fn starred_albums_sort_by_date_added() {
+    let store = LibraryStore::open_in_memory();
+    let mut old = track("s1", "t1", "One", "Artist", "Alpha");
+    old.server_created_at = Some(100);
+    let mut new = track("s1", "t2", "Two", "Artist", "Zulu");
+    new.server_created_at = Some(200);
+    TrackRepository::new(&store)
+        .upsert_batch(&[old, new])
+        .unwrap();
+    insert_album(&store, "s1", "al_Alpha", "Alpha", None, None);
+    insert_album(&store, "s1", "al_Zulu", "Zulu", None, None);
+    store
+        .with_conn("misc", |c| c.execute("UPDATE album SET starred_at = 1", []))
+        .unwrap();
+
+    let mut r = req("s1", &[EntityKind::Album]);
+    r.starred_only = Some(true);
+    r.sort = vec![LibrarySortClause {
+        field: "created".into(),
+        dir: SortDir::Desc,
+    }];
+    let resp = run_advanced_search(&store, &r).unwrap();
+    let names: Vec<&str> = resp.albums.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(names, vec!["Zulu", "Alpha"]);
 }

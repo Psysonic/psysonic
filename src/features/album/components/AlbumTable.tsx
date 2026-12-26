@@ -1,7 +1,13 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SubsonicAlbum } from '@/lib/api/subsonicTypes';
-import { isYearSort, nextYearSort, type AlbumBrowseSort } from '@/lib/library/albumBrowseSort';
+import {
+  isDateAddedSort,
+  isYearSort,
+  nextDateAddedSort,
+  nextYearSort,
+  type AlbumBrowseSort,
+} from '@/lib/library/albumBrowseSort';
 import { VirtualCardGrid } from '@/ui/VirtualCardGrid';
 import { albumGridWarmCovers, COVER_TRACK_ROW_CSS_PX } from '@/cover/layoutSizes';
 import { ALBUM_TABLE_ROW_HEIGHT_PX } from '@/lib/util/cardGridLayout';
@@ -18,6 +24,7 @@ const SORT_KEY_OF_COLUMN: Record<string, AlbumBrowseSort> = {
   title: 'alphabeticalByName',
   artist: 'alphabeticalByArtist',
   year: 'byYear',
+  added: 'byDateAdded',
 };
 
 /** Sort keys the table's clickable headers drive, when the page has them. */
@@ -55,12 +62,21 @@ function SortableHeader({
 }) {
   if (!sort) return <>{label}</>;
   // Title and artist only sort ascending, so their header just selects that
-  // sort. Year sorts both ways: newest first on the first press, then each
-  // press flips the direction. Composite sorts (artist → year) mark no header:
-  // they are not what a single column means.
+  // sort. Year and Added sort both ways: newest first on the first press, then
+  // each press flips the direction. Composite sorts (artist → year) mark no
+  // header: they are not what a single column means.
   const yearHeader = isYearSort(sortKey);
-  const active = yearHeader ? isYearSort(sort.value) : sort.value === sortKey;
-  const next = yearHeader ? nextYearSort(sort.value) : sortKey;
+  const addedHeader = isDateAddedSort(sortKey);
+  let active = sort.value === sortKey;
+  let next = sortKey;
+  if (yearHeader) {
+    active = isYearSort(sort.value);
+    next = nextYearSort(sort.value);
+  } else if (addedHeader) {
+    active = isDateAddedSort(sort.value);
+    next = nextDateAddedSort(sort.value);
+  }
+  const newestFirst = sort.value === 'byYearDesc' || sort.value === 'byDateAddedDesc';
   return (
     <button
       type="button"
@@ -69,7 +85,7 @@ function SortableHeader({
       aria-pressed={active}
     >
       {label}
-      {active && yearHeader && (sort.value === 'byYearDesc' ? ' ↓' : ' ↑')}
+      {active && (yearHeader || addedHeader) && (newestFirst ? ' ↓' : ' ↑')}
     </button>
   );
 }
@@ -108,6 +124,9 @@ export default function AlbumTable({
   const yearSortDir = sort?.value === 'byYearDesc'
     ? 'descending'
     : sort?.value === 'byYear' ? 'ascending' : 'none';
+  const addedSortDir = sort?.value === 'byDateAddedDesc'
+    ? 'descending'
+    : sort?.value === 'byDateAdded' ? 'ascending' : 'none';
 
   const {
     visibleCols, gridStyle, contentWidth, colWidths, colVisible, setColumnWidth, startResize,
@@ -130,7 +149,7 @@ export default function AlbumTable({
     if (!sort || !SORT_KEY_OF_COLUMN[key]) return undefined;
     if (key === 'title') return sortedByTitle ? 'ascending' : 'none';
     if (key === 'artist') return sortedByArtist ? 'ascending' : 'none';
-    return yearSortDir;
+    return key === 'added' ? addedSortDir : yearSortDir;
   };
 
   const header = (

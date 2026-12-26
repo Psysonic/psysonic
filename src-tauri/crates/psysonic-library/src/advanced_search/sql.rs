@@ -3,6 +3,7 @@ use serde_json::Value;
 
 use super::filters::WhereBuilder;
 use crate::album_compilation_filter::sql_display_artist_from;
+use crate::browse_support::album_created_at_sql;
 use crate::dto::{LibraryAdvancedSearchRequest, LibraryFilterClause, LibrarySortClause, SortDir};
 use crate::filter::EntityKind;
 use crate::search::{
@@ -456,6 +457,7 @@ struct AlbumOrderCols {
     name: &'static str,
     artist: String,
     year: &'static str,
+    created: String,
 }
 
 impl AlbumOrderCols {
@@ -466,15 +468,18 @@ impl AlbumOrderCols {
             name: "MAX(t.album) COLLATE NOCASE",
             artist: sql_display_artist_from("MAX(t.artist)", "MAX(t.album_artist)"),
             year: "MAX(t.year)",
+            created: album_created_at_sql("t.server_id", "t.album_id"),
         }
     }
 
-    /// Multi-library dedup shape: the outer select projects plain columns.
+    /// Multi-library dedup shape: the outer select projects plain columns from a
+    /// subquery that must be aliased `album_page`.
     fn deduped() -> Self {
         Self {
             name: "album COLLATE NOCASE",
             artist: sql_display_artist_from("artist", "album_artist"),
             year: "year",
+            created: album_created_at_sql("album_page.server_id", "album_page.album_id"),
         }
     }
 }
@@ -486,6 +491,7 @@ fn album_order_sql(sort: &[LibrarySortClause], cols: &AlbumOrderCols) -> Option<
             "name" => cols.name.to_string(),
             "artist" => format!("{} COLLATE NOCASE", cols.artist),
             "year" => cols.year.to_string(),
+            "created" => cols.created.clone(),
             "random" => "RANDOM()".to_string(),
             _ => continue,
         };
@@ -521,6 +527,12 @@ pub(crate) fn sort_column(field: &str, entity: EntityKind) -> Option<&'static st
         ("name", EntityKind::Album) => Some("a.name COLLATE NOCASE"),
         ("year", EntityKind::Album) => Some("a.year"),
         ("artist", EntityKind::Album) => Some("a.artist COLLATE NOCASE"),
+        // `album_created_at_sql` for the `album a` shape.
+        ("created", EntityKind::Album) => Some(
+            "(SELECT MIN(added.server_created_at) FROM track added \
+              WHERE added.server_id = a.server_id AND added.album_id = a.id \
+                AND added.deleted = 0)",
+        ),
         ("name", EntityKind::Artist) => Some("COALESCE(ar.name_sort, ar.name) COLLATE NOCASE"),
         // General filtered random sorts retain SQLite's full-set shuffle. The
         // unfiltered Home track sample uses a bounded random window instead.

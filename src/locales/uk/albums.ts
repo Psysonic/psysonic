@@ -4,6 +4,7 @@ export const albums = {
   sortByArtist: 'А–Я (Виконавець)',
   sortByArtistYear: 'Виконавець → Рік',
   sortByYear: 'Рік',
+  sortByDateAdded: 'Дата додавання',
   sortNewest: 'Спочатку нові',
   sortRandom: 'Випадково',
   yearFrom: 'Від',

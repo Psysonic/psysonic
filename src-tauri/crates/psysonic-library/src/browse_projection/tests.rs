@@ -572,3 +572,39 @@ fn composer_rebuild_after_v1_backfill_reads_native_composers_without_dirtying_cl
         .unwrap();
     assert_eq!(composers, vec![("c1".to_string(), "Composer".to_string())]);
 }
+
+fn projected_created_at(store: &LibraryStore, album_id: &str) -> Option<i64> {
+    store
+        .with_read_conn(|conn| {
+            conn.query_row(
+                "SELECT created_at FROM album_browse_projection WHERE album_id = ?1",
+                [album_id],
+                |row| row.get(0),
+            )
+        })
+        .unwrap()
+}
+
+#[test]
+fn projection_dates_an_album_by_its_earliest_live_track() {
+    let store = LibraryStore::open_in_memory();
+    let mut early = track("t1", "a1", "Album One", "lib");
+    early.server_created_at = Some(100);
+    let mut late = track("t2", "a1", "Album One", "lib");
+    late.server_created_at = Some(900);
+    let undated = track("t3", "a2", "Album Two", "lib");
+    TrackRepository::new(&store)
+        .upsert_batch(&[early, late, undated])
+        .unwrap();
+    assert_eq!(projected_created_at(&store, "a1"), Some(100));
+    assert_eq!(projected_created_at(&store, "a2"), None);
+
+    store
+        .with_conn_mut("test.rebuild_created_at", |conn| {
+            let tx = conn.transaction()?;
+            rebuild_server(&tx, "s1")?;
+            tx.commit()
+        })
+        .unwrap();
+    assert_eq!(projected_created_at(&store, "a1"), Some(100));
+}

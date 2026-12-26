@@ -163,7 +163,7 @@ pub(crate) fn list_albums_filtered(
                   COUNT(DISTINCT track_dedup) AS song_count, SUM(duration_sec) AS duration_total, \
                   MIN({ALBUM_PICK_KEY}) AS _pick \
            FROM base GROUP BY album_dedup \
-         ) \
+         ) album_page \
          {order_sql} \
          LIMIT ? OFFSET ?"
     );

@@ -190,6 +190,22 @@ describe('AlbumTable', () => {
     expect(onChange).toHaveBeenCalledWith('byYearDesc');
   });
 
+  it.each([
+    ['alphabeticalByName', 'none', 'byDateAddedDesc'],
+    ['byYearDesc', 'none', 'byDateAddedDesc'],
+    ['byDateAddedDesc', 'descending', 'byDateAdded'],
+    ['byDateAdded', 'ascending', 'byDateAddedDesc'],
+  ] as const)('drives the date added sort from its header while %s is active', (value, ariaSort, next) => {
+    const onChange = vi.fn();
+    renderTable({ sort: { value, onChange } });
+
+    const added = screen.getAllByRole('columnheader').find(h => h.classList.contains('album-table__head-cell--added'))!;
+    expect(added.getAttribute('aria-sort')).toBe(ariaSort);
+
+    fireEvent.click(within(added).getByRole('button'));
+    expect(onChange).toHaveBeenCalledWith(next);
+  });
+
   // New Releases has no sort control, so its headers must not offer one —
   // a clickable header there would promise an order the page cannot produce.
   it('renders static headers on a page without a sort control', () => {

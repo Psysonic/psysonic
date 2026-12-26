@@ -52,6 +52,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * When browsing multiple servers, Song Info shows the name of the server the track comes from.
 
+### Sort albums by date added
+
+**By [@circle3451](https://github.com/circle3451), PR [#1986](https://github.com/Psysonic/psysonic/pull/1986)**
+
+* **All Albums** and **Lossless Albums** can now be sorted by **Date added**. It starts newest first, and choosing it again switches to oldest first. In the table view, the **Added** column header does the same.
+* Oldest first needs the local library index. Without it, albums are listed newest first.
+
 ## Fixed
 
 ### AUR package verifies its source
