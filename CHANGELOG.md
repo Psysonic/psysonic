@@ -68,7 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Scrobble to Playtrail
 
-**By [@limcrfudeag51](https://github.com/limcrfudeag51), PR [#PR_NUMBER](https://github.com/Psysonic/psysonic/pull/PR_NUMBER)**
+**By [@limcrfudeag51](https://github.com/limcrfudeag51), PR [#1990](https://github.com/Psysonic/psysonic/pull/1990)**
 
 * **Settings → Integrations → Music Network** lists Playtrail, a self-hosted listening history. Enter your server address and API key, and Psysonic sends scrobbles and Now Playing there.
 

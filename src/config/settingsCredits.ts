@@ -729,7 +729,7 @@ const CONTRIBUTOR_ENTRIES = [
     github: 'limcrfudeag51',
     since: '1.58.0',
     contributions: [
-      'Music Network — Playtrail scrobbling (PR #PR_NUMBER)',
+      'Music Network — Playtrail scrobbling (PR #1990)',
     ],
   },
 ] as const;
