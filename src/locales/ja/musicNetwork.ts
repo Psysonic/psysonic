@@ -41,6 +41,7 @@ export const musicNetwork = {
     malojaListenbrainz: { desc: 'ListenBrainz 互換 API 経由のセルフホスト Maloja。' },
     koito: { desc: 'ListenBrainz 互換 API 経由のセルフホスト再生履歴トラッカー。' },
     earlog: { desc: 'ListenBrainz 互換 API 経由のセルフホスト scrobble サーバー。' },
+    playtrail: { desc: 'ListenBrainz 互換 API 経由のセルフホスト再生履歴トラッカー。' },
     customGnufm: { desc: '任意のセルフホスト GNU FM / Last.fm 互換インスタンス。' },
   },
   fields: {
@@ -53,6 +54,9 @@ export const musicNetwork = {
     earlogUrl: 'サーバー URL',
     earlogToken: 'API トークン',
     earlogTokenHelp: 'Earlog の Settings → Scrobbling にあります。トークンは作成時に一度だけ表示されます。',
+    playtrailUrl: 'サーバー URL',
+    playtrailToken: 'API キー',
+    playtrailTokenHelp: 'Playtrail の Settings → API keys にあります。キーは作成時に一度だけ表示されます。',
     rockskySessionKey: 'セッションキー',
     rockskySessionKeyHelp: 'Rocksky はこのキーを CLI 経由でのみ発行します:\n1. npx -y @rocksky/cli@latest login your-handle\n2. cat ~/.rocksky/token.json\n3. "token" の値をここへ貼り付けます。',
     gnufmUrl: 'サーバー URL',

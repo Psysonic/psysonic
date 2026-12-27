@@ -44,6 +44,7 @@ export const musicNetwork = {
     malojaListenbrainz: { desc: 'Self-hosted Maloja via its ListenBrainz-compatible API.' },
     koito: { desc: 'Self-hosted listening tracker via its ListenBrainz-compatible API.' },
     earlog: { desc: 'Self-hosted scrobble server via its ListenBrainz-compatible API.' },
+    playtrail: { desc: 'Self-hosted listening tracker via its ListenBrainz-compatible API.' },
     customGnufm: { desc: 'Any self-hosted GNU FM / Last.fm-compatible instance.' },
   },
   fields: {
@@ -56,6 +57,9 @@ export const musicNetwork = {
     earlogUrl: 'Server URL',
     earlogToken: 'API token',
     earlogTokenHelp: 'In Earlog under Settings → Scrobbling. The token is shown only once, when it is created.',
+    playtrailUrl: 'Server URL',
+    playtrailToken: 'API key',
+    playtrailTokenHelp: 'In Playtrail under Settings → API keys. The key is shown only once, when it is created.',
     rockskySessionKey: 'Session key',
     rockskySessionKeyHelp: 'Rocksky issues this key only via its CLI:\n1. npx -y @rocksky/cli@latest login your-handle\n2. cat ~/.rocksky/token.json\n3. Paste the "token" value here.',
     gnufmUrl: 'Server URL',
