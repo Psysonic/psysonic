@@ -66,6 +66,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The list still opens with five tracks. An arrow below it shows the rest, up to 50.
 * The **Top** tab now offers the same columns as **All**.
 
+### Music Network — self-hosted services in one menu
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1991](https://github.com/Psysonic/psysonic/pull/1991)**
+
+* **Settings → Integrations → Music Network** gathers the services you host yourself under **Self-hosted**: pick Earlog, Koito, Maloja or a GNU FM server from the menu, and only the fields it needs appear. Maloja is one entry with a choice of interface.
+* **Other ListenBrainz server** connects any service with a ListenBrainz-compatible API that has no entry of its own. Services you have already connected stay as they are.
+
 ## Fixed
 
 ### AUR package verifies its source
