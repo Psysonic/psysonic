@@ -81,7 +81,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Shared listening statistics on your hub
 
-**By [@Psychotoxical](https://github.com/Psychotoxical)**
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1993](https://github.com/Psysonic/psysonic/pull/1993)**
 
 * Your **Psysonic Hub** now appears among the services in the **Music Network**. Turn on **Scrobble here** and this device adds its listens to the shared statistics of all your devices on the hub's web page. It is off by default, needs no extra sign-in, and asks before earlier listens go along.
 * Listens made while the hub is away are sent later. Needs a hub that supports listening statistics.
@@ -90,7 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Keep artists out of your scrobbles
 
-**By [@Psychotoxical](https://github.com/Psychotoxical)**
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1993](https://github.com/Psysonic/psysonic/pull/1993)**
 
 * Right-click an artist and choose **Don’t Scrobble**: their plays no longer go to Last.fm, ListenBrainz, your hub or any other service in the **Music Network**, neither as scrobble nor as Now Playing. Plays still waiting to be sent are dropped too; what was already sent stays. The statistics on this device keep counting.
 * **Music Network → Excluded artists** lists them, with a way back for each. A switch there holds their plays back from your music server as well.
