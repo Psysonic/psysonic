@@ -514,6 +514,7 @@ const CONTRIBUTOR_ENTRIES = [
       'About — "Unleash Your Music" motto under the app name (PR #1937)',
       'Themes — optional spectrum analyzer in the home hero (PR #1960)',
       'Music Network — Earlog scrobbling (PR #1988)',
+      'Music Network — self-hosted services in one menu, any ListenBrainz-compatible server (PR #1991)',
     ],
   },
   {

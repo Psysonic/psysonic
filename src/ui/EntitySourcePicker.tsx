@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Layers3, Server } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import {
   type LibrarySourceEntityType,
 } from '@/lib/api/library';
 import { serverListDisplayLabel } from '@/lib/server/serverDisplayName';
+import { useMenuKeyboard } from '@/ui/useMenuKeyboard';
 
 interface SourceServer {
   id: string;
@@ -126,36 +127,8 @@ export default function EntitySourcePicker({
     menu.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const close = () => {
-      setOpenKey(null);
-      buttonRef.current?.focus();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { close(); return; }
-      const items = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
-      if (items.length === 0) return;
-      const current = items.indexOf(document.activeElement as HTMLElement);
-      const focusAt = (index: number) => items[(index + items.length) % items.length].focus();
-      if (event.key === 'ArrowDown') { event.preventDefault(); focusAt(current + 1); }
-      else if (event.key === 'ArrowUp') { event.preventDefault(); focusAt(current < 0 ? -1 : current - 1); }
-      else if (event.key === 'Home') { event.preventDefault(); focusAt(0); }
-      else if (event.key === 'End') { event.preventDefault(); focusAt(items.length - 1); }
-    };
-    const onMouseDown = (event: MouseEvent) => {
-      if (
-        !menuRef.current?.contains(event.target as Node)
-        && !buttonRef.current?.contains(event.target as Node)
-      ) close();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onMouseDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onMouseDown);
-    };
-  }, [open]);
+  const closeMenu = useCallback(() => setOpenKey(null), []);
+  useMenuKeyboard({ open, buttonRef, menuRef, onClose: closeMenu });
 
   if (sources.length < 2) return null;
 

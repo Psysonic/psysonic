@@ -1,19 +1,26 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Server } from 'lucide-react';
 import {
   errorDetail,
   errorI18nKey,
   isMusicNetworkError,
-  listPresets,
+  listConnectChoices,
   type BuiltinPreset,
   type PresetId,
+  type SelfHostedChoice,
 } from '@/music-network';
 import { renderPresetIcon } from '@/music-network/ui';
+import CustomSelect from '@/ui/CustomSelect';
+import { ConnectFields } from './ConnectFields';
+import { SelfHostedServiceMenu } from './SelfHostedServiceMenu';
 
 /**
  * "Add a service" list, driven entirely by the preset registry. Token-poll
  * presets connect immediately (browser flow); paste presets expand an inline
- * form built from the manifest's `fields`. Adding a provider needs no edit here.
+ * form built from the manifest's `fields`. Services with a fixed host get a card
+ * each, self-hosted ones share the last card and its menu. Adding a provider
+ * needs no edit here.
  */
 export function ConnectProviderForm({
   connectedPresetIds,
@@ -30,9 +37,16 @@ export function ConnectProviderForm({
 
   // Bundled single-instance presets disappear once connected; self-hosted /
   // custom presets can be added repeatedly.
-  const available = listPresets().filter(
+  const { cards, selfHosted, generic } = listConnectChoices();
+  const availableCards = cards.filter(
     p => !(p.manifest.credentials === 'bundled' && connectedPresetIds.includes(p.manifest.presetId)),
   );
+
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const selfHostedChoice = [...selfHosted, ...generic].find(
+    c => c.variants.some(v => v.manifest.presetId === expanded),
+  ) ?? null;
+  const selfHostedPreset = selfHostedChoice?.variants.find(v => v.manifest.presetId === expanded);
 
   const toMessage = (e: unknown): string => {
     if (!isMusicNetworkError(e)) return t('musicNetwork.connectFailed');
@@ -41,11 +55,11 @@ export function ConnectProviderForm({
     return detail ? `${message} (${detail})` : message;
   };
 
-  const run = async (presetId: PresetId, payload: Record<string, string>) => {
+  const run = async (preset: BuiltinPreset, payload: Record<string, string>) => {
+    const presetId = preset.manifest.presetId;
     // Enforce the manifest's `required` fields client-side so an empty URL/token
     // gives a clear message instead of falling through to a confusing NETWORK error.
-    const preset = available.find(p => p.manifest.presetId === presetId);
-    const missing = preset?.manifest.fields.find(f => f.required && !(payload[f.name] ?? '').trim());
+    const missing = preset.manifest.fields.find(f => f.required && !(payload[f.name] ?? '').trim());
     if (missing) {
       setError(t('musicNetwork.fieldRequired', { field: t(missing.labelKey) }));
       return;
@@ -66,7 +80,7 @@ export function ConnectProviderForm({
   const onPrimaryAction = (preset: BuiltinPreset) => {
     const id = preset.manifest.presetId;
     if (preset.manifest.fields.length === 0) {
-      void run(id, {});
+      void run(preset, {});
     } else {
       setError(null);
       setFields({});
@@ -74,10 +88,25 @@ export function ConnectProviderForm({
     }
   };
 
+  const setField = (name: string, value: string) => setFields(f => ({ ...f, [name]: value }));
+
+  const onChooseSelfHosted = ({ preset }: SelfHostedChoice) => {
+    setError(null);
+    setFields({});
+    setExpanded(preset.manifest.presetId);
+  };
+
+  const onCancelSelfHosted = () => {
+    setError(null);
+    setFields({});
+    setExpanded(null);
+    menuButtonRef.current?.focus();
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       <div className="settings-group-title">{t('musicNetwork.addService')}</div>
-      {available.map(preset => {
+      {availableCards.map(preset => {
         const id = preset.manifest.presetId;
         const isExpanded = expanded === id;
         const isBusy = busy === id;
@@ -100,37 +129,63 @@ export function ConnectProviderForm({
             </div>
 
             {isExpanded && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.75rem' }}>
-                {preset.manifest.fields.map(field => (
-                  <div className="form-group" key={field.name}>
-                    <label style={{ fontSize: 12 }}>{t(field.labelKey)}</label>
-                    <input
-                      className="input"
-                      type={field.type === 'password' ? 'password' : field.type === 'url' ? 'url' : 'text'}
-                      placeholder={field.placeholder}
-                      value={fields[field.name] ?? ''}
-                      onChange={e => setFields(f => ({ ...f, [field.name]: e.target.value }))}
-                    />
-                    {field.helpKey && (
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4, whiteSpace: 'pre-line', lineHeight: 1.5 }}>
-                        {t(field.helpKey)}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                <button
-                  className="btn btn-primary"
-                  style={{ alignSelf: 'flex-start', fontSize: 12 }}
-                  disabled={isBusy}
-                  onClick={() => void run(id, fields)}
-                >
-                  {isBusy ? t('musicNetwork.connecting') : t('musicNetwork.connect')}
-                </button>
-              </div>
+              <ConnectFields
+                manifest={preset.manifest}
+                values={fields}
+                busy={isBusy}
+                onChange={setField}
+                onSubmit={() => void run(preset, fields)}
+              />
             )}
           </div>
         );
       })}
+      <div className="settings-group" style={{ padding: '0.75rem 1rem', marginTop: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ flexShrink: 0 }} aria-hidden="true"><Server size={18} /></div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: 13 }}>{t('musicNetwork.selfHosted')}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('musicNetwork.selfHostedDesc')}</div>
+          </div>
+          <SelfHostedServiceMenu
+            buttonRef={menuButtonRef}
+            selfHosted={selfHosted}
+            generic={generic}
+            selected={selfHostedChoice}
+            disabled={selfHostedPreset !== undefined && busy === selfHostedPreset.manifest.presetId}
+            onSelect={onChooseSelfHosted}
+          />
+        </div>
+        {selfHostedChoice && selfHostedPreset && (
+          <ConnectFields
+            manifest={selfHostedPreset.manifest}
+            values={fields}
+            busy={busy === selfHostedPreset.manifest.presetId}
+            onChange={setField}
+            onSubmit={() => void run(selfHostedPreset, fields)}
+            onCancel={onCancelSelfHosted}
+            focusKey={selfHostedChoice.preset.manifest.presetId}
+          >
+            {selfHostedChoice.variants.length > 1 && (
+              <div className="form-group">
+                <label style={{ fontSize: 12 }} aria-hidden="true">{t('musicNetwork.interface')}</label>
+                <CustomSelect
+                  ariaLabel={t('musicNetwork.interface')}
+                  value={selfHostedPreset.manifest.presetId}
+                  options={selfHostedChoice.variants.map(({ manifest }) => ({
+                    value: manifest.presetId,
+                    label: manifest.connectVariant ? t(manifest.connectVariant.labelKey) : manifest.displayName,
+                  }))}
+                  onChange={id => {
+                    const variant = selfHostedChoice.variants.find(v => v.manifest.presetId === id);
+                    if (variant) setExpanded(variant.manifest.presetId);
+                  }}
+                />
+              </div>
+            )}
+          </ConnectFields>
+        )}
+      </div>
       {/* Selectable: the transport detail in a NETWORK error is what a bug report
           needs verbatim, and the app disables text selection everywhere else. */}
       {error && <p data-selectable style={{ fontSize: 12, color: 'var(--danger)' }}>{error}</p>}

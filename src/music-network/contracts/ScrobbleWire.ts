@@ -66,6 +66,12 @@ export interface ScrobbleWire {
   readonly wireId: WireId;
   readonly supportsEnrichment: boolean;
 
+  /**
+   * Tidies a user-supplied API base before connecting, e.g. drops a method path
+   * the wire appends itself. Not called for presets with a fixed host.
+   */
+  normalizeBaseUrl?(baseUrl: string): string;
+
   connect(ctx: ConnectContext): Promise<ConnectResult>;
   disconnect(ctx: WireContext): void;
 

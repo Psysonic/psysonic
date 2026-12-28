@@ -13,6 +13,7 @@ const manifest: PresetManifest = {
   descriptionKey: 'musicNetwork.presets.malojaListenbrainz.desc',
   icon: 'maloja',
   category: 'self_hosted',
+  connectVariant: { of: 'maloja_native', labelKey: 'musicNetwork.variants.malojaListenbrainz' },
   selfHostedApiSuffix: '/apis/listenbrainz',
   credentials: 'user_api_key',
   defaultRoles: {

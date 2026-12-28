@@ -15,6 +15,7 @@ export type PresetId =
   | 'sonosphere'
   | 'rocksky'
   | 'listenbrainz'
+  | 'custom_listenbrainz'
   | 'maloja_compat'
   | 'maloja_native'
   | 'maloja_listenbrainz'

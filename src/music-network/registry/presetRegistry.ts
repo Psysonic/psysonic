@@ -13,6 +13,7 @@ import { sonospherePreset } from '../wires/audioscrobbler/presets/sonosphere';
 import { rockskyPreset } from '../wires/audioscrobbler/presets/rocksky';
 import { customGnufmPreset } from '../wires/audioscrobbler/presets/customGnufm';
 import { malojaCompatPreset } from '../wires/audioscrobbler/presets/malojaCompat';
+import { customListenbrainzPreset } from '../wires/listenbrainz/presets/customListenbrainz';
 import { listenbrainzPreset } from '../wires/listenbrainz/presets/listenbrainz';
 import { malojaListenbrainzPreset } from '../wires/listenbrainz/presets/malojaListenbrainz';
 import { malojaNativePreset } from '../wires/maloja/presets/malojaNative';
@@ -26,6 +27,7 @@ const PRESETS: readonly BuiltinPreset[] = [
   sonospherePreset,
   rockskyPreset,
   customGnufmPreset,
+  customListenbrainzPreset,
   listenbrainzPreset,
   malojaNativePreset,
   malojaCompatPreset,
