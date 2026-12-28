@@ -11,6 +11,7 @@ export {
 } from './runtime/getMusicNetworkRuntime';
 export type { MusicNetworkStore, RuntimeHost } from './runtime/store';
 export { listPresets, getPreset } from './registry/presetRegistry';
+export { listConnectChoices, type SelfHostedChoice } from './registry/connectChoices';
 export {
   migrateLegacyLastfm,
   sanitizeScrobbleQueue,

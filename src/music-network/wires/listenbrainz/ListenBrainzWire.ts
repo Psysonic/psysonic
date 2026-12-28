@@ -36,6 +36,15 @@ class ListenBrainzWireImpl implements ScrobbleWire {
   readonly wireId: WireId = 'listenbrainz';
   readonly supportsEnrichment = false;
 
+  normalizeBaseUrl(baseUrl: string): string {
+    // Services document their address with or without the /1 version prefix, or as
+    // the full submit URL. The method paths below bring their own /1.
+    return baseUrl
+      .replace(/\/+$/, '')
+      .replace(/\/1(?:\/(?:submit-listens|validate-token))?$/, '')
+      .replace(/\/+$/, '');
+  }
+
   connect(ctx: ConnectContext): Promise<ConnectResult> {
     return apiKeyOnlyStrategy.connect(ctx);
   }

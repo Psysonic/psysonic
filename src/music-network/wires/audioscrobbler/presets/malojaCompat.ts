@@ -19,6 +19,7 @@ const manifest: PresetManifest = {
   descriptionKey: 'musicNetwork.presets.malojaCompat.desc',
   icon: 'maloja',
   category: 'self_hosted',
+  connectVariant: { of: 'maloja_native', labelKey: 'musicNetwork.variants.malojaCompat' },
   selfHostedApiSuffix: '/apis/audioscrobbler',
   credentials: 'user_api_key',
   defaultRoles: {

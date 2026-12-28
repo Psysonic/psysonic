@@ -1,0 +1,44 @@
+/* ─ Self-hosted service menu (Settings → Music Network) ─ */
+.service-menu__trigger {
+  flex-shrink: 1;
+  min-width: 0;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+.service-menu__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.service-menu__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.service-menu {
+  min-width: 240px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+/* The shared divider colour matches the menu background in the default themes. */
+.service-menu .context-menu-divider {
+  background: var(--border);
+}
+
+.service-menu__item {
+  width: 100%;
+  min-height: 36px;
+  gap: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.service-menu__item:focus-visible {
+  background: var(--menu-item-hover);
+}

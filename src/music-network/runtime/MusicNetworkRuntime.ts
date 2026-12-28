@@ -44,6 +44,15 @@ function deriveAuthBase(origin: string): string {
   return origin ? `${origin.replace(/\/$/, '')}/api/auth/` : '';
 }
 
+/** Host (with a non-default port) of an address, '' when it does not parse. */
+function hostOf(address: string): string {
+  try {
+    return new URL(address).host;
+  } catch {
+    return '';
+  }
+}
+
 export class MusicNetworkRuntime {
   constructor(
     private readonly store: MusicNetworkStore,
@@ -77,8 +86,10 @@ export class MusicNetworkRuntime {
     const fields = options.fields ?? {};
 
     const origin = (fields.baseUrl ?? '').trim().replace(/\/$/, '');
+    const userBase = `${origin}${preset.manifest.selfHostedApiSuffix ?? ''}`;
     const apiBase = preset.manifest.endpoints?.apiBase
-      ?? `${origin}${preset.manifest.selfHostedApiSuffix ?? ''}`;
+      ?? wire.normalizeBaseUrl?.(userBase)
+      ?? userBase;
     const authBase = preset.manifest.endpoints?.authBase ?? deriveAuthBase(origin);
     const apiKey = preset.bundled?.apiKey ?? (fields.apiKey ?? '').trim();
     const apiSecret = preset.bundled?.apiSecret ?? (fields.apiSecret ?? '').trim();
@@ -102,7 +113,7 @@ export class MusicNetworkRuntime {
       id: this.host.newId(),
       presetId,
       wireId: preset.manifest.wireId,
-      label: preset.manifest.displayName,
+      label: (preset.manifest.labelFromHost && hostOf(origin)) || preset.manifest.displayName,
       // Fixed-host presets resolve their base from the manifest; store '' so the
       // preset stays the single source of truth. Self-hosted presets persist the
       // resolved base (origin + suffix).

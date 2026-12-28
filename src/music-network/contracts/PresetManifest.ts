@@ -43,10 +43,17 @@ export interface PresetManifest {
   presetId: PresetId;
   wireId: WireId;
   displayName: string;
+  /** i18n key for the name, for generic entries that are not a product name. */
+  displayNameKey?: string;
   descriptionKey: string;
   icon: PresetIcon;
   category: PresetCategory;
 
+  /**
+   * Fixed hosts of a public service. `apiBase` also decides where the preset is
+   * offered: with one it gets its own card under "Add a service", without one it
+   * is listed in the self-hosted menu (see registry/connectChoices.ts).
+   */
   endpoints?: {
     /** Trailing slash required for the Libre.fm / GNU FM family. */
     apiBase?: string;
@@ -60,6 +67,16 @@ export interface PresetManifest {
    * then appends its own method path. Absent for fixed-host presets.
    */
   selfHostedApiSuffix?: string;
+
+  /**
+   * Set on every preset of a service that can be reached over several APIs. They
+   * share one menu entry, named after the `of` preset, which is also the default;
+   * the connect form offers the others by `labelKey`.
+   */
+  connectVariant?: { of: PresetId; labelKey: string };
+
+  /** Name connected accounts after the server's host instead of `displayName`. */
+  labelFromHost?: boolean;
 
   credentials: CredentialMode;
 
