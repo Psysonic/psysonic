@@ -53,7 +53,7 @@ export const statistics = {
   playerSummarySessions: 'Sessies',
   playerSummaryTracks: 'Nummers',
   playerSummaryUniqueTracks: 'Unieke nummers',
-  playerSummaryDays: 'Days',
+  playerSummaryDays: 'Dagen',
   playerPartialIndexNotice: 'Sommige servers zijn uitgesloten van de lokale bibliotheekindex. Luisteren op die servers wordt niet vastgelegd in de playerstatistieken.',
   playerIndexRequired: 'Playerstatistieken zijn niet beschikbaar totdat je de lokale bibliotheekindex inschakelt.',
   playerPartialIndexSettings: 'Bibliotheekinstellingen',
