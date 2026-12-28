@@ -18,6 +18,7 @@ describe('built-in preset catalogue', () => {
       'maloja_compat',
       'maloja_listenbrainz',
       'maloja_native',
+      'playtrail',
       'rocksky',
       'sonosphere',
     ]);

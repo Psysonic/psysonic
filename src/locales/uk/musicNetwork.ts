@@ -47,6 +47,7 @@ export const musicNetwork = {
     malojaListenbrainz: { desc: 'Власний сервер Maloja через сумісний з ListenBrainz API.' },
     koito: { desc: 'Власний трекер прослуховувань через сумісний з ListenBrainz API.' },
     earlog: { desc: 'Власний сервер скробблінгу через сумісний з ListenBrainz API.' },
+    playtrail: { desc: 'Власний трекер прослуховувань через сумісний з ListenBrainz API.' },
     customGnufm: { desc: 'Будь-який власний екземпляр, сумісний з GNU FM / Last.fm.' },
   },
   fields: {
@@ -59,6 +60,9 @@ export const musicNetwork = {
     earlogUrl: 'URL сервера',
     earlogToken: 'Токен API',
     earlogTokenHelp: 'В Earlog у розділі Settings → Scrobbling. Токен показується лише один раз, під час створення.',
+    playtrailUrl: 'URL сервера',
+    playtrailToken: 'Ключ API',
+    playtrailTokenHelp: 'В Playtrail у розділі Settings → API keys. Ключ показується лише один раз, під час створення.',
     rockskySessionKey: 'Ключ сесії',
     rockskySessionKeyHelp: 'Rocksky видає цей ключ лише через свій CLI:\n1. npx -y @rocksky/cli@latest login your-handle\n2. cat ~/.rocksky/token.json\n3. Вставте значення "token" сюди.',
     gnufmUrl: 'URL сервера',

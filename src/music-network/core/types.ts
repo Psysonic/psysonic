@@ -20,6 +20,7 @@ export type PresetId =
   | 'maloja_listenbrainz'
   | 'koito'
   | 'earlog'
+  | 'playtrail'
   | 'custom_gnufm';
 
 /**
