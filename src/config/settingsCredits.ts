@@ -516,6 +516,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Music Network — Earlog scrobbling (PR #1988)',
       'Music Network — self-hosted services in one menu, any ListenBrainz-compatible server (PR #1991)',
       'Player statistics — days label in six more languages (PR #1992)',
+      'Hub — listening statistics across all devices, and artists kept out of scrobbles (PR #1993)',
     ],
   },
   {

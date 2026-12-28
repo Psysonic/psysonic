@@ -26,6 +26,7 @@ import {
   type OwedPlan,
 } from '@/lib/util/owedQueue';
 import { useAuthStore } from '@/store/authStore';
+import { isServerPlayExcluded } from '@/store/scrobbleExclusionStore';
 import {
   OWED_SERVER_PLAYS_SPEC,
   useOwedServerPlaysStore,
@@ -65,7 +66,11 @@ function updateStored(
   store(stored().flatMap(p => (identityOf(p) === identity ? change(p) ?? [] : p)));
 }
 
-function add(serverId: string, trackId: string, playedAt: number, uncertain: boolean): string | null {
+type Credit = OwedServerPlay['credit'];
+
+function add(
+  serverId: string, trackId: string, playedAt: number, uncertain: boolean, credit: Credit,
+): string | null {
   const server = findServerByIdOrIndexKey(serverId);
   if (!server) return null;
   const now = Date.now();
@@ -73,6 +78,7 @@ function add(serverId: string, trackId: string, playedAt: number, uncertain: boo
     serverId: server.id,
     username: server.username,
     trackId,
+    ...(credit ? { credit } : {}),
     playedAt,
     uncertain,
     refusals: 0,
@@ -89,8 +95,8 @@ function add(serverId: string, trackId: string, playedAt: number, uncertain: boo
 }
 
 /** Keep a play for later. Ignored for a server that is not configured any more. */
-export function oweServerPlay(serverId: string, trackId: string, playedAt: number): void {
-  add(serverId, trackId, playedAt, false);
+export function oweServerPlay(serverId: string, trackId: string, playedAt: number, credit?: Credit): void {
+  add(serverId, trackId, playedAt, false, credit);
 }
 
 /**
@@ -101,8 +107,9 @@ export function beginLiveServerPlay(
   serverId: string,
   trackId: string,
   playedAt: number,
+  credit?: Credit,
 ): (submission: PlaySubmission) => void {
-  const identity = add(serverId, trackId, playedAt, true);
+  const identity = add(serverId, trackId, playedAt, true, credit);
   if (!identity) return () => {};
   live.add(identity);
   return submission => {
@@ -172,6 +179,7 @@ function plan(play: OwedServerPlay, onDelivered?: OnDelivered): OwedPlan<OwedSer
   const server = servers.find(s => s.id === play.serverId);
   // Removed, or now signed in as someone else: nobody to deliver this play for.
   if (!server || server.username !== play.username) return 'drop';
+  if (isServerPlayExcluded(play.credit)) return 'drop';
   if (!shouldAttemptSubsonicForServer(server.id)) return 'hold';
   // An older play is still being submitted: nothing for this account may overtake it.
   const ahead = stored().some(p => live.has(identityOf(p))

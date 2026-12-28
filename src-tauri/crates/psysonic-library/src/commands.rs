@@ -29,9 +29,10 @@ use crate::dto::{
     LibraryScopeComposerDetailResponse, LibraryScopeListRequest, LibraryScopeSearchRequest,
     LibraryStatisticsDto, LibraryStatisticsRequest, LibraryTrackDto, LibraryTracksEnvelope,
     OfflinePathDto, PlaySessionDayDetailDto, PlaySessionHeatmapDayDto, PlaySessionInputDto,
-    PlaySessionRecentDayDto, PlaySessionRecentTrackDto, PlaySessionYearBoundsDto,
-    PlaySessionYearRecapDto, PlaySessionYearSummaryDto, PurgeReportDto, SyncJobDto, SyncStateDto,
-    TrackArtifactDto, TrackFactDto, TrackRefDto,
+    PlaySessionOutboxBoundsDto, PlaySessionOutboxRowDto, PlaySessionRecentDayDto,
+    PlaySessionRecentTrackDto, PlaySessionYearBoundsDto, PlaySessionYearRecapDto,
+    PlaySessionYearSummaryDto, PurgeReportDto, ScrobbledTrackDto, ScrobbledTrackMatchDto,
+    SyncJobDto, SyncStateDto, TrackArtifactDto, TrackFactDto, TrackRefDto,
 };
 use crate::live_search;
 use crate::navidrome_native_migration::{
@@ -1493,6 +1494,42 @@ pub async fn library_record_play_session(
 ) -> Result<(), String> {
     let store = Arc::clone(&runtime.store);
     library_spawn_blocking(move || PlaySessionRepository::new(&store).insert(&input)).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn library_get_play_session_outbox(
+    runtime: State<'_, LibraryRuntime>,
+    after_id: i64,
+    limit: u32,
+) -> Result<Vec<PlaySessionOutboxRowDto>, String> {
+    let store = Arc::clone(&runtime.store);
+    library_spawn_blocking(move || PlaySessionRepository::new(&store).outbox(after_id, limit)).await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn library_get_play_session_outbox_bounds(
+    runtime: State<'_, LibraryRuntime>,
+    after_id: i64,
+    started_at_ms: i64,
+) -> Result<PlaySessionOutboxBoundsDto, String> {
+    let store = Arc::clone(&runtime.store);
+    library_spawn_blocking(move || {
+        PlaySessionRepository::new(&store).outbox_bounds(after_id, started_at_ms)
+    })
+    .await
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn library_match_scrobbles(
+    runtime: State<'_, LibraryRuntime>,
+    scrobbles: Vec<ScrobbledTrackDto>,
+) -> Result<Vec<Option<ScrobbledTrackMatchDto>>, String> {
+    let store = Arc::clone(&runtime.store);
+    library_spawn_blocking(move || PlaySessionRepository::new(&store).match_scrobbles(&scrobbles))
+        .await
 }
 
 #[tauri::command]

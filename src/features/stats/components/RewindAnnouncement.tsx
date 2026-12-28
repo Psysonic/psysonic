@@ -108,7 +108,7 @@ export default function RewindAnnouncement() {
         <div className="rewind-announce-text">
           <span className="rewind-announce-kicker">{t('statistics.rewindAnnounceKicker')}</span>
           <h2 id="rewind-announce-title">{t('statistics.rewindAnnounceTitle', { year })}</h2>
-          <p id="rewind-announce-body">{t('statistics.rewindAnnounceBody')}</p>
+          <p id="rewind-announce-body">{t(recap.data?.source === 'hub' ? 'statistics.rewindAnnounceBodyHub' : 'statistics.rewindAnnounceBody')}</p>
           <div className="rewind-announce-actions">
             <button type="button" className="btn btn-surface" onClick={later}>
               {t('statistics.rewindAnnounceLater')}

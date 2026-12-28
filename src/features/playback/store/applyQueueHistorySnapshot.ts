@@ -237,7 +237,7 @@ export function applyQueueHistorySnapshot(
   get().updateReplayGainForCurrentTrack();
 
   if (!keepPlaybackFromPrior) {
-    playbackReportStart(nextTrack.id, getPlaybackServerId(), playingRestore);
+    playbackReportStart(nextTrack.id, getPlaybackServerId(), playingRestore, nextTrack);
 
     queueUndoRestoreAudioEngine({
       generation: gen,

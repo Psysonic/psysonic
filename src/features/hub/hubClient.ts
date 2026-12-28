@@ -16,6 +16,8 @@ import { hubQueueWindow, type HubQueue } from './hubQueue';
 import { hubArtwork, hubBrowse, readHubBrowseRequest } from './hubLibrary';
 import { MAX_HUB_FRAME_CHARS, readHubDevices, readHubFrame, readHubRemoteState, readHubRoomId, readHubRooms } from './hubMessages';
 import { toHubWsUrl } from './hubAddress';
+import { runHistoryImport } from './hubHistoryImport';
+import { activeServerHasPlayHistory } from './hubNavidromeImport';
 import { otherActiveInRoom } from './hubRooms';
 import {
   anotherDevicePlays,
@@ -154,7 +156,12 @@ const syncRemoteRouting = () => {
   // The playing device shares its current cover with the hub (for the web page and REST clients).
   // The hub never talks to your music server, so the image comes from here.
   let coverSentFor = '';
-  let lastServerKeys = '';
+  let lastServer = '';
+  const describeServer = async () => {
+    const server = await currentServerKeys();
+    const serverName = currentServerName();
+    return { server, ...(serverName ? { serverName } : {}), ...(activeServerHasPlayHistory() ? { playHistory: true } : {}) };
+  };
   const toBase64 = (bytes: Uint8Array) => {
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -236,11 +243,10 @@ const syncRemoteRouting = () => {
         send({ t: 'hello', v: PROTOCOL, token, deviceId: watcherId(deviceId), name: deviceName, kind: 'web' });
         return;
       }
-      void currentServerKeys().then(server => {
+      void describeServer().then(server => {
         if (ws !== sock) return; // replaced meanwhile (hub control switched off, settings changed)
-        const serverName = currentServerName();
-        lastServerKeys = JSON.stringify([server, serverName]);
-        send({ t: 'hello', v: PROTOCOL, token, deviceId, name: deviceName, kind: hubDeviceKind(), groupCapable: true, server, ...(serverName ? { serverName } : {}) });
+        lastServer = JSON.stringify(server);
+        send({ t: 'hello', v: PROTOCOL, token, deviceId, name: deviceName, kind: hubDeviceKind(), groupCapable: true, ...server });
       });
     };
 
@@ -262,6 +268,8 @@ const syncRemoteRouting = () => {
         setRuntime({ devices: m.devices ?? [], rooms: m.rooms ?? [] });
       } else if (m?.t === 'state') {
         setRuntime({ remoteState: m.state ?? null, remoteStateAt: Date.now() });
+      } else if (m?.t === 'stats-import') {
+        void runHistoryImport(m.id, m.source, watcherId(deviceId));
       }
     };
 
@@ -362,6 +370,9 @@ const syncRemoteRouting = () => {
           break;
         case 'browse':
           void answerBrowse(m.rid, m.req);
+          break;
+        case 'stats-import':
+          void runHistoryImport(m.id, m.source, deviceId);
           break;
         case 'art-request':
           void answerArt(m.rid, m.coverArt, m.size);
@@ -537,18 +548,18 @@ const syncRemoteRouting = () => {
     ownerElsewhere = elsewhere;
   });
 
-  // The user switched music server / account, or renamed the server, while connected: tell the hub.
+  // The user switched music server / account, or renamed the server, or its version became known: tell the hub.
   let serverTimer: ReturnType<typeof setTimeout> | undefined;
   const unsubServer = useAuthStore.subscribe((s, prev) => {
-    if (s.activeServerId === prev.activeServerId && s.servers === prev.servers) return;
+    if (s.activeServerId === prev.activeServerId && s.servers === prev.servers
+      && s.subsonicServerIdentityByServer === prev.subsonicServerIdentityByServer) return;
     clearTimeout(serverTimer);
     serverTimer = setTimeout(() => {
-      void currentServerKeys().then(server => {
-        const serverName = currentServerName();
-        const json = JSON.stringify([server, serverName]);
-        if (json === lastServerKeys) return;
-        lastServerKeys = json;
-        send({ t: 'server', server, ...(serverName ? { serverName } : {}) });
+      void describeServer().then(server => {
+        const json = JSON.stringify(server);
+        if (json === lastServer) return;
+        lastServer = json;
+        send({ t: 'server', ...server });
       });
     }, 300);
   });

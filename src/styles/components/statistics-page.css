@@ -296,6 +296,24 @@ button.player-heatmap-cell:hover:not(.player-heatmap-cell--pad) {
   color: var(--accent-hover, var(--accent));
 }
 
+.player-stats-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.player-stats-source-choices {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.player-stats-source p {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 .player-stats-year-nav {
   display: flex;
   align-items: center;

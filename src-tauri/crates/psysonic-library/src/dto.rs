@@ -324,6 +324,69 @@ pub struct PlaySessionInputDto {
     pub duration_sec_hint: Option<i64>,
 }
 
+/// One recorded play with its track's details, for sending it to a Psysonic Hub.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaySessionOutboxRowDto {
+    pub id: i64,
+    pub started_at_ms: i64,
+    pub listened_sec: f64,
+    pub completion: String,
+    pub end_reason: String,
+    /// 0 when the index does not know it.
+    pub duration_sec: i64,
+    pub title: String,
+    pub artist: Option<String>,
+    pub album: String,
+    pub album_artist: Option<String>,
+    /// First of the single artists, when the server names them apart.
+    pub main_artist: Option<String>,
+    pub genre: Option<String>,
+    /// Release year, the original one when it is known.
+    pub year: Option<i64>,
+    pub cover_art_id: Option<String>,
+}
+
+/// A play as a scrobble service names it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScrobbledTrackDto {
+    pub title: String,
+    pub artist: String,
+    /// Empty when the service does not know it.
+    pub album: String,
+}
+
+/// The library's track for a scrobbled play.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ScrobbledTrackMatchDto {
+    pub title: String,
+    pub artist: Option<String>,
+    pub album: String,
+    pub album_artist: Option<String>,
+    /// First of the single artists, when the server names them apart.
+    pub main_artist: Option<String>,
+    /// 0 when the index does not know it.
+    pub duration_sec: i64,
+    pub genre: Option<String>,
+    /// Release year, the original one when it is known.
+    pub year: Option<i64>,
+    pub cover_art_id: Option<String>,
+}
+
+/// Where the queue of recorded plays ends, seen from a given place in it.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaySessionOutboxBoundsDto {
+    pub max_id: i64,
+    pub max_started_at_ms: i64,
+    /// Plays behind the given id.
+    pub waiting: u32,
+    /// The last play that started at or before the given time.
+    pub id_at_start: i64,
+}
+
 /// Cross-server year summary for the Player stats tab.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, specta::Type)]
 #[serde(rename_all = "camelCase")]

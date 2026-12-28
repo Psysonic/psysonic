@@ -33,6 +33,7 @@ function makeAudioscrobblerMock() {
     async getUserProfile() { return null; },
     async getTopItems() { return []; },
     async getRecentTracks() { return []; },
+    async getListenHistory() { return { entries: [], total: 0, totalPages: 0 }; },
     buildProfileUrl() { return 'https://www.last.fm/user/u'; },
     buildArtistUrl() { return 'https://www.last.fm/music/A'; },
     buildTrackUrl() { return 'https://www.last.fm/music/A/_/T'; },
@@ -377,5 +378,28 @@ describe('owed scrobbles survive a reconnect', () => {
 
     expect(lb.calls.scrobble).toBe(0);
     expect(rt.owedScrobbleCount()).toBe(1);
+  });
+});
+
+describe('plays the user keeps to themselves', () => {
+  it('reach no destination, neither live nor owed, until taken back', async () => {
+    let excluded = true;
+    const owed = {
+      target: scrobbleTargetRef(lbAccount()), event: { ...EVENT, timestamp: Date.now() - 60_000 }, attempts: 1, nextAttemptAt: Date.now() + 60_000,
+    };
+    const store = {
+      ...memStore({ scrobblingMasterEnabled: true, enrichmentPrimaryId: null, accounts: [lastfmAccount(), lbAccount()], scrobbleQueue: [owed] }),
+      isExcluded: () => excluded,
+    };
+    const rt = new MusicNetworkRuntime(store, host);
+    await rt.dispatchScrobble(EVENT);
+    await rt.dispatchNowPlaying(EVENT);
+    await rt.flushOwedScrobbles();
+    expect([as.calls.scrobble, as.calls.nowPlaying, lb.calls.scrobble, lb.calls.nowPlaying]).toEqual([0, 0, 0, 0]);
+    expect(store.getState().scrobbleQueue).toEqual([]);
+
+    excluded = false;
+    await rt.dispatchScrobble(EVENT);
+    expect([as.calls.scrobble, lb.calls.scrobble]).toEqual([1, 1]);
   });
 });

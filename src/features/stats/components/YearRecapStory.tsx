@@ -189,7 +189,7 @@ export default function YearRecapStory({ data, onClose }: Props) {
               </li>
             ))}
           </ul>
-          <p className="year-recap-thumb-caption" style={{ marginTop: '1.25rem' }}>{t('statistics.recapPrivacy')}</p>
+          <p className="year-recap-thumb-caption" style={{ marginTop: '1.25rem' }}>{t(data.source === 'hub' ? 'statistics.recapPrivacyHub' : 'statistics.recapPrivacy')}</p>
         </section>
       ) : (
         <div className="year-recap-frame">

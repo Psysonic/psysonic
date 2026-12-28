@@ -189,7 +189,7 @@ export function runResume(set: SetState, get: GetState): void {
       isPlaying: true,
       ...(currentTime <= 0 ? { scrobbled: false } : {}),
     });
-    playbackReportStart(currentTrack.id, coldProfileId);
+    playbackReportStart(currentTrack.id, coldProfileId, true, currentTrack);
 
     void (async () => {
       const isCurrent = () => getPlayGeneration() === gen && get().isPlaying;

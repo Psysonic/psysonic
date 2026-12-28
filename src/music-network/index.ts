@@ -39,6 +39,9 @@ export { MusicNetworkError, errorDetail, errorI18nKey, isMusicNetworkError } fro
 export type { MusicNetworkErrorCode } from './core/errors';
 export type {
   ArtistStats,
+  ListenHistoryEntry,
+  ListenHistoryPage,
+  ListenHistoryRequest,
   PresetId,
   RecentTrack,
   ScrobbleEvent,

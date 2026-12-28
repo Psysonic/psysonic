@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { libraryGetPlayerStatsYearSummary } from '@/lib/api/library';
+import { readPlayerStats, usePlayerStatsSource } from '@/features/stats/source/usePlayerStatsSource';
 import { usePlayerStatsRecordingEnabled } from '@/features/stats/hooks/usePlayerStatsRecordingEnabled';
 
 /**
@@ -9,13 +9,14 @@ import { usePlayerStatsRecordingEnabled } from '@/features/stats/hooks/usePlayer
  */
 export function useRewindAvailable(year: number, enabled: boolean): boolean {
   const recordingEnabled = usePlayerStatsRecordingEnabled();
+  const { source } = usePlayerStatsSource();
   const [available, setAvailable] = useState(false);
 
   useEffect(() => {
     if (!enabled || !recordingEnabled) return;
     let cancelled = false;
-    libraryGetPlayerStatsYearSummary(year)
-      .then(summary => {
+    readPlayerStats(source, from => from.year(year))
+      .then(({ summary }) => {
         if (!cancelled) setAvailable(summary.trackPlayCount > 0);
       })
       .catch(() => {
@@ -24,7 +25,7 @@ export function useRewindAvailable(year: number, enabled: boolean): boolean {
     return () => {
       cancelled = true;
     };
-  }, [year, enabled, recordingEnabled]);
+  }, [year, source, enabled, recordingEnabled]);
 
   return enabled && recordingEnabled && available;
 }

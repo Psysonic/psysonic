@@ -28,6 +28,7 @@ import { reportNowPlaying, reportPlayback } from '@/lib/api/subsonicScrobble';
 import { isFeatureActiveForServer } from '@/lib/serverCapabilities/storeView';
 import { useAuthStore } from '@/store/authStore';
 import { usePrivateModeStore } from '@/features/privateMode';
+import { useScrobbleExclusionStore } from '@/store/scrobbleExclusionStore';
 import {
   _resetPlaybackReportSessionForTest,
   playbackReportPaused,
@@ -225,5 +226,38 @@ describe('extension toggled off mid-session', () => {
     playbackReportPlaying(10);
     playbackReportPaused(10);
     expect(reportPlaybackMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('excluded artists', () => {
+  beforeEach(() => useScrobbleExclusionStore.setState({ artists: ['Band'], alsoOnServer: true }));
+  afterEach(() => useScrobbleExclusionStore.setState({ artists: [], alsoOnServer: false }));
+
+  it('do not show up on the server, and the track before them ends there', async () => {
+    playbackReportStart('t1', SID, true, { artist: 'Other' });
+    await flush();
+    reportPlaybackMock.mockClear();
+
+    playbackReportStart('t2', SID, true, { artist: 'Band' });
+    playbackReportPlaying();
+    playbackReportPaused();
+    playbackReportSeek(5, true);
+    await playbackReportStopped();
+    expect(reportPlaybackMock.mock.calls.map(c => [c[1].mediaId, c[1].state])).toEqual([['t1', 'stopped']]);
+
+    featureActiveMock.mockReturnValue(false);
+    playbackReportStart('t2', SID, true, { artist: 'Band' });
+    expect(reportNowPlayingMock).not.toHaveBeenCalled();
+  });
+
+  it('disappear when excluded while the track plays', async () => {
+    useScrobbleExclusionStore.setState({ artists: [] });
+    playbackReportStart('t2', SID, true, { artist: 'Band' });
+    await flush();
+    reportPlaybackMock.mockClear();
+    useScrobbleExclusionStore.setState({ artists: ['Band'] });
+    playbackReportPlaying();
+    playbackReportPlaying();
+    expect(reportPlaybackMock.mock.calls.map(c => c[1].state)).toEqual(['stopped']);
   });
 });

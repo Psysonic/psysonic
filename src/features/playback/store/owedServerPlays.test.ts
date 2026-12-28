@@ -34,6 +34,7 @@ import {
 } from '@/features/playback/store/owedServerPlaysStore';
 import { setActiveServerReachable } from '@/lib/network/activeServerReachability';
 import { useAuthStore } from '@/store/authStore';
+import { useScrobbleExclusionStore } from '@/store/scrobbleExclusionStore';
 
 const NOW = 1_800_000_000_000;
 const MINUTE = 60_000;
@@ -462,3 +463,22 @@ function owed(over: Partial<OwedServerPlay> = {}): OwedServerPlay {
     ...over,
   };
 }
+
+describe('an artist excluded while plays wait', () => {
+  afterEach(() => useScrobbleExclusionStore.setState({ artists: [], alsoOnServer: false }));
+
+  it('has its waiting plays dropped, the others arrive', async () => {
+    fault.a = 'unreachable';
+    submitTrackScrobble(makeTrack({ id: 'out', artist: 'Band', serverId: 'a' }), 'a', NOW - 2 * MINUTE);
+    submitTrackScrobble(makeTrack({ id: 'in', artist: 'Other', serverId: 'a' }), 'a', NOW - MINUTE);
+    await settle();
+    expect(queued()).toHaveLength(2);
+
+    fault.a = null;
+    useScrobbleExclusionStore.setState({ artists: ['Band'], alsoOnServer: true });
+    await vi.advanceTimersByTimeAsync(60 * MINUTE);
+    await flushOwedServerPlays();
+    expect(counted).toEqual([`a/in@${NOW - MINUTE}`]);
+    expect(queued()).toEqual([]);
+  });
+});

@@ -190,6 +190,7 @@ export const BACKUP_REGISTRY: readonly BackupEntry[] = [
   { key: 'psysonic_mini_queue_open', tier: 'added', storage: 'json' },
   { key: 'psysonic_network_loved_cache', tier: 'added', storage: 'json' },
   { key: 'psysonic_artist_info_fill', tier: 'added', storage: 'json' },
+  { key: 'psysonic_scrobble_exclusions', tier: 'added', storage: 'json' },
   {
     key: 'psysonic_device_sync',
     tier: 'added',
@@ -227,6 +228,11 @@ export const BACKUP_EXCLUSIONS: Readonly<Record<string, string>> = {
   // Restoring it would submit plays again that this or another machine has
   // delivered since the backup was taken.
   'psysonic_owed_server_plays': 'plays waiting to be submitted to the server',
+  // How far the hub has this machine's listens; older progress or another
+  // machine's would not fit the library database here.
+  'psysonic_hub_stats': 'listens this machine has sent to the hub',
+  // Only means something where this machine shares its statistics with a hub.
+  'psysonic_player_stats_source': 'which statistics this machine shows',
   // Histories and caches that rebuild themselves.
   'psysonic_playlists_recent': 'history, rebuilds itself',
   'psysonic_recent_searches': 'history, and search terms are private',

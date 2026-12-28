@@ -6,7 +6,9 @@ import { useThemeStore } from '@/store/themeStore';
 
 const EMPTY: ReadonlySet<string> = new Set();
 
-export function dayTrackKey(track: Pick<PlaySessionDayTrack, 'serverId' | 'trackId'>): string {
+type TrackRef = Pick<PlaySessionDayTrack, 'serverId' | 'trackId'>;
+
+export function dayTrackKey(track: TrackRef): string {
   return `${track.serverId}:${track.trackId}`;
 }
 
@@ -15,14 +17,17 @@ export function dayTrackKey(track: Pick<PlaySessionDayTrack, 'serverId' | 'track
  * track is explicit comes from the local index — read once per opened day, and
  * only while the badges are switched on.
  */
-export function useExplicitDayTrackKeys(tracks: readonly PlaySessionDayTrack[]): ReadonlySet<string> {
+export function useExplicitDayTrackKeys(tracks: readonly TrackRef[]): ReadonlySet<string> {
   const enabled = useThemeStore(s => s.showExplicitBadges);
-  const [result, setResult] = useState<{ tracks: readonly PlaySessionDayTrack[]; keys: ReadonlySet<string> } | null>(null);
+  const [result, setResult] = useState<{ tracks: readonly TrackRef[]; keys: ReadonlySet<string> } | null>(null);
 
   useEffect(() => {
     if (!enabled || tracks.length === 0) return;
     let cancelled = false;
-    const refs = [...new Map(tracks.map(t => [dayTrackKey(t), { serverId: t.serverId, trackId: t.trackId }])).values()];
+    // Listens from other devices name no track of this library.
+    const known = tracks.filter(t => t.trackId);
+    if (known.length === 0) return;
+    const refs = [...new Map(known.map(t => [dayTrackKey(t), { serverId: t.serverId, trackId: t.trackId }])).values()];
     void libraryGetTracksBatchChunked(refs).then(dtos => {
       if (cancelled) return;
       const keys = new Set<string>();

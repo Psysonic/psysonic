@@ -1,4 +1,6 @@
 mod insert_completion;
+mod lookup;
+mod outbox;
 mod recent_plays;
 mod summaries;
 mod track_links;

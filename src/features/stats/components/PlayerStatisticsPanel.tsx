@@ -1,18 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  libraryGetPlayerStatsHeatmap,
-  libraryGetPlayerStatsYearBounds,
-  libraryGetPlayerStatsYearSummary,
-  type PlaySessionYearBounds,
-  type PlaySessionYearSummary,
-} from '@/lib/api/library';
+import { useSharedStatsStore } from '@/store/sharedStatsStore';
+import type { PlaySessionYearBounds, PlaySessionYearSummary } from '@/lib/api/library';
+import { readPlayerStats, usePlayerStatsSource } from '@/features/stats/source/usePlayerStatsSource';
 import { usePlayerStatsLiveRefresh } from '@/features/stats/hooks/usePlayerStatsLiveRefresh';
 import { usePlayerStatsRecordingEnabled } from '@/features/stats/hooks/usePlayerStatsRecordingEnabled';
 import PlayerStatsHeatmap from '@/features/stats/components/PlayerStatsHeatmap';
 import PlayerStatsIndexRequiredNotice from '@/features/stats/components/PlayerStatsIndexRequiredNotice';
 import PlayerStatsRecentDays from '@/features/stats/components/PlayerStatsRecentDays';
+import PlayerStatsSourceSwitch from '@/features/stats/components/PlayerStatsSourceSwitch';
 import RewindCard from '@/features/stats/components/RewindCard';
 import { formatPlayerStatsListeningTotal } from '@/lib/format/formatHumanDuration';
 
@@ -21,6 +18,7 @@ const currentCalendarYear = () => new Date().getFullYear();
 export default function PlayerStatisticsPanel() {
   const { t } = useTranslation();
   const recordingEnabled = usePlayerStatsRecordingEnabled();
+  const { source } = usePlayerStatsSource();
   const [year, setYear] = useState(currentCalendarYear);
   const [yearBounds, setYearBounds] = useState<PlaySessionYearBounds | null>(null);
   const [summary, setSummary] = useState<PlaySessionYearSummary | null>(null);
@@ -29,6 +27,8 @@ export default function PlayerStatisticsPanel() {
   const [loading, setLoading] = useState(true);
   const [recentRefreshKey, setRecentRefreshKey] = useState(0);
   const [liveRefreshKey, setLiveRefreshKey] = useState(0);
+  /** Counts the full loads, so that a live refresh from before the last one changes nothing. */
+  const loadRef = useRef(0);
 
   useEffect(() => {
     if (!recordingEnabled) {
@@ -41,17 +41,14 @@ export default function PlayerStatisticsPanel() {
       return;
     }
     let cancelled = false;
+    loadRef.current += 1;
     setLoading(true);
     setSelectedDate(null);
-    Promise.all([
-      libraryGetPlayerStatsYearSummary(year),
-      libraryGetPlayerStatsHeatmap(year),
-      libraryGetPlayerStatsYearBounds(),
-    ])
-      .then(([s, heat, bounds]) => {
+    readPlayerStats(source, from => from.year(year))
+      .then(({ summary, heatmap, bounds }) => {
         if (cancelled) return;
-        setSummary(s);
-        setDayCounts(new Map(heat.map(h => [h.date, h.trackPlayCount])));
+        setSummary(summary);
+        setDayCounts(new Map(heatmap.map(h => [h.date, h.trackPlayCount])));
         setYearBounds(bounds);
         setLoading(false);
         setRecentRefreshKey(k => k + 1);
@@ -64,25 +61,33 @@ export default function PlayerStatisticsPanel() {
         }
       });
     return () => { cancelled = true; };
-  }, [year, recordingEnabled]);
+  }, [year, source, recordingEnabled]);
 
   const refreshLive = useCallback(async () => {
     if (!recordingEnabled) return;
+    const load = loadRef.current;
     try {
-      const [s, heat] = await Promise.all([
-        libraryGetPlayerStatsYearSummary(year),
-        libraryGetPlayerStatsHeatmap(year),
-      ]);
-      setSummary(s);
-      setDayCounts(new Map(heat.map(h => [h.date, h.trackPlayCount])));
+      const { summary, heatmap } = await readPlayerStats(source, from => from.year(year));
+      if (load !== loadRef.current) return;
+      setSummary(summary);
+      setDayCounts(new Map(heatmap.map(h => [h.date, h.trackPlayCount])));
       setLiveRefreshKey(k => k + 1);
     } catch {
       /* ignore transient read errors during live refresh */
     }
-  }, [year, recordingEnabled]);
+  }, [year, source, recordingEnabled]);
 
   usePlayerStatsLiveRefresh(refreshLive);
 
+  // The hub has a listen only after it was sent, a moment after it was recorded here.
+  const shared = useSharedStatsStore(s => s.shared);
+  useEffect(
+    () => (source === 'hub' ? shared?.onArrived(() => void refreshLive()) : undefined),
+    [source, shared, refreshLive],
+  );
+
+  // Opening the page asks a hub again that gave no numbers last time.
+  useEffect(() => useSharedStatsStore.getState().retry(), []);
 
   if (!recordingEnabled) {
     return (
@@ -102,6 +107,7 @@ export default function PlayerStatisticsPanel() {
 
   return (
     <div className="stats-page">
+      <PlayerStatsSourceSwitch />
       <div className="player-stats-year-nav">
         <button
           type="button"
@@ -160,7 +166,7 @@ export default function PlayerStatisticsPanel() {
           )}
 
           {empty && (
-            <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>{t('statistics.playerEmpty')}</p>
+            <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>{t(source === 'hub' ? 'statistics.playerEmptyAllDevices' : 'statistics.playerEmpty')}</p>
           )}
 
           <RewindCard />
@@ -176,6 +182,8 @@ export default function PlayerStatisticsPanel() {
 
       {!loading && (
         <PlayerStatsRecentDays
+          key={source}
+          source={source}
           heatmapSelectedDate={selectedDate}
           refreshKey={recentRefreshKey}
           liveRefreshKey={liveRefreshKey}

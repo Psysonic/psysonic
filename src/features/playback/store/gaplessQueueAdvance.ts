@@ -138,7 +138,7 @@ function applyGaplessSuccessorUi(
   void refreshLoudnessForTrack(analysisRef);
   usePlayerStore.getState().updateReplayGainForCurrentTrack();
 
-  playbackReportStart(nextTrack.id, playbackProfileIdForTrack(nextTrack, switchRef));
+  playbackReportStart(nextTrack.id, playbackProfileIdForTrack(nextTrack, switchRef), true, nextTrack);
   const runtime = getMusicNetworkRuntimeOrNull();
   const nextArtists = structuredArtistNames(nextTrack.artists);
   if (!isPrivateModeActive()) {

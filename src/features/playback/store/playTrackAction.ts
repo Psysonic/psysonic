@@ -718,7 +718,7 @@ export function runPlayTrack(
       // internally). playbackReportStart opens the live FSM on extension-capable
       // servers and falls back to the legacy presence call otherwise. Private
       // mode holds back both.
-      playbackReportStart(trackForPlay.id, playbackSid);
+      playbackReportStart(trackForPlay.id, playbackSid, true, trackForPlay);
       const runtime = getMusicNetworkRuntimeOrNull();
       const trackArtists = structuredArtistNames(trackForPlay.artists);
       if (!isPrivateModeActive()) {

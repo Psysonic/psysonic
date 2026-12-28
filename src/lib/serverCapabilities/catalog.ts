@@ -21,6 +21,7 @@ export const FEATURE_AUDIOMUSE_SIMILAR_TRACKS = 'audiomuse.similarTracks';
 export const SONIC_SIMILARITY_STRATEGY_ID = 'opensubsonic.sonicSimilarity';
 export const FEATURE_PLAYBACK_REPORT = 'opensubsonic.playbackReport';
 export const FEATURE_ENHANCED_LYRICS = 'opensubsonic.enhancedLyrics';
+export const FEATURE_PLAY_HISTORY = 'navidrome.playHistory';
 
 export const PROBE_OPENSUBSONIC_EXTENSIONS = 'opensubsonic.extensions';
 export const PROBE_LEGACY_INSTANT_MIX = 'navidrome.instantMix.legacy';
@@ -126,6 +127,29 @@ export const SERVER_CAPABILITY_CATALOG: CapabilityDefinition[] = [
           [OP_GET_LYRICS]: { endpoint: 'getLyricsBySongId.view', transport: 'opensubsonic' },
         },
         labelKey: 'settings.lyricsSourceServer',
+      },
+    ],
+  },
+  {
+    // The listening history of the signed-in user, one entry per play with its time, from Navidrome's own API
+    // (`GET /api/scrobble`). Navidrome records plays since 0.59 but hands them out only since 0.64. The version says
+    // it all, so `hasPlayHistory` asks for nothing but an eligible strategy.
+    feature: FEATURE_PLAY_HISTORY,
+    labelKey: 'musicNetwork.title',
+    strategies: [
+      {
+        id: 'navidrome.scrobbles',
+        priority: 100,
+        when: (ctx) => ctx.isNavidrome && ctx.semverGte([0, 64, 0]),
+        detection: {
+          kind: 'functional',
+          probeId: PROBE_OPENSUBSONIC_EXTENSIONS,
+          presentWhen: () => true,
+        },
+        trust: 'high',
+        activation: 'auto',
+        calls: {},
+        labelKey: 'musicNetwork.title',
       },
     ],
   },

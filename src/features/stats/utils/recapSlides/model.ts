@@ -6,6 +6,7 @@
 
 import type { TFunction } from 'i18next';
 import type { PlaySessionHeatmapDay, PlaySessionYearRecap, PlaySessionYearSummary } from '@/lib/api/library';
+import type { PlayerStatsSourceId } from '@/features/stats/source/playerStatsSource';
 import { heatmapLevel } from '@/features/stats/utils/heatmapLevels';
 import {
   completionPercent,
@@ -24,6 +25,8 @@ export interface RecapSlideSource {
   heatmap: PlaySessionHeatmapDay[];
   /** First year with any recorded play; the calendar starts at the first play in that year. */
   firstYear: number | null;
+  /** Set to `hub` when the numbers cover all devices. */
+  source?: PlayerStatsSourceId;
   /** Library artist behind the top artist, for the artist image; `null` = monogram only. */
   topArtistImage?: RecapArtistImage | null;
 }
@@ -214,7 +217,7 @@ export function buildRecapSlides(source: RecapSlideSource, opts: BuildSlidesOpti
   const num = (n: number) => n.toLocaleString(locale);
   const base = {
     footerLeft: t('statistics.recapExportTitle', { year }),
-    footerRight: t('statistics.rewindLocalFirstTitle'),
+    footerRight: t(source.source === 'hub' ? 'statistics.sourceAllDevices' : 'statistics.rewindLocalFirstTitle'),
   };
   const slides: RecapSlide[] = [];
 

@@ -13,6 +13,8 @@ import {
 } from '../../core/capabilities';
 import type {
   ArtistStats,
+  ListenHistoryPage,
+  ListenHistoryRequest,
   RecentTrack,
   ScrobbleEvent,
   StatsPeriod,
@@ -291,6 +293,31 @@ class AudioscrobblerWireImpl implements EnrichmentWire {
     } catch {
       return [];
     }
+  }
+
+  async getListenHistory(ctx: WireContext, { until, page, limit }: ListenHistoryRequest): Promise<ListenHistoryPage> {
+    // Signed: a user can hide the recent tracks from everyone else.
+    const data = await audioscrobblerCall(ctx, {
+      method: 'user.getRecentTracks',
+      user: ctx.username,
+      sk: ctx.sessionKey,
+      to: String(until),
+      page: String(page),
+      limit: String(limit),
+    }, true, true);
+    const attr = data?.recenttracks?.['@attr'];
+    if (!attr) throw new MusicNetworkError('NETWORK', 'the answer holds no listening history');
+    return {
+      total: Number(attr.total) || 0,
+      totalPages: Number(attr.totalPages) || 0,
+      // The track playing right now comes along on every page and has no date.
+      entries: toArray(data.recenttracks.track).filter(t => t.date?.uts).map(t => ({
+        name: t.name ?? '',
+        artist: t.artist?.['#text'] ?? t.artist?.name ?? '',
+        album: t.album?.['#text'] ?? '',
+        timestamp: Number(t.date.uts),
+      })),
+    };
   }
 
   buildProfileUrl(ctx: WireContext): string {
