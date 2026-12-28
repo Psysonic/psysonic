@@ -53,7 +53,7 @@ export const statistics = {
   playerSummarySessions: 'Økter',
   playerSummaryTracks: 'Spor',
   playerSummaryUniqueTracks: 'Unike spor',
-  playerSummaryDays: 'Days',
+  playerSummaryDays: 'Dager',
   playerPartialIndexNotice: 'Noen servere er ekskludert fra det lokale biblioteksindeks. Lytting på disse serverne registreres ikke i spillerstatistikken.',
   playerIndexRequired: 'Spillerstatistikk er ikke tilgjengelig før du aktiverer det lokale biblioteksindeks.',
   playerPartialIndexSettings: 'Bibliotekinnstillinger',
