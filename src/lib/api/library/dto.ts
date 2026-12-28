@@ -401,7 +401,7 @@ export type ScrobbledTrack = { title: string; artist: string; album: string };
 /** The library's track for a scrobbled play. */
 export type ScrobbledTrackMatch = Pick<
   PlaySessionOutboxRow,
-  'title' | 'artist' | 'album' | 'albumArtist' | 'durationSec' | 'genre' | 'year' | 'coverArtId'
+  'title' | 'artist' | 'album' | 'albumArtist' | 'mainArtist' | 'durationSec' | 'genre' | 'year' | 'coverArtId'
 >;
 
 export type PlaySessionOutboxBounds = {

@@ -43,6 +43,7 @@ export const musicNetwork = {
     fromNowOn: 'Doar de acum',
     outdated: 'Acest hub nu cunoaște încă statistici de ascultare. Actualizează-l.',
     noDataDir: 'Hubul nu are un dosar de date pentru statisticile de ascultare.',
+    rejected: 'Respinse de hub: {{n}}, de obicei fără artist.',
   },
   excluded: {
     title: 'Artiști excluși',

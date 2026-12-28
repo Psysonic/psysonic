@@ -41,6 +41,7 @@ export const musicNetwork = {
     fromNowOn: '今後の分だけ',
     outdated: 'このハブはまだリスニング統計に対応していません。更新してください。',
     noDataDir: 'ハブにリスニング統計用のデータフォルダーがありません。',
+    rejected: 'ハブが受け付けなかった再生：{{n}}（多くはアーティスト名なし）',
   },
   excluded: {
     title: '除外したアーティスト',

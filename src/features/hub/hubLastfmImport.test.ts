@@ -3,16 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScrobbledTrack, ScrobbledTrackMatch } from '@/lib/api/library';
 
 const inLibrary: ScrobbledTrackMatch = {
-  title: 'Song', artist: 'Band • Guest', album: 'Album', albumArtist: 'Band', durationSec: 200, genre: 'Rock', year: 1999, coverArtId: 'c1',
+  title: 'Song', artist: 'Band • Guest', album: 'Album', albumArtist: 'Band', mainArtist: 'Band', durationSec: 200, genre: 'Rock', year: 1999, coverArtId: 'c1',
 };
 vi.mock('@/lib/api/library', async original => ({
   ...(await original<object>()),
   libraryMatchScrobbles: async (scrobbles: ScrobbledTrack[]) => scrobbles.map(s => (s.title === 'Song' ? inLibrary : null)),
 }));
 
+import { useAuthStore } from '@/store/authStore';
+import { useScrobbleExclusionStore } from '@/store/scrobbleExclusionStore';
 import { initMusicNetworkRuntime, type PersistedAccount } from '@/music-network';
 import { __setMusicNetworkRuntime } from '@/music-network/runtime/getMusicNetworkRuntime';
 import { runHistoryImport } from './hubHistoryImport';
+import { useHubStatsStore } from './hubStatsStore';
 import { useHubStore } from './hubStore';
 
 const T0 = 1_700_000_000;
@@ -66,6 +69,9 @@ beforeEach(() => {
     return answer(200, { ok: true });
   });
   useHubStore.setState({ enabled: true, url: 'http://hub.local:5533', token: 'token', deviceName: 'PC' });
+  useAuthStore.setState({ scrobblingMasterEnabled: true });
+  useHubStatsStore.setState({ enabled: true });
+  useScrobbleExclusionStore.setState({ artists: [] });
   signIn([lastfm as unknown as PersistedAccount]);
 });
 afterEach(() => {
@@ -147,6 +153,41 @@ describe('Last.fm import for the hub', () => {
     await done;
     expect(hub.stored.size).toBe(200);
     expect(hub.failed).toBe('');
+  });
+
+  it.each([
+    ['"Scrobble here" is off', () => useHubStatsStore.setState({ enabled: false })],
+    ['scrobbling is off', () => useAuthStore.setState({ scrobblingMasterEnabled: false })],
+  ])('sends nothing, not even the user name, while %s', async (_, turnOff) => {
+    turnOff();
+    const send = vi.fn();
+    vi.stubGlobal('fetch', send);
+    await run();
+    expect(send).not.toHaveBeenCalled();
+    expect(history.asked).toEqual([]);
+  });
+
+  it.each([
+    ['"Scrobble here" is turned off', () => useHubStatsStore.setState({ enabled: false })],
+    ['scrobbling is turned off', () => useAuthStore.setState({ scrobblingMasterEnabled: false })],
+    ['another hub is set up', () => useHubStore.setState({ url: 'http://other.local:5533' })],
+    ['the token changes', () => useHubStore.setState({ token: 'another' })],
+  ])('ends when %s', async (_, change) => {
+    const done = runHistoryImport('r1', 'lastfm', 'desk-1');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(hub.stored.size).toBe(200);
+    const send = vi.fn();
+    vi.stubGlobal('fetch', send);
+    change();
+    await vi.runAllTimersAsync();
+    await done;
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('leaves out excluded artists', async () => {
+    useScrobbleExclusionStore.setState({ artists: ['Band'] });
+    await run();
+    expect([hub.complete, hub.stored.size]).toEqual([true, 0]);
   });
 
   it('leaves the job to others without a Last.fm sign-in, or when another device was faster', async () => {

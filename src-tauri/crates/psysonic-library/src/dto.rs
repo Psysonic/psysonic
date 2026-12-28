@@ -365,6 +365,8 @@ pub struct ScrobbledTrackMatchDto {
     pub artist: Option<String>,
     pub album: String,
     pub album_artist: Option<String>,
+    /// First of the single artists, when the server names them apart.
+    pub main_artist: Option<String>,
     /// 0 when the index does not know it.
     pub duration_sec: i64,
     pub genre: Option<String>,

@@ -12,6 +12,9 @@ export interface HubStatsQuestion {
   untilStartedAt: number;
 }
 
+/** Times (after, until], in ms. */
+export type TimeSpan = [number, number];
+
 /** What this device has already done with its listens, on the hub at `address`. */
 export interface HubStatsProgress {
   address: string;
@@ -21,7 +24,9 @@ export interface HubStatsProgress {
   doneId: number;
   doneStartedAt: number;
   /** Times (after, until] whose listens the user kept out of the hub. */
-  leftOut: [number, number][];
+  leftOut: TimeSpan[];
+  /** Sent listens the hub could not use, for example without an artist. */
+  rejected: number;
 }
 
 interface HubStatsStore {
@@ -33,6 +38,13 @@ interface HubStatsStore {
   question: HubStatsQuestion | null;
   progress: HubStatsProgress | null;
   answer: (takeOver: boolean) => void;
+  /**
+   * Listens that were held back because their artist was excluded, for whichever hub. They stay here when the artist
+   * is taken back later, also when a hub needs everything again.
+   */
+  heldBack: TimeSpan[];
+  /** Every listen up to this id was looked at for `heldBack`. */
+  heldBackUntilId: number;
   // runtime only (not persisted)
   /** Listens kept because the hub could not be reached. */
   waiting: number;
@@ -62,12 +74,15 @@ export const useHubStatsStore = create<HubStatsStore>()(
           },
         };
       }),
+      heldBack: [],
+      heldBackUntilId: 0,
       waiting: 0,
       problem: null,
     }),
     {
       name: 'psysonic_hub_stats',
-      partialize: ({ enabled, active, question, progress }) => ({ enabled, active, question, progress }),
+      partialize: ({ enabled, active, question, progress, heldBack, heldBackUntilId }) =>
+        ({ enabled, active, question, progress, heldBack, heldBackUntilId }),
     },
   ),
 );

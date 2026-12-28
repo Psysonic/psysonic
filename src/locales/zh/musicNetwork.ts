@@ -41,6 +41,7 @@ export const musicNetwork = {
     fromNowOn: '仅从现在起',
     outdated: '此 Hub 尚不支持收听统计。请更新。',
     noDataDir: 'Hub 没有用于收听统计的数据文件夹。',
+    rejected: '被 Hub 拒绝：{{n}}，大多缺少艺人。',
   },
   excluded: {
     title: '已排除的艺术家',

@@ -5,7 +5,9 @@ import { apiForServer } from '@/lib/api/subsonicClient';
 import type { SubsonicSong } from '@/lib/api/subsonicTypes';
 import { hasPlayHistory } from '@/lib/serverCapabilities/storeView';
 import { useAuthStore } from '@/store/authStore';
+import { isScrobbleExcluded } from '@/store/scrobbleExclusionStore';
 import type { HistoryReader, Retrying } from './hubHistoryReader';
+import { serverKeysOf } from './hubServerKeys';
 
 const PAGE = 200;
 /** Songs asked at once when the local library does not have them. */
@@ -22,15 +24,29 @@ export interface PlayedTrack {
   year?: number;
   coverArt?: string;
 }
+interface KnownTrack {
+  track: PlayedTrack;
+  /** First of the single artists, when the server names them apart. */
+  mainArtist?: string;
+}
+
+/** The library keeps a track as the Subsonic API or Navidrome's own one sent it. */
+function mainArtistOf(raw: unknown): string | undefined {
+  const { artists, participants } = (raw ?? {}) as { artists?: { name?: string }[]; participants?: { artist?: { name?: string }[] } };
+  return artists?.[0]?.name || participants?.artist?.[0]?.name || undefined;
+}
 
 /** Whether the active music server has a listening history to take over. */
 export const activeServerHasPlayHistory = () => hasPlayHistory(useAuthStore.getState().activeServerId ?? '');
 
+const nameless = ({ mediaFileId, submissionTime }: NdScrobble) =>
+  ({ id: JSON.stringify([submissionTime, mediaFileId]), startedAt: submissionTime * 1000 });
+
 /** One entry as the hub takes it. How long the track played is not known, so it counts with its length. */
-export function importedPlay({ mediaFileId, submissionTime }: NdScrobble, { durationSec, ...track }: PlayedTrack) {
-  const startedAt = submissionTime * 1000;
+export function importedPlay(entry: NdScrobble, { durationSec, ...track }: PlayedTrack) {
+  const { id, startedAt } = nameless(entry);
   return {
-    id: JSON.stringify([submissionTime, mediaFileId]),
+    id,
     startedAt,
     tzOffsetMin: -new Date(startedAt).getTimezoneOffset(),
     listenedSec: durationSec,
@@ -41,16 +57,17 @@ export function importedPlay({ mediaFileId, submissionTime }: NdScrobble, { dura
 
 /** Looks tracks up by ID, in the local library first. Null: the server does not have the track any more. */
 function createLookup(serverId: string) {
-  const known = new Map<string, PlayedTrack | null>();
+  const known = new Map<string, KnownTrack | null>();
 
-  async function askServer(id: string): Promise<PlayedTrack | null> {
+  async function askServer(id: string): Promise<KnownTrack | null> {
     try {
       const { song } = await apiForServer<{ song: SubsonicSong }>(serverId, 'getSong.view', { id });
-      return {
+      const track = {
         title: song.title, artist: song.artist || undefined, album: song.album || undefined,
         albumArtist: song.albumArtist || undefined, durationSec: song.duration || 0, genre: song.genre || undefined,
         year: song.year || undefined, coverArt: song.coverArt || undefined,
       };
+      return { track, mainArtist: mainArtistOf(song) };
     } catch (e) {
       if (e instanceof SubsonicApiError && isSubsonicNotFoundError(e)) return null;
       throw e;
@@ -60,11 +77,12 @@ function createLookup(serverId: string) {
   return async (entries: NdScrobble[], retrying: Retrying) => {
     const missing = () => [...new Set(entries.map(e => e.mediaFileId))].filter(id => !known.has(id));
     for (const t of await libraryGetTracksBatchChunked(missing().map(trackId => ({ serverId, trackId })))) {
-      known.set(t.id, {
+      const track = {
         title: t.title, artist: t.artist || t.albumArtist || undefined, album: t.album || undefined,
         albumArtist: t.albumArtist || undefined, durationSec: t.durationSec, genre: t.genre || undefined,
         year: t.year ?? undefined, coverArt: t.coverArtId || undefined,
-      });
+      };
+      known.set(t.id, { track, mainArtist: mainArtistOf(t.rawJson) });
     }
     const rest = missing();
     for (let i = 0; i < rest.length; i += SONGS_AT_ONCE) {
@@ -82,6 +100,7 @@ export function navidromeHistory(): HistoryReader | null {
   if (!server || !activeServerHasPlayHistory()) return null;
   return {
     user: server.username,
+    serverKeys: () => serverKeysOf(server),
     needsSignIn: e => /HTTP 40[13]/.test(String(e)),
     open(before) {
       const lookUp = createLookup(server.id);
@@ -100,8 +119,11 @@ export function navidromeHistory(): HistoryReader | null {
         const tracks = await lookUp(entries, retrying);
         return {
           plays: entries.flatMap(e => {
-            const track = tracks.get(e.mediaFileId);
-            return track ? [importedPlay(e, track)] : [];
+            const known = tracks.get(e.mediaFileId);
+            if (!known) return [nameless(e)];
+            const { track, mainArtist } = known;
+            const excluded = isScrobbleExcluded({ artist: track.artist ?? '', artists: mainArtist ? [mainArtist] : undefined });
+            return excluded ? [] : [importedPlay(e, track)];
           }),
           total,
           last: entries.length < PAGE,

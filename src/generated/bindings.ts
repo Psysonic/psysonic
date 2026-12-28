@@ -2292,6 +2292,8 @@ export type ScrobbledTrackMatchDto = {
 	artist: string | null,
 	album: string,
 	albumArtist: string | null,
+	/**  First of the single artists, when the server names them apart. */
+	mainArtist: string | null,
 	/**  0 when the index does not know it. */
 	durationSec: number,
 	genre: string | null,

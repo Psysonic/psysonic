@@ -4,10 +4,10 @@ import {
   type PlaySessionOutboxRow,
 } from '@/lib/api/library';
 import { useAuthStore } from '@/store/authStore';
-import { isScrobbleExcluded } from '@/store/scrobbleExclusionStore';
-import { toHubHttpUrl } from './hubAddress';
+import { isScrobbleExcluded, useScrobbleExclusionStore } from '@/store/scrobbleExclusionStore';
 import { type HubStatsReply, hubStatsSend, hubStatsStatus, type HubStatsTarget } from './hubStatsApi';
-import { type HubStatsProgress, useHubStatsStore } from './hubStatsStore';
+import { type HubStatsProgress, type TimeSpan, useHubStatsStore } from './hubStatsStore';
+import { currentStatsTarget, isCurrentStatsTarget, statsSharingWanted } from './hubStatsTarget';
 import { useHubStore } from './hubStore';
 
 /**
@@ -22,22 +22,8 @@ const RETRY_MAX_MS = 15 * 60_000;
 
 const store = useHubStatsStore;
 
-/** The hub to send to, or null while the hub integration is off or incomplete. */
-function currentTarget(): (HubStatsTarget & { address: string }) | null {
-  const { enabled, url, token } = useHubStore.getState();
-  const address = toHubHttpUrl(url, '/');
-  return enabled && token.trim() && address ? { url, token, address } : null;
-}
-
-const wanted = () => store.getState().enabled && useAuthStore.getState().scrobblingMasterEnabled;
-
-const sameTarget = (a: HubStatsTarget) => {
-  const now = currentTarget();
-  return !!now && now.url === a.url && now.token === a.token;
-};
-
 const freshProgress = (address: string, epoch: string): HubStatsProgress => ({
-  address, epoch, doneId: 0, doneStartedAt: 0, leftOut: [],
+  address, epoch, doneId: 0, doneStartedAt: 0, leftOut: [], rejected: 0,
 });
 
 /**
@@ -63,7 +49,10 @@ async function outboxBounds() {
   const progress = store.getState().progress!;
   const bounds = await libraryGetPlaySessionOutboxBounds(progress.doneId, progress.doneStartedAt);
   if (bounds.idAtStart >= progress.doneId) return bounds;
-  store.setState({ progress: { ...progress, doneId: bounds.idAtStart } });
+  store.setState(s => ({
+    progress: { ...progress, doneId: bounds.idAtStart },
+    heldBackUntilId: Math.min(s.heldBackUntilId, bounds.idAtStart),
+  }));
   return libraryGetPlaySessionOutboxBounds(bounds.idAtStart, progress.doneStartedAt);
 }
 
@@ -78,16 +67,50 @@ function noteFailure(reply: HubStatsReply): boolean {
 const isExcluded = ({ artist, albumArtist, mainArtist }: PlaySessionOutboxRow) =>
   isScrobbleExcluded({ artist: artist || albumArtist || '', artists: mainArtist ? [mainArtist] : undefined });
 
+const isWithin = (spans: TimeSpan[], { startedAtMs }: PlaySessionOutboxRow) =>
+  spans.some(([after, until]) => startedAtMs > after && startedAtMs <= until);
+
+/** Remembers the listens of excluded artists among `rows`, which follow each other. */
+function holdBack(rows: PlaySessionOutboxRow[]) {
+  const { heldBack } = store.getState();
+  const added: TimeSpan[] = [];
+  let open: TimeSpan | null = null; // listens in a row share one span
+  for (const row of rows) {
+    if (!isExcluded(row)) open = null;
+    else if (open && row.startedAtMs > open[1]) open[1] = row.startedAtMs;
+    else if (!isWithin(heldBack, row)) added.push(open = [row.startedAtMs - 1, row.startedAtMs]);
+  }
+  if (added.length) store.setState({ heldBack: [...heldBack, ...added] });
+}
+
+/**
+ * Looks for excluded artists as soon as a listen is there, not only when it is sent: until a hub answers again, the
+ * user may have taken the artist back.
+ */
+async function holdBackNew(maxId: number) {
+  const { progress, heldBackUntilId } = store.getState();
+  let at = Math.max(heldBackUntilId, progress!.doneId);
+  while (at < maxId && useScrobbleExclusionStore.getState().artists.length) {
+    const rows = await libraryGetPlaySessionOutbox(at, BATCH);
+    if (!rows.length) break;
+    holdBack(rows);
+    at = rows[rows.length - 1].id;
+  }
+  store.setState({ heldBackUntilId: Math.max(at, maxId) });
+}
+
 type Outcome = 'done' | 'retry' | 'stop';
 
 /** Sends batch by batch until nothing waits, the user switches it off, or the hub fails. */
 async function sendAll(target: HubStatsTarget & { address: string }): Promise<Outcome> {
-  while (wanted() && store.getState().active && sameTarget(target)) {
+  while (statsSharingWanted() && store.getState().active && isCurrentStatsTarget(target)) {
     const progress = store.getState().progress!;
     const rows = await libraryGetPlaySessionOutbox(progress.doneId, BATCH);
     if (!rows.length) return 'done';
-    const agreed = rows.filter(r => !isExcluded(r)
-      && !progress.leftOut.some(([after, until]) => r.startedAtMs > after && r.startedAtMs <= until));
+    holdBack(rows);
+    const { heldBack } = store.getState();
+    const agreed = rows.filter(r => !isWithin(heldBack, r) && !isWithin(progress.leftOut, r));
+    let rejected = 0;
     if (agreed.length) {
       const { deviceId, deviceName } = useHubStore.getState();
       const reply = await hubStatsSend(target, { id: deviceId, name: deviceName }, progress.epoch, agreed);
@@ -96,11 +119,17 @@ async function sendAll(target: HubStatsTarget & { address: string }): Promise<Ou
         continue;
       }
       if (reply.kind !== 'ok') return noteFailure(reply) ? 'retry' : 'stop';
+      rejected = reply.rejected;
     }
     const last = rows[rows.length - 1];
     const now = store.getState().progress!;
     store.setState({
-      progress: { ...now, doneId: last.id, doneStartedAt: Math.max(now.doneStartedAt, last.startedAtMs) },
+      progress: {
+        ...now,
+        doneId: last.id,
+        doneStartedAt: Math.max(now.doneStartedAt, last.startedAtMs),
+        rejected: now.rejected + rejected,
+      },
       waiting: 0,
       problem: null,
     });
@@ -109,21 +138,21 @@ async function sendAll(target: HubStatsTarget & { address: string }): Promise<Ou
 }
 
 async function runOnce(): Promise<Outcome> {
-  if (!wanted()) {
+  if (!statsSharingWanted()) {
     const { active, question } = store.getState();
     // Switched on again later, the listens in between need a yes of their own.
     if (active || question) store.setState({ active: false, question: null });
     store.setState({ waiting: 0, problem: null });
     return 'done';
   }
-  const target = currentTarget();
+  const target = currentStatsTarget();
   if (!target) return 'done';
 
   const { progress } = store.getState();
   if (!progress || progress.address !== target.address || !store.getState().active) {
     const reply = await hubStatsStatus(target);
     if (reply.kind !== 'ok') return noteFailure(reply) ? 'retry' : 'stop';
-    if (!wanted() || !sameTarget(target)) return 'done';
+    if (!statsSharingWanted() || !isCurrentStatsTarget(target)) return 'done';
     adoptHub(target.address, reply.epoch);
     store.setState({ problem: null });
   }
@@ -139,6 +168,7 @@ async function runOnce(): Promise<Outcome> {
     }
     store.setState({ active: true });
   }
+  await holdBackNew(bounds.maxId);
 
   const outcome = await sendAll(target);
   if (outcome !== 'done') store.setState({ waiting: (await outboxBounds()).waiting });

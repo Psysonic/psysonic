@@ -13,7 +13,8 @@ export interface HubStatsTarget {
 }
 
 export type HubStatsReply =
-  | { kind: 'ok'; epoch: string }
+  /** `rejected`: listens the hub cannot use. */
+  | { kind: 'ok'; epoch: string; rejected: number }
   /** The stored listens were replaced since `epoch` was last seen. */
   | { kind: 'epochChanged'; epoch: string }
   | { kind: 'outdated' }
@@ -69,7 +70,8 @@ async function ask(target: HubStatsTarget, route: string, body?: unknown): Promi
   if (data.available === false || data.error === 'no_data_dir') return { kind: 'noDataDir' };
   if (typeof data.epoch !== 'string') return { kind: 'unreachable' };
   if (data.error === 'epoch_changed') return { kind: 'epochChanged', epoch: data.epoch };
-  return status === 200 ? { kind: 'ok', epoch: data.epoch } : { kind: 'unreachable' };
+  const rejected = typeof data.rejected === 'number' ? data.rejected : 0;
+  return status === 200 ? { kind: 'ok', epoch: data.epoch, rejected } : { kind: 'unreachable' };
 }
 
 /** One of the hub's reports, as it sent it. Rejects when the hub gave none. */

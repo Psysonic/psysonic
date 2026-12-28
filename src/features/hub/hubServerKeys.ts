@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/store/authStore';
+import type { ServerProfile } from '@/store/authStoreTypes';
 import { useHubStore } from './hubStore';
 import { hubServerName } from './hubServerName';
 
@@ -56,13 +57,17 @@ export function serverKey(url: string, username: string, token: string): Promise
   return key;
 }
 
+/** One key per address of the server. */
+export function serverKeysOf({ url, alternateUrl, username }: Pick<ServerProfile, 'url' | 'alternateUrl' | 'username'>): Promise<string[]> {
+  const token = useHubStore.getState().token;
+  const urls = [url, alternateUrl].filter((u): u is string => !!u && !!u.trim());
+  return Promise.all(urls.map(u => serverKey(u, username ?? '', token)));
+}
+
 export async function currentServerKeys(): Promise<string[]> {
   try {
     const server = useAuthStore.getState().getActiveServer();
-    if (!server) return [];
-    const token = useHubStore.getState().token;
-    const urls = [server.url, server.alternateUrl].filter((u): u is string => !!u && !!u.trim());
-    return await Promise.all(urls.map(u => serverKey(u, server.username ?? '', token)));
+    return server ? await serverKeysOf(server) : [];
   } catch {
     return []; // unknown: the hub treats that as compatible
   }

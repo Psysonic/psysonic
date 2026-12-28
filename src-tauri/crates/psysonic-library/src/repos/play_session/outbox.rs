@@ -12,7 +12,7 @@ const MAX_ROWS: u32 = 500;
 
 /// First single artist of track `t`: OpenSubsonic `artists`, or `participants` of
 /// Navidrome's native API. NULL when the server only gave the joined line.
-const MAIN_ARTIST_SQL: &str = "CASE WHEN json_valid(t.raw_json) \
+pub(super) const MAIN_ARTIST_SQL: &str = "CASE WHEN json_valid(t.raw_json) \
      THEN COALESCE(json_extract(t.raw_json, '$.artists[0].name'), \
                    json_extract(t.raw_json, '$.participants.artist[0].name')) END";
 

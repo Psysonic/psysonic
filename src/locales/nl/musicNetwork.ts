@@ -42,6 +42,7 @@ export const musicNetwork = {
     fromNowOn: 'Alleen vanaf nu',
     outdated: 'Deze Hub kent nog geen luisterstatistieken. Werk hem bij.',
     noDataDir: 'De Hub heeft geen gegevensmap voor luisterstatistieken.',
+    rejected: 'Door de Hub geweigerd: {{n}}, meestal zonder artiest.',
   },
   excluded: {
     title: 'Uitgesloten artiesten',

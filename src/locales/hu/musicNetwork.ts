@@ -42,6 +42,7 @@ export const musicNetwork = {
     fromNowOn: 'Csak mostantól',
     outdated: 'Ez a hub még nem ismeri a hallgatási statisztikát. Frissítsd.',
     noDataDir: 'A hubnak nincs adatmappája a hallgatási statisztikához.',
+    rejected: 'A hub elutasította: {{n}}, többnyire előadó nélkül.',
   },
   excluded: {
     title: 'Kihagyott előadók',

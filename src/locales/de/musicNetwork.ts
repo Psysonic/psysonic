@@ -42,6 +42,7 @@ export const musicNetwork = {
     fromNowOn: 'Nur ab jetzt',
     outdated: 'Dieser Hub kennt noch keine Hörstatistik. Bring ihn auf den neuesten Stand.',
     noDataDir: 'Dem Hub fehlt ein Datenordner für die Hörstatistik.',
+    rejected: 'Vom Hub abgelehnt: {{n}}, meist ohne Künstler.',
   },
   excluded: {
     title: 'Ausgenommene Künstler',

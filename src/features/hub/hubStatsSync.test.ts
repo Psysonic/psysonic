@@ -43,12 +43,13 @@ beforeEach(() => {
     if (url.endsWith('/stats/status')) return answer(200, { available: true, epoch: hub.epoch, plays: 0, backups: [] });
     const body = JSON.parse(String(init.body)) as { epoch: string; plays: { id: string; title: string }[] };
     if (body.epoch !== hub.epoch) return answer(409, { error: 'epoch_changed', epoch: hub.epoch });
-    for (const p of body.plays) hub.stored.set(p.id, p.title);
-    return answer(200, { ok: true, epoch: hub.epoch });
+    const usable = body.plays.filter(p => 'artist' in p);
+    for (const p of usable) hub.stored.set(p.id, p.title);
+    return answer(200, { ok: true, epoch: hub.epoch, rejected: body.plays.length - usable.length });
   });
   useHubStore.setState({ enabled: true, url: 'http://hub.local:5533', token: 'token', deviceId: 'desk-1', deviceName: 'PC' });
   useAuthStore.setState({ scrobblingMasterEnabled: true });
-  useHubStatsStore.setState({ enabled: false, active: false, question: null, progress: null, waiting: 0, problem: null });
+  useHubStatsStore.setState({ enabled: false, active: false, question: null, progress: null, waiting: 0, problem: null, heldBack: [], heldBackUntilId: 0 });
 });
 
 const switchOn = () => {
@@ -201,6 +202,23 @@ describe('hub statistics sync', () => {
   });
 });
 
+describe('listens the hub cannot use', () => {
+  it('are counted once, also when it needs everything again', async () => {
+    await switchOn();
+    listen(1);
+    listen(2);
+    Object.assign(table[0], { artist: null });
+    await syncHubStats();
+    expect(titles()).toEqual(['Title 2']);
+    expect(useHubStatsStore.getState().progress?.rejected).toBe(1);
+
+    hub.epoch = 'e2';
+    listen(3);
+    await syncHubStats();
+    expect(useHubStatsStore.getState().progress?.rejected).toBe(1);
+  });
+});
+
 describe('excluded artists', () => {
   afterEach(() => useScrobbleExclusionStore.setState({ artists: [] }));
 
@@ -218,5 +236,36 @@ describe('excluded artists', () => {
     Object.assign(table[2], { artist: 'Main' });
     await syncHubStats();
     expect(titles()).toEqual(['Title 2', 'Title 3']);
+
+    // a hub that lost its data gets the same listens again, not the ones held back
+    hub.epoch = 'e2';
+    hub.stored.clear();
+    listen(4);
+    await syncHubStats();
+    expect(titles()).toEqual(['Title 2', 'Title 3', 'Title 4']);
+  });
+
+  it('stay out when they are taken back before the hub answers again', async () => {
+    await switchOn();
+    listen(1);
+    await syncHubStats();
+    hub.down = true;
+    for (let id = 2; id <= 260; id++) listen(id);
+    await syncHubStats();
+    useScrobbleExclusionStore.setState({ artists: ['Main'] });
+    listen(261);
+    listen(262);
+    listen(263);
+    Object.assign(table[260], { artist: 'Main' });
+    Object.assign(table[261], { artist: 'Main' });
+    await syncHubStats();
+
+    useScrobbleExclusionStore.setState({ artists: [] });
+    hub.down = false;
+    await syncHubStats();
+    expect(hub.stored.size).toBe(261);
+    expect(titles()).not.toContain('Title 261');
+    expect(titles()).not.toContain('Title 262');
+    expect(useHubStatsStore.getState().heldBack).toHaveLength(1);
   });
 });

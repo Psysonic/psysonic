@@ -42,6 +42,7 @@ export const musicNetwork = {
     fromNowOn: 'Bare fra nå av',
     outdated: 'Denne huben støtter ikke lyttestatistikk ennå. Oppdater den.',
     noDataDir: 'Huben har ingen datamappe for lyttestatistikk.',
+    rejected: 'Avvist av huben: {{n}}, som regel uten artist.',
   },
   excluded: {
     title: 'Utelatte artister',

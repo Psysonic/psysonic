@@ -46,3 +46,24 @@ fn scrobbles_find_their_track_by_name() {
         Some("Band • Guest")
     );
 }
+
+#[test]
+fn a_scrobbled_track_names_its_main_artist() {
+    let store = LibraryStore::open_in_memory();
+    seed_track(&store, "s1", "t1", 200);
+    store
+        .with_conn("test.names", |c| {
+            c.execute_batch(
+                r#"UPDATE track SET title = 'Song', artist = 'Band, Guest',
+                   raw_json = '{"artists":[{"name":"Band"},{"name":"Guest"}]}';"#,
+            )
+        })
+        .unwrap();
+    let found = PlaySessionRepository::new(&store)
+        .match_scrobbles(&[scrobble("Band, Guest", "Song", "")])
+        .unwrap();
+    assert_eq!(
+        found[0].as_ref().unwrap().main_artist.as_deref(),
+        Some("Band")
+    );
+}

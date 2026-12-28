@@ -43,6 +43,7 @@ export const musicNetwork = {
     fromNowOn: 'Solo desde ahora',
     outdated: 'Este Hub aún no admite estadísticas de escucha. Actualízalo.',
     noDataDir: 'El Hub no tiene carpeta de datos para las estadísticas de escucha.',
+    rejected: 'Rechazadas por el Hub: {{n}}, casi siempre sin artista.',
   },
   excluded: {
     title: 'Artistas excluidos',

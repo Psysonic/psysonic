@@ -42,6 +42,7 @@ export const musicNetwork = {
     fromNowOn: 'Only from now on',
     outdated: 'This hub does not support listening statistics yet. Update it.',
     noDataDir: 'The hub has no data folder for listening statistics.',
+    rejected: 'Not accepted by the hub: {{n}}, mostly without an artist.',
   },
   excluded: {
     title: 'Excluded artists',

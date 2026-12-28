@@ -44,6 +44,7 @@ export const musicNetwork = {
     fromNowOn: 'Tylko od teraz',
     outdated: 'Ten hub nie obsługuje jeszcze statystyk słuchania. Zaktualizuj go.',
     noDataDir: 'Hub nie ma folderu danych na statystyki słuchania.',
+    rejected: 'Odrzucone przez hub: {{n}}, zwykle bez wykonawcy.',
   },
   excluded: {
     title: 'Wykluczeni wykonawcy',

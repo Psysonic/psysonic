@@ -1,5 +1,6 @@
 import { libraryMatchScrobbles, type ScrobbledTrackMatch } from '@/lib/api/library';
 import { getMusicNetworkRuntimeOrNull, isMusicNetworkError, type ListenHistoryEntry } from '@/music-network';
+import { isScrobbleExcluded } from '@/store/scrobbleExclusionStore';
 import type { HistoryReader } from './hubHistoryReader';
 
 /** The most entries Last.fm gives per page. */
@@ -32,6 +33,10 @@ export function importedPlay(entry: ListenHistoryEntry, track: ScrobbledTrackMat
   };
 }
 
+/** Last.fm names the main artist or the whole line; the library knows which of them is the main one. */
+const isExcluded = (entry: ListenHistoryEntry, track: ScrobbledTrackMatch | null) =>
+  isScrobbleExcluded({ artist: entry.artist, artists: track?.mainArtist ? [track.mainArtist] : undefined });
+
 /** The scrobbles of the Last.fm account signed in here, with what the library knows about each track. */
 export function lastfmHistory(): HistoryReader | null {
   const runtime = getMusicNetworkRuntimeOrNull();
@@ -55,7 +60,11 @@ export function lastfmHistory(): HistoryReader | null {
         const tracks = await libraryMatchScrobbles(
           history.entries.map(e => ({ title: e.name, artist: e.artist, album: e.album })),
         );
-        return { plays: history.entries.map((e, n) => importedPlay(e, tracks[n] ?? null)), total: history.total, last };
+        const plays = history.entries.flatMap((entry, n) => {
+          const track = tracks[n] ?? null;
+          return isExcluded(entry, track) ? [] : [importedPlay(entry, track)];
+        });
+        return { plays, total: history.total, last };
       };
     },
   };

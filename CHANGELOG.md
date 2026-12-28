@@ -86,13 +86,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Your **Psysonic Hub** now appears among the services in the **Music Network**. Turn on **Scrobble here** and this device adds its listens to the shared statistics of all your devices on the hub's web page. It is off by default, needs no extra sign-in, and asks before earlier listens go along.
 * Listens made while the hub is away are sent later. Needs a hub that supports listening statistics.
 * With it on, **Player Statistics** and **Rewind** cover all your devices. Switch between **All devices** and **This device** at the top; if the hub cannot be reached, you see this device.
-* The hub's settings page can take over your listening history from **Last.fm** and from your **Navidrome** (0.64 or newer) once. Psysonic fetches it with your existing sign-in; nothing starts until you ask for it there.
+* The hub's settings page can take over your listening history from **Last.fm** and from your **Navidrome** (0.64 or newer) once. Psysonic fetches it with your existing sign-in; nothing starts until you ask for it there, and only while **Scrobble here** is on.
 
 ### Keep artists out of your scrobbles
 
 **By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1993](https://github.com/Psysonic/psysonic/pull/1993)**
 
-* Right-click an artist and choose **Don’t Scrobble**: their plays no longer go to Last.fm, ListenBrainz, your hub or any other service in the **Music Network**, neither as scrobble nor as Now Playing. Plays still waiting to be sent are dropped too; what was already sent stays. The statistics on this device keep counting.
+* Right-click an artist and choose **Don’t Scrobble**: their plays no longer go to Last.fm, ListenBrainz, your hub or any other service in the **Music Network**, neither as scrobble nor as Now Playing. Plays still waiting to be sent are dropped too, and importing a listening history into the hub leaves them out; what was already sent stays. The statistics on this device keep counting.
 * **Music Network → Excluded artists** lists them, with a way back for each. A switch there holds their plays back from your music server as well.
 
 ## Fixed

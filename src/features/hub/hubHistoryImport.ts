@@ -2,12 +2,16 @@ import { hubImportStep, type HubImportReply, type HubImportSource } from './hubS
 import type { HistoryReader, Retrying } from './hubHistoryReader';
 import { lastfmHistory } from './hubLastfmImport';
 import { navidromeHistory } from './hubNavidromeImport';
+import { currentStatsTarget, isCurrentStatsTarget, statsSharingWanted } from './hubStatsTarget';
 import { useHubStore } from './hubStore';
 
 /**
  * The hub's one-time import of a listening history (docs/PROTOCOL.md of the hub, "Importing a listening history").
  * The hub has no access to Last.fm or the music server: it asks, and a device that is signed in there fetches the
  * history, newest entries first, adds what is known about each track, and hands it over page by page.
+ *
+ * Nothing leaves the device, not even the account's name, unless the user shares listens with this very hub
+ * ("Scrobble here"). Taking that back, or setting up another hub, ends a running import before its next request.
  */
 
 /** The sources allow a handful of requests per second; one after the other with a pause stays well below. */
@@ -46,13 +50,21 @@ export async function runHistoryImport(id: unknown, asked: unknown, connectedAs:
   const reader = READERS[source]();
   if (!reader) return;
 
-  const { url, token, deviceName } = useHubStore.getState();
+  const target = currentStatsTarget();
+  const allowed = () => !!target && statsSharingWanted() && isCurrentStatsTarget(target);
+  if (!target || !allowed()) return;
+  const { deviceName } = useHubStore.getState();
   const retrying = retryingUnless(e => reader.needsSignIn(e));
   const step = (name: Parameters<typeof hubImportStep>[2], body: object) =>
-    retrying<HubImportReply>(() => hubImportStep({ url, token }, source, name, { id, ...body }), r => r.kind === 'unreachable');
+    retrying<HubImportReply>(
+      async () => (allowed() ? hubImportStep(target, source, name, { id, ...body }) : { kind: 'gone' }),
+      r => r.kind === 'unreachable',
+    );
 
-  const claim = await hubImportStep({ url, token }, source, 'claim', {
-    id, device: { id: connectedAs, name: deviceName }, user: reader.user,
+  const serverKeys = await reader.serverKeys?.().catch(() => null);
+  if (serverKeys === null || !allowed()) return;
+  const claim = await hubImportStep(target, source, 'claim', {
+    id, device: { id: connectedAs, name: deviceName }, user: reader.user, serverKeys,
   });
   if (claim.kind !== 'ok') return;
   current.set(source, id);
@@ -60,7 +72,7 @@ export async function runHistoryImport(id: unknown, asked: unknown, connectedAs:
   // Going on after an interruption starts with the oldest entry the hub has; sending that one again is harmless.
   const nextPage = reader.open(claim.before);
   try {
-    while (current.get(source) === id) {
+    while (current.get(source) === id && allowed()) {
       const page = await nextPage(retrying);
       const sent = await step('plays', page);
       if (sent.kind !== 'ok' || page.last) return;

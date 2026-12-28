@@ -31,10 +31,10 @@ function TakeOverQuestion({ count }: { count: number }) {
 
 /** The user's own hub among the scrobble destinations. No sign-in of its own: it uses the hub integration's. */
 export function HubStatsCard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const connected = useHubStore(s => s.status === 'connected');
   const master = useAuthStore(s => s.scrobblingMasterEnabled);
-  const { enabled, setEnabled, question, waiting, problem } = useHubStatsStore();
+  const { enabled, setEnabled, question, progress, waiting, problem } = useHubStatsStore();
   const on = enabled && master;
 
   return (
@@ -51,6 +51,9 @@ export function HubStatsCard() {
           </div>
           <p>{t('musicNetwork.hub.desc')}</p>
           {on && problem && <p role="status">{t(PROBLEM_TEXT[problem])}</p>}
+          {on && !!progress?.rejected && (
+            <p role="status">{t('musicNetwork.hub.rejected', { n: progress.rejected.toLocaleString(i18n.language) })}</p>
+          )}
           {on && !problem && waiting > 0 && (
             <p className="hub-stats-card-waiting" title={t('musicNetwork.owedPlaysHelp')}>
               <Clock size={12} aria-hidden="true" />
