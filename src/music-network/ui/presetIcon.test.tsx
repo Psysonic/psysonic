@@ -36,6 +36,16 @@ describe('renderPresetIcon', () => {
     expect(svg?.querySelectorAll('rect')).toHaveLength(5);
   });
 
+  it('draws the Playtrail mark for the Playtrail preset', () => {
+    const icon = getPreset('playtrail')?.manifest.icon;
+    expect(icon).toBe('playtrail');
+    const { container } = render(<>{renderPresetIcon(icon!, 20)}</>);
+    const svg = container.querySelector('svg');
+    expect(svg?.getAttribute('width')).toBe('20');
+    expect(svg?.getAttribute('stroke')).toBe('currentColor');
+    expect(svg?.querySelectorAll('path')).toHaveLength(1);
+  });
+
   it('keeps the generic globe for custom servers', () => {
     const { container } = render(<>{renderPresetIcon('custom')}</>);
     expect(container.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 24 24');

@@ -10,7 +10,7 @@
 import type { CapabilityId } from '../core/capabilities';
 import type { PresetId, WireId } from '../core/types';
 
-export type PresetIcon = 'lastfm' | 'librefm' | 'sonosphere' | 'rocksky' | 'maloja' | 'listenbrainz' | 'koito' | 'earlog' | 'custom';
+export type PresetIcon = 'lastfm' | 'librefm' | 'sonosphere' | 'rocksky' | 'maloja' | 'listenbrainz' | 'koito' | 'earlog' | 'playtrail' | 'custom';
 
 export type PresetCategory = 'public_audioscrobbler' | 'public_listenbrainz' | 'self_hosted' | 'custom';
 

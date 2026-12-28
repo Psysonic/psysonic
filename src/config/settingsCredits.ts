@@ -726,6 +726,13 @@ const CONTRIBUTOR_ENTRIES = [
       'Artist page — community and personal top tracks (PR #1976)',
     ],
   },
+  {
+    github: 'limcrfudeag51',
+    since: '1.58.0',
+    contributions: [
+      'Music Network — Playtrail scrobbling (PR #1990)',
+    ],
+  },
 ] as const;
 
 // PR number of a contributor's first listed contribution, used as the
