@@ -515,6 +515,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Themes — optional spectrum analyzer in the home hero (PR #1960)',
       'Music Network — Earlog scrobbling (PR #1988)',
       'Music Network — self-hosted services in one menu, any ListenBrainz-compatible server (PR #1991)',
+      'Player statistics — days label in six more languages (PR #1992)',
     ],
   },
   {
@@ -539,6 +540,7 @@ const CONTRIBUTOR_ENTRIES = [
     since: '1.49.0',
     contributions: [
       'Polish (pl) full UI translation (PR #1185)',
+      'Player statistics — Norwegian label for days (PR #1989)',
     ],
   },
   {

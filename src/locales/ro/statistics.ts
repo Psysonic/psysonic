@@ -71,7 +71,7 @@ export const statistics = {
   playerSummarySessions: 'Sesiuni',
   playerSummaryTracks: 'Piese',
   playerSummaryUniqueTracks: 'Piese unice',
-  playerSummaryDays: 'Days',
+  playerSummaryDays: 'Zile',
   playerPartialIndexNotice: 'Unele servere sunt excluse din indexul local al bibliotecii. Ascultarea pe aceste servere nu este înregistrată în statisticile playerului.',
   playerIndexRequired: 'Statisticile playerului nu sunt disponibile până când activezi indexul local al bibliotecii.',
   playerPartialIndexSettings: 'Setări bibliotecă',

@@ -71,7 +71,7 @@ export const statistics = {
   playerSummarySessions: 'Sitzungen',
   playerSummaryTracks: 'Titel',
   playerSummaryUniqueTracks: 'Einzigartige Titel',
-  playerSummaryDays: 'Days',
+  playerSummaryDays: 'Tage',
   playerPartialIndexNotice: 'Einige Server sind vom lokalen Bibliotheksindex ausgeschlossen. Wiedergaben auf diesen Servern werden nicht in der Player-Statistik erfasst.',
   playerIndexRequired: 'Player-Statistiken sind erst verfügbar, wenn der lokale Bibliotheksindex aktiviert ist.',
   playerPartialIndexSettings: 'Bibliothekseinstellungen',

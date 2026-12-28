@@ -53,7 +53,7 @@ export const statistics = {
   playerSummarySessions: '会话数',
   playerSummaryTracks: '曲目',
   playerSummaryUniqueTracks: '独立曲目',
-  playerSummaryDays: 'Days',
+  playerSummaryDays: '天数',
   playerPartialIndexNotice: '部分服务器未纳入本地库索引，在这些服务器上的收听不会计入播放器统计。',
   playerIndexRequired: '启用本地库索引后才会显示播放器统计。',
   playerPartialIndexSettings: '库设置',

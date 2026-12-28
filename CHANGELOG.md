@@ -148,6 +148,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * With the floating player bar on, an empty strip hid the bottom of the page above the bar. Albums and other content now continue behind it, and the last row can still be scrolled into full view.
 
+### Player statistics — "Days" is translated
+
+**By [@Rextens](https://github.com/Rextens), PR [#1989](https://github.com/Psysonic/psysonic/pull/1989), and [@Psychotoxical](https://github.com/Psychotoxical), PR [#1992](https://github.com/Psysonic/psysonic/pull/1992)**
+
+* The label for days with listening no longer appears in English in Norwegian, German, Spanish, French, Dutch, Romanian and Chinese.
+
 
 ## [1.57.0]
 
