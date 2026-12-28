@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import type { PlaySessionDayDetail } from '@/lib/api/library';
+import type { PlayerStatsDay } from '@/features/stats/source/playerStatsSource';
 import { formatPlayerStatsListenedSec } from '@/lib/format/formatHumanDuration';
 import ExplicitBadge from '@/ui/ExplicitBadge';
 import { dayTrackKey, useExplicitDayTrackKeys } from '@/features/stats/hooks/useExplicitDayTrackKeys';
 
 type Props = {
-  detail: PlaySessionDayDetail;
+  detail: PlayerStatsDay;
 };
 
 export default function PlayerStatsDayTracks({ detail }: Props) {
@@ -15,7 +15,7 @@ export default function PlayerStatsDayTracks({ detail }: Props) {
   return (
     <ul className="player-stats-day-tracks">
       {detail.tracks.map(tr => (
-        <li key={`${tr.serverId}:${tr.trackId}:${tr.startedAtMs}`}>
+        <li key={`${tr.serverId}:${tr.trackId || tr.title}:${tr.startedAtMs}`}>
           <div className="player-stats-day-track-title">
             {tr.title}
             <ExplicitBadge status={explicitKeys.has(dayTrackKey(tr)) ? 'explicit' : undefined} />
@@ -24,10 +24,9 @@ export default function PlayerStatsDayTracks({ detail }: Props) {
             {tr.artist ?? '—'}
             {' · '}
             {formatPlayerStatsListenedSec(tr.listenedSec)}
-            {' · '}
-            {tr.completion === 'full'
-              ? t('statistics.completionFull')
-              : t('statistics.completionPartial')}
+            {tr.completion && ' · '}
+            {tr.completion === 'full' && t('statistics.completionFull')}
+            {tr.completion === 'partial' && t('statistics.completionPartial')}
           </div>
         </li>
       ))}

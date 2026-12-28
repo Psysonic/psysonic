@@ -6,6 +6,7 @@
 // in-memory implementation.
 
 import type { MusicNetworkState, PersistedAccount, QueuedScrobble } from '../core/accounts';
+import type { ScrobbleEvent } from '../core/types';
 
 export interface MusicNetworkStore {
   getState(): MusicNetworkState;
@@ -13,6 +14,8 @@ export interface MusicNetworkStore {
   setEnrichmentPrimaryId(id: string | null): void;
   /** Replaces the owed-scrobble queue wholesale; the runtime owns its contents. */
   setScrobbleQueue(queue: QueuedScrobble[]): void;
+  /** The user keeps this play from every destination. Asked right before sending, so it covers owed plays too. */
+  isExcluded?(event: ScrobbleEvent): boolean;
 }
 
 /** Side effects the runtime needs from the host (Tauri shell / app). */

@@ -8,6 +8,8 @@
 
 import type {
   ArtistStats,
+  ListenHistoryPage,
+  ListenHistoryRequest,
   RecentTrack,
   StatsPeriod,
   TopItem,
@@ -35,6 +37,8 @@ export interface EnrichmentWire extends ScrobbleWire {
     limit: number,
   ): Promise<TopItem[]>;
   getRecentTracks(ctx: WireContext, limit: number): Promise<RecentTrack[]>;
+  /** Unlike the display reads above this one throws, so an incomplete history is never taken for the whole one. */
+  getListenHistory(ctx: WireContext, request: ListenHistoryRequest): Promise<ListenHistoryPage>;
 
   buildProfileUrl(ctx: WireContext): string;
   buildArtistUrl(ctx: WireContext, name: string): string;

@@ -5,6 +5,7 @@ import type {
 import { buildCapabilityContext } from './context';
 import {
   FEATURE_AUDIOMUSE_SIMILAR_TRACKS,
+  FEATURE_PLAY_HISTORY,
   PROBE_LEGACY_INSTANT_MIX,
   PROBE_OPENSUBSONIC_EXTENSIONS,
   SONIC_SIMILARITY_EXTENSION,
@@ -93,6 +94,11 @@ export function isSonicSimilarityActiveForServer(serverId: string): boolean {
   const resolved = resolveFeatureForServer(serverId, FEATURE_AUDIOMUSE_SIMILAR_TRACKS);
   if (resolved?.strategyId !== SONIC_SIMILARITY_STRATEGY_ID) return false;
   return isFeatureActiveForServer(serverId, FEATURE_AUDIOMUSE_SIMILAR_TRACKS);
+}
+
+/** Whether the server hands out the user's listening history. */
+export function hasPlayHistory(serverId: string): boolean {
+  return !!resolveFeatureForServer(serverId, FEATURE_PLAY_HISTORY)?.strategyId;
 }
 
 export function resolveCallRoutesForServer(

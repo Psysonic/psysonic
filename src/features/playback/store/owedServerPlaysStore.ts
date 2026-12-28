@@ -10,6 +10,8 @@ export interface OwedServerPlay extends OwedEntry {
   /** The account that listened; a profile switched to another user must not inherit it. */
   username: string;
   trackId: string;
+  /** Who played, to honour an artist excluded meanwhile. Missing in entries of older versions. */
+  credit?: { artist: string; artists?: string[] };
   /** Epoch ms the play started, submitted as the play's own time. */
   playedAt: number;
   /** A submission went out without an answer, so the server may have counted it. */
@@ -39,6 +41,14 @@ export const OWED_SERVER_PLAYS_SPEC: OwedQueueSpec<OwedServerPlay> = {
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
+function isCredit(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!value || typeof value !== 'object') return false;
+  const { artist, artists } = value as Record<string, unknown>;
+  return typeof artist === 'string'
+    && (artists === undefined || (Array.isArray(artists) && artists.every(a => typeof a === 'string')));
+}
+
 /** Drops malformed entries: one bad entry would otherwise stop every flush. */
 export function sanitizeOwedServerPlays(raw: unknown, now: number = Date.now()): OwedServerPlay[] {
   if (!Array.isArray(raw)) return [];
@@ -48,6 +58,7 @@ export function sanitizeOwedServerPlays(raw: unknown, now: number = Date.now()):
     return typeof play.serverId === 'string' && play.serverId !== ''
       && typeof play.username === 'string'
       && typeof play.trackId === 'string' && play.trackId !== ''
+      && isCredit(play.credit)
       && typeof play.uncertain === 'boolean'
       && isNumber(play.playedAt)
       && isNumber(play.attempts)

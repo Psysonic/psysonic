@@ -19,9 +19,11 @@ import { useMusicNetworkState } from '@/features/settings/components/musicNetwor
 import { ScrobbleDestinationCard } from '@/features/settings/components/musicNetwork/ScrobbleDestinationCard';
 import { EnrichmentPrimarySelect } from '@/features/settings/components/musicNetwork/EnrichmentPrimarySelect';
 import { ConnectProviderForm } from '@/features/settings/components/musicNetwork/ConnectProviderForm';
+import { ScrobbleExclusionsGroup } from '@/features/settings/components/musicNetwork/ScrobbleExclusionsGroup';
 import { MalojaProxyWarning } from '@/features/settings/components/musicNetwork/MalojaProxyWarning';
 import { SettingsField, SettingsValue } from '@/features/settings/components/SettingsSubCard';
 import { SettingsToggle } from '@/features/settings/components/SettingsToggle';
+import { HubStatsCard, useHubStatsAvailable } from '@/features/hub';
 import { useArtistInfoFillEnabled, useArtistInfoFillStore } from '@/features/artist';
 import {
   SCROBBLE_THRESHOLD_PERCENT_MAX,
@@ -38,6 +40,7 @@ import {
 export function MusicNetworkSection() {
   const { t } = useTranslation();
   const { accounts, enrichmentPrimaryId, scrobblingMasterEnabled, scrobbleQueue } = useMusicNetworkState();
+  const hubAvailable = useHubStatsAvailable();
   const scrobbleThresholdPercent = useAuthStore(s => s.scrobbleThresholdPercent);
   const setScrobbleThresholdPercent = useAuthStore(s => s.setScrobbleThresholdPercent);
   const artistInfoFillEnabled = useArtistInfoFillEnabled();
@@ -144,9 +147,10 @@ export function MusicNetworkSection() {
           />
         </SettingsGroup>
 
-        {accounts.length > 0 && (
+        {(accounts.length > 0 || hubAvailable) && (
           <SettingsGroup>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {hubAvailable && <HubStatsCard />}
               {accounts.map(account => (
                 <ScrobbleDestinationCard
                   key={account.id}
@@ -161,6 +165,8 @@ export function MusicNetworkSection() {
             <MalojaProxyWarning accounts={accounts} />
           </SettingsGroup>
         )}
+
+        <ScrobbleExclusionsGroup />
 
         <div style={{ marginTop: 'var(--space-3)' }}>
           <ConnectProviderForm connectedPresetIds={connectedPresetIds} onConnect={connect} />

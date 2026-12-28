@@ -5,6 +5,7 @@ import type { SubsonicArtist } from '@/lib/api/subsonicTypes';
 import StarRating from '@/ui/StarRating';
 import { ArtistToPlaylistSubmenu } from '@/features/contextMenu/components/AlbumArtistToPlaylistSubmenu';
 import { MultiArtistToPlaylistSubmenu } from '@/features/contextMenu/components/MultiArtistToPlaylistSubmenu';
+import { ScrobbleExclusionMenuItem } from '@/features/contextMenu/components/ScrobbleExclusionMenuItem';
 import type { ContextMenuItemsProps } from '@/features/contextMenu/components/contextMenuItemTypes';
 import { ownedEntityKey, ownedOverrideValue } from '@/lib/util/ownedEntityKey';
 import { ContextShareMenuItem } from '@/features/share';
@@ -105,6 +106,12 @@ export default function ArtistContextItems(props: ContextMenuItemsProps) {
                       />
                     </div>
                   )}
+                </>
+              )}
+              {!isComposer && (
+                <>
+                  <div className="context-menu-divider" />
+                  <ScrobbleExclusionMenuItem artistName={artist.name} handleAction={handleAction} />
                 </>
               )}
             </>

@@ -942,3 +942,100 @@ span.settings-server-use-active-slot {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The hub among the Music Network's scrobble destinations */
+.scrobble-exclusions {
+  max-height: 260px;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.scrobble-exclusions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  font-size: 13px;
+}
+
+.scrobble-exclusions li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.scrobble-exclusions button {
+  flex-shrink: 0;
+}
+
+.hub-stats-card {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 10px;
+}
+
+.hub-stats-card p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.hub-stats-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+
+.hub-stats-card-head > svg {
+  flex-shrink: 0;
+}
+
+.hub-stats-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hub-stats-card-waiting {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.hub-stats-card-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 1rem;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.hub-stats-card-switch .toggle-switch {
+  flex-shrink: 0;
+}
+
+.hub-stats-card-switch:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.hub-stats-card-question {
+  padding: 0.75rem 1rem;
+  font-size: 13px;
+  border-top: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.hub-stats-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}

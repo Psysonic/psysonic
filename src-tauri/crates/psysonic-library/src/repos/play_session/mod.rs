@@ -2,6 +2,8 @@
 
 mod cluster;
 mod completion;
+mod lookup;
+mod outbox;
 
 #[cfg(test)]
 mod tests;

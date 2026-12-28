@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  libraryGetPlayerStatsDayDetail,
-  libraryGetPlayerStatsRecentDays,
-  type PlaySessionDayDetail,
-  type PlaySessionRecentDay,
-} from '@/lib/api/library';
+import type { PlaySessionRecentDay } from '@/lib/api/library';
+import type { PlayerStatsDay, PlayerStatsSourceId } from '@/features/stats/source/playerStatsSource';
+import { readPlayerStats } from '@/features/stats/source/usePlayerStatsSource';
 import { formatPlayerStatsListeningTotal } from '@/lib/format/formatHumanDuration';
 import {
   formatPlayerStatsDayLabel,
@@ -15,6 +12,8 @@ import {
 import PlayerStatsDayTracks from '@/features/stats/components/PlayerStatsDayTracks';
 
 type Props = {
+  /** Fixed while mounted: give another source its own `key`. */
+  source: PlayerStatsSourceId;
   /** Day selected on the heatmap — auto-expand when present. */
   heatmapSelectedDate: string | null;
   /** Full reload (year change) — shows section spinner. */
@@ -35,6 +34,7 @@ function formatDayMeta(
 }
 
 export default function PlayerStatsRecentDays({
+  source,
   heatmapSelectedDate,
   refreshKey,
   liveRefreshKey,
@@ -44,7 +44,7 @@ export default function PlayerStatsRecentDays({
   const [days, setDays] = useState<PlaySessionRecentDay[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedDates, setExpandedDates] = useState<Set<string>>(() => new Set());
-  const [details, setDetails] = useState<Map<string, PlaySessionDayDetail>>(() => new Map());
+  const [details, setDetails] = useState<Map<string, PlayerStatsDay>>(() => new Map());
   const [loadingDates, setLoadingDates] = useState<Set<string>>(() => new Set());
   const detailsRef = useRef(details);
   // React Compiler refs rule: ref kept in sync with the latest value for use in effects/handlers/cleanup; not render data.
@@ -58,7 +58,7 @@ export default function PlayerStatsRecentDays({
   const loadDetail = useCallback(async (date: string) => {
     setLoadingDates(prev => new Set(prev).add(date));
     try {
-      const detail = await libraryGetPlayerStatsDayDetail(date);
+      const detail = await readPlayerStats(source, from => from.day(date));
       setDetails(prev => new Map(prev).set(date, detail));
     } catch {
       /* ignore */
@@ -69,14 +69,14 @@ export default function PlayerStatsRecentDays({
         return next;
       });
     }
-  }, []);
+  }, [source]);
 
   useEffect(() => {
     let cancelled = false;
     // React Compiler set-state-in-effect rule: state set from an async result resolved in this effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
-    libraryGetPlayerStatsRecentDays(PLAYER_STATS_RECENT_DAYS_LIMIT)
+    readPlayerStats(source, from => from.recentDays(PLAYER_STATS_RECENT_DAYS_LIMIT))
       .then(rows => {
         if (!cancelled) {
           setDays(rows);
@@ -90,12 +90,12 @@ export default function PlayerStatsRecentDays({
         }
       });
     return () => { cancelled = true; };
-  }, [refreshKey]);
+  }, [source, refreshKey]);
 
   useEffect(() => {
     if (liveRefreshKey === 0) return;
     let cancelled = false;
-    libraryGetPlayerStatsRecentDays(PLAYER_STATS_RECENT_DAYS_LIMIT)
+    readPlayerStats(source, from => from.recentDays(PLAYER_STATS_RECENT_DAYS_LIMIT))
       .then(rows => {
         if (cancelled) return;
         setDays(rows);
@@ -114,7 +114,7 @@ export default function PlayerStatsRecentDays({
       })
       .catch(() => { /* ignore */ });
     return () => { cancelled = true; };
-  }, [liveRefreshKey, heatmapSelectedDate, loadDetail]);
+  }, [source, liveRefreshKey, heatmapSelectedDate, loadDetail]);
 
   const daySet = useMemo(() => new Set(days.map(d => d.date)), [days]);
 

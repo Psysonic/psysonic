@@ -374,6 +374,45 @@ export type PlaySessionInput = {
   durationSecHint?: number;
 };
 
+/** One recorded play with its track's details, for sending it on. */
+export type PlaySessionOutboxRow = {
+  id: number;
+  startedAtMs: number;
+  listenedSec: number;
+  completion: string;
+  endReason: string;
+  /** 0 when the index does not know it. */
+  durationSec: number;
+  title: string;
+  artist: string | null;
+  album: string;
+  albumArtist: string | null;
+  /** First of the single artists, when the server names them apart. */
+  mainArtist: string | null;
+  genre: string | null;
+  /** Release year, the original one when it is known. */
+  year: number | null;
+  coverArtId: string | null;
+};
+
+/** A play as a scrobble service names it; `album` is empty when the service does not know it. */
+export type ScrobbledTrack = { title: string; artist: string; album: string };
+
+/** The library's track for a scrobbled play. */
+export type ScrobbledTrackMatch = Pick<
+  PlaySessionOutboxRow,
+  'title' | 'artist' | 'album' | 'albumArtist' | 'durationSec' | 'genre' | 'year' | 'coverArtId'
+>;
+
+export type PlaySessionOutboxBounds = {
+  maxId: number;
+  maxStartedAtMs: number;
+  /** Plays behind the given id. */
+  waiting: number;
+  /** The last play that started at or before the given time. */
+  idAtStart: number;
+};
+
 export type PlaySessionYearSummary = {
   totalListenedSec: number;
   sessionCount: number;

@@ -1,6 +1,7 @@
 import type { SubsonicAlbum, SubsonicArtist, SubsonicSong } from '@/lib/api/subsonicTypes';
 import { parseItemGenres } from '@/lib/library/genreTags';
 import { invoke } from '@tauri-apps/api/core';
+import { commands, type NdScrobble, type NdScrobblePage } from '@/generated/bindings';
 import { useAuthStore } from '@/store/authStore';
 import { getServerById, librarySelectionForServer } from '@/lib/api/subsonicClient';
 import { ndLogin } from '@/lib/api/navidromeAdmin';
@@ -479,4 +480,26 @@ export function ndClearTokenCache(): void {
 /** Drop the songs cache only (e.g. after a rating mutation). */
 export function ndInvalidateSongsCache(): void {
   songsCache.clear();
+}
+
+export type { NdScrobble };
+
+/**
+ * A page of the listening history of the user signed in on that server, newest first, up to `until` (seconds,
+ * included). `total` counts all entries up to there. Needs Navidrome 0.64 (`hasPlayHistory`).
+ */
+export async function ndListScrobblesForServer(
+  serverId: string, until: number, start: number, end: number,
+): Promise<NdScrobblePage> {
+  const server = getServerById(serverId);
+  if (!server) throw new Error(`Unknown server: ${serverId}`);
+  const ask = async (renew: boolean) => {
+    const token = await getTokenForServer(serverId, renew);
+    return commands.ndListScrobbles(connectBaseUrlForServer(server), token, until, start, end);
+  };
+  let reply = await ask(false);
+  // the token ran out: sign in again once
+  if (reply.status === 'error' && /40[13]/.test(reply.error)) reply = await ask(true);
+  if (reply.status === 'error') throw new Error(reply.error);
+  return reply.data;
 }

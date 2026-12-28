@@ -79,6 +79,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * **Settings → Integrations → Music Network** gathers the services you host yourself under **Self-hosted**: pick Earlog, Koito, Maloja, Playtrail or a GNU FM server from the menu, and only the fields it needs appear. Maloja is one entry with a choice of interface.
 * **Other ListenBrainz server** connects any service with a ListenBrainz-compatible API that has no entry of its own. Services you have already connected stay as they are.
 
+### Shared listening statistics on your hub
+
+**By [@Psychotoxical](https://github.com/Psychotoxical)**
+
+* Your **Psysonic Hub** now appears among the services in the **Music Network**. Turn on **Scrobble here** and this device adds its listens to the shared statistics of all your devices on the hub's web page. It is off by default, needs no extra sign-in, and asks before earlier listens go along.
+* Listens made while the hub is away are sent later. Needs a hub that supports listening statistics.
+* With it on, **Player Statistics** and **Rewind** cover all your devices. Switch between **All devices** and **This device** at the top; if the hub cannot be reached, you see this device.
+* The hub's settings page can take over your listening history from **Last.fm** and from your **Navidrome** (0.64 or newer) once. Psysonic fetches it with your existing sign-in; nothing starts until you ask for it there.
+
+### Keep artists out of your scrobbles
+
+**By [@Psychotoxical](https://github.com/Psychotoxical)**
+
+* Right-click an artist and choose **Don’t Scrobble**: their plays no longer go to Last.fm, ListenBrainz, your hub or any other service in the **Music Network**, neither as scrobble nor as Now Playing. Plays still waiting to be sent are dropped too; what was already sent stays. The statistics on this device keep counting.
+* **Music Network → Excluded artists** lists them, with a way back for each. A switch there holds their plays back from your music server as well.
+
 ## Fixed
 
 ### AUR package verifies its source

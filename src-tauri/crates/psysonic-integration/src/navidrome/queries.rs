@@ -156,6 +156,83 @@ fn nd_build_filters(
     serde_json::Value::Object(obj).to_string()
 }
 
+/// One play as Navidrome recorded it for the signed-in user.
+#[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NdScrobble {
+    pub media_file_id: String,
+    /// When it was played, in seconds since 1970.
+    pub submission_time: i64,
+}
+
+#[derive(Debug, serde::Serialize, specta::Type)]
+pub struct NdScrobblePage {
+    pub items: Vec<NdScrobble>,
+    /// How many entries match in all; missing when the server does not say.
+    pub total: Option<u32>,
+}
+
+/// GET `/api/scrobble` — the listening history of the signed-in user, newest
+/// first, up to and including `until` (seconds). Navidrome 0.64+.
+#[tauri::command]
+#[specta::specta]
+pub async fn nd_list_scrobbles(
+    http_registry: State<'_, Arc<ServerHttpRegistry>>,
+    server_url: String,
+    token: String,
+    until: i64,
+    start: u32,
+    end: u32,
+) -> Result<NdScrobblePage, String> {
+    list_scrobbles(&http_registry, &server_url, &token, until, start, end).await
+}
+
+async fn list_scrobbles(
+    registry: &ServerHttpRegistry,
+    server_url: &str,
+    token: &str,
+    until: i64,
+    start: u32,
+    end: u32,
+) -> Result<NdScrobblePage, String> {
+    let url = format!("{server_url}/api/scrobble");
+    // Filter values are strings, see `nd_song_list_filter_seed`.
+    let filters = serde_json::json!({ "to": until.to_string() }).to_string();
+    let (start, end) = (start.to_string(), end.to_string());
+    let http = nd_http_client();
+    let resp = nd_retry(|| {
+        nd_apply_request(
+            Some(registry),
+            None,
+            &url,
+            http.get(&url)
+                .query(&[
+                    ("_filters", filters.as_str()),
+                    ("_sort", "submission_time"),
+                    ("_order", "DESC"),
+                    ("_start", start.as_str()),
+                    ("_end", end.as_str()),
+                ])
+                .header("X-ND-Authorization", format!("Bearer {token}")),
+        )
+        .send()
+    })
+    .await?;
+    if !resp.status().is_success() {
+        return Err(format!("HTTP {}", resp.status()));
+    }
+    let total = resp
+        .headers()
+        .get("X-Total-Count")
+        .and_then(|v| v.to_str().ok()?.parse().ok());
+    // Without entries Navidrome may answer `null` instead of an empty list.
+    let items: Option<Vec<NdScrobble>> = resp.json().await.map_err(nd_err)?;
+    Ok(NdScrobblePage {
+        items: items.unwrap_or_default(),
+        total,
+    })
+}
+
 /// GET `/api/artist?_filters={"role":"<role>"}&_sort=...&_order=...&_start=...&_end=...`
 /// — paginated list of artists that have at least one credit in the given role.
 /// Navidrome 0.55.0+ (uses `library_artist.stats` JSON aggregate). Available to any
@@ -493,5 +570,41 @@ mod tests {
         assert_eq!(parsed.get("role").unwrap(), "conductor");
         assert_eq!(parsed.get("role_lyricist_id").unwrap(), "artist-7");
         assert_eq!(parsed.get("library_id").unwrap().as_i64(), Some(3));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn scrobbles_come_newest_first_up_to_a_time_with_their_total() {
+        use wiremock::matchers::{header, method, path, query_param};
+        use wiremock::{Mock, MockServer, ResponseTemplate};
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/api/scrobble"))
+            .and(header("X-ND-Authorization", "Bearer test-token"))
+            .and(query_param("_filters", r#"{"to":"1700000000"}"#))
+            .and(query_param("_sort", "submission_time"))
+            .and(query_param("_order", "DESC"))
+            .and(query_param("_start", "1"))
+            .and(query_param("_end", "3"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .insert_header("X-Total-Count", "42")
+                    .set_body_json(serde_json::json!([
+                        { "id": 7, "mediaFileId": "t1", "submissionTime": 1_700_000_000 }
+                    ])),
+            )
+            .mount(&server)
+            .await;
+        let registry = ServerHttpRegistry::new();
+        let page = list_scrobbles(&registry, &server.uri(), "test-token", 1_700_000_000, 1, 3)
+            .await
+            .expect("a page");
+        assert_eq!(page.total, Some(42));
+        assert_eq!(
+            page.items,
+            [NdScrobble {
+                media_file_id: "t1".into(),
+                submission_time: 1_700_000_000
+            }]
+        );
     }
 }

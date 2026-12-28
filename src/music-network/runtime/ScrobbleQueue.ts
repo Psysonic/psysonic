@@ -124,9 +124,12 @@ export interface FlushDeps extends OrchestratorDeps {
    * every remaining entry.
    */
   targets(): readonly PersistedAccount[];
+  /** Plays the user has excluded meanwhile; they are dropped, whether or not they are due. */
+  isExcluded?(event: ScrobbleEvent): boolean;
 }
 
 function planDelivery(entry: QueuedScrobble, deps: FlushDeps): OwedPlan<QueuedScrobble> {
+  if (deps.isExcluded?.(entry.event)) return 'drop';
   // A destination can hold more than one account: self-hosted presets stay in
   // the add-list after connecting, and with no reconnect button a user facing
   // "Reconnect needed" plausibly just connects the same host again. Connect

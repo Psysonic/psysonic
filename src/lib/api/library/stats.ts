@@ -21,7 +21,11 @@ import type {
   LibraryLabelAlbumsRequest,
   LibraryLabelAlbumsResponse,
   PlaySessionInput,
+  PlaySessionOutboxBounds,
+  PlaySessionOutboxRow,
   PlaySessionYearSummary,
+  ScrobbledTrack,
+  ScrobbledTrackMatch,
   PlaySessionHeatmapDay,
   PlaySessionDayDetail,
   PlaySessionYearBounds,
@@ -211,6 +215,29 @@ export async function libraryRecordPlaySession(input: PlaySessionInput): Promise
   const indexKey = serverIndexKeyForId(input.serverId);
   const res = await commands.libraryRecordPlaySession({ ...input, serverId: indexKey });
   if (res.status === 'error') throw new Error(res.error);
+}
+
+/** Recorded plays behind `afterId`, oldest first, for sending them on. */
+export async function libraryGetPlaySessionOutbox(afterId: number, limit: number): Promise<PlaySessionOutboxRow[]> {
+  const res = await commands.libraryGetPlaySessionOutbox(afterId, limit);
+  if (res.status === 'error') throw new Error(res.error);
+  return res.data as PlaySessionOutboxRow[];
+}
+
+export async function libraryGetPlaySessionOutboxBounds(
+  afterId: number,
+  startedAtMs: number,
+): Promise<PlaySessionOutboxBounds> {
+  const res = await commands.libraryGetPlaySessionOutboxBounds(afterId, startedAtMs);
+  if (res.status === 'error') throw new Error(res.error);
+  return res.data;
+}
+
+/** The library's track for each scrobble, in the same order; null for those it does not have. */
+export async function libraryMatchScrobbles(scrobbles: ScrobbledTrack[]): Promise<(ScrobbledTrackMatch | null)[]> {
+  const res = await commands.libraryMatchScrobbles(scrobbles);
+  if (res.status === 'error') throw new Error(res.error);
+  return res.data as (ScrobbledTrackMatch | null)[];
 }
 
 export async function libraryGetPlayerStatsYearSummary(year: number): Promise<PlaySessionYearSummary> {

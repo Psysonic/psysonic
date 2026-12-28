@@ -6,6 +6,7 @@ import { isPlaybackRateApplied } from '@/features/playback/utils/audio/playbackR
 import { isPrivateModeActive } from '@/features/privateMode';
 import { isOrbitPlaybackSyncActive } from '@/store/orbitRuntime';
 import { useAuthStore } from '@/store/authStore';
+import { type ArtistCredit, isServerPlayExcluded } from '@/store/scrobbleExclusionStore';
 import { getPlaybackProgressSnapshot } from '@/features/playback/store/playbackProgress';
 import { usePlaybackRateStore } from '@/features/playback/store/playbackRateStore';
 import {
@@ -27,10 +28,11 @@ import {
  * On servers without the extension every entry point degrades to the legacy
  * `scrobble.view?submission=false` presence call (`reportNowPlaying`), so the
  * behaviour is unchanged there. All presence reporting stays gated on the
- * existing `nowPlayingEnabled` master toggle and is held back in private mode.
+ * existing `nowPlayingEnabled` master toggle and is held back in private mode,
+ * and for artists the user keeps from the music server.
  */
 
-type ReportSession = { serverId: string; trackId: string };
+type ReportSession = { serverId: string; trackId: string; credit?: ArtistCredit };
 
 let session: ReportSession | null = null;
 let sessionGeneration = 0;
@@ -107,16 +109,21 @@ export function playbackReportStart(
   trackId: string,
   serverId: string,
   startScrobbleSession = true,
+  credit?: ArtistCredit,
 ): void {
   if (startScrobbleSession) beginScrobblePlay(trackId, serverId);
   else clearScrobblePlay();
   if (!serverId || !nowPlayingEnabled()) return;
+  if (isServerPlayExcluded(credit)) {
+    void playbackReportStopped();
+    return;
+  }
 
   const prev = session;
   const generation = ++sessionGeneration;
   const isNewSession = !prev || prev.trackId !== trackId || prev.serverId !== serverId;
   const serverChanged = prev != null && prev.serverId !== serverId;
-  session = { serverId, trackId };
+  session = { serverId, trackId, credit };
 
   const openNext = () => {
     if (
@@ -139,22 +146,33 @@ export function playbackReportStart(
   openNext();
 }
 
+/** The session to report on. An artist excluded while the track plays ends it. */
+function reportedSession(): ReportSession | null {
+  if (!session || !nowPlayingEnabled() || !extensionActive(session.serverId)) return null;
+  if (!isServerPlayExcluded(session.credit)) return session;
+  void playbackReportStopped();
+  return null;
+}
+
 /** Engine-confirmed playback / resume / heartbeat (extension path only). */
 export function playbackReportPlaying(explicitSec?: number): void {
-  if (!session || !nowPlayingEnabled() || !extensionActive(session.serverId)) return;
-  void send(session.serverId, session.trackId, 'playing', explicitSec);
+  const current = reportedSession();
+  if (!current) return;
+  void send(current.serverId, current.trackId, 'playing', explicitSec);
 }
 
 /** Transport paused (extension path only). */
 export function playbackReportPaused(explicitSec?: number): void {
-  if (!session || !nowPlayingEnabled() || !extensionActive(session.serverId)) return;
-  void send(session.serverId, session.trackId, 'paused', explicitSec);
+  const current = reportedSession();
+  if (!current) return;
+  void send(current.serverId, current.trackId, 'paused', explicitSec);
 }
 
 /** Seek settled — report the new position with the current transport state. */
 export function playbackReportSeek(explicitSec: number, isPlaying: boolean): void {
-  if (!session || !nowPlayingEnabled() || !extensionActive(session.serverId)) return;
-  void send(session.serverId, session.trackId, isPlaying ? 'playing' : 'paused', explicitSec);
+  const current = reportedSession();
+  if (!current) return;
+  void send(current.serverId, current.trackId, isPlaying ? 'playing' : 'paused', explicitSec);
 }
 
 /**

@@ -6,6 +6,7 @@ import { open } from '@tauri-apps/plugin-shell';
 import { getMusicNetworkRuntimeOrNull, initMusicNetworkRuntime } from '../music-network/runtime/getMusicNetworkRuntime';
 import type { MusicNetworkStore, RuntimeHost } from '../music-network/runtime/store';
 import { useAuthStore } from '../store/authStore';
+import { isScrobbleExcluded } from '../store/scrobbleExclusionStore';
 
 const store: MusicNetworkStore = {
   getState: () => {
@@ -20,6 +21,7 @@ const store: MusicNetworkStore = {
   setAccounts: accounts => useAuthStore.getState().setMusicNetworkAccounts(accounts),
   setEnrichmentPrimaryId: id => useAuthStore.getState().setEnrichmentPrimaryId(id),
   setScrobbleQueue: queue => useAuthStore.getState().setMusicNetworkScrobbleQueue(queue),
+  isExcluded: isScrobbleExcluded,
 };
 
 const host: RuntimeHost = {

@@ -36,6 +36,9 @@ To each connected service, Psysonic may send:
 
 Additionally, the one service you choose as your **primary** is queried to enrich the UI (your loved tracks, similar artists, track and artist info, and listening stats). All requests go directly from your device to the service's own host — the public service's host (e.g. the [Last.fm API](https://www.last.fm/api), [ListenBrainz](https://listenbrainz.org)) or, for self-hosted services, the server URL you entered. Credentials (session keys / API tokens) are stored locally and are only sent to the service they belong to. You can disconnect any service at any time in Settings.
 
+### Shared listening statistics (your own Psysonic Hub)
+If you run a [Psysonic Hub](https://github.com/Psysonic/psysonic-hub) and turn on **Scrobble here** for it in the Music Network, Psysonic sends your listens to that hub: title, artist, album, genre, year, track length, when you listened and for how long, plus the name and type of the device. Earlier listens go along only after you agree. When you start an import in the hub's settings, Psysonic reads your listening history from Last.fm or your music server and passes it on to the hub. The hub is your own server; the Psysonic project has no access to it.
+
 ### Lyrics: LRCLIB and NetEase Cloud Music
 All lyrics sources are off for new installs; you choose them in Settings → Lyrics.
 - **LRCLIB** — Psysonic sends the track title, artist, album, and duration to [lrclib.net](https://lrclib.net) as a search query. No account is required.

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeTrack } from '@/test/helpers/factories';
 
 const scrobbleSong = vi.hoisted(() => vi.fn(async () => null as unknown));
@@ -19,6 +19,7 @@ vi.mock('@/features/playback/utils/playback/playbackServer', () => ({
 
 import { submitTrackScrobble } from './submitTrackScrobble';
 import { usePlayerStore } from './playerStore';
+import { useScrobbleExclusionStore } from '@/store/scrobbleExclusionStore';
 
 beforeEach(() => {
   scrobbleSong.mockClear();
@@ -116,5 +117,23 @@ describe('submitTrackScrobble', () => {
     expect(usePlayerStore.getState().playStatsOverrides['srv-queue:t1']).toEqual({
       played: new Date(1234).toISOString(),
     });
+  });
+});
+
+describe('a play of an excluded artist', () => {
+  const track = makeTrack({ id: 't9', artist: 'Band', serverId: 'srv-a' });
+  beforeEach(() => useScrobbleExclusionStore.setState({ artists: ['Band'], alsoOnServer: false }));
+  afterEach(() => useScrobbleExclusionStore.setState({ artists: [], alsoOnServer: false }));
+
+  it('still counts on the music server, unless that is excluded too', () => {
+    submitTrackScrobble(track, 'srv-a', 1);
+    expect(scrobbleSong).toHaveBeenCalledTimes(1);
+
+    scrobbleSong.mockClear();
+    usePlayerStore.setState({ playStatsOverrides: {} });
+    useScrobbleExclusionStore.setState({ alsoOnServer: true });
+    submitTrackScrobble(track, 'srv-a', 2);
+    expect(scrobbleSong).not.toHaveBeenCalled();
+    expect(usePlayerStore.getState().playStatsOverrides).toEqual({});
   });
 });
