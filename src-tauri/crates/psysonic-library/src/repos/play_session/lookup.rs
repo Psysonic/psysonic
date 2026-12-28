@@ -3,7 +3,7 @@
 
 use rusqlite::params;
 
-use super::outbox::MAIN_ARTIST_SQL;
+use super::outbox::{COVER_ART_SQL, MAIN_ARTIST_SQL};
 use super::PlaySessionRepository;
 use crate::album_release_year::{TRACK_NATIVE_ORIGINAL_YEAR_SQL, TRACK_NATIVE_RELEASE_YEAR_SQL};
 use crate::dto::{ScrobbledTrackDto, ScrobbledTrackMatchDto};
@@ -43,7 +43,7 @@ impl PlaySessionRepository<'_> {
             "SELECT t.title, t.artist, t.album, t.album_artist, t.duration_sec, t.genre, \
                     COALESCE({original}, NULLIF(y.original_year, 0), \
                              {release}, NULLIF(y.release_year, 0), NULLIF(t.year, 0)), \
-                    t.cover_art_id, {MAIN_ARTIST_SQL} \
+                    {COVER_ART_SQL}, {MAIN_ARTIST_SQL} \
              FROM track_fts f \
              JOIN track t ON t.rowid = f.rowid AND t.deleted = 0 \
              LEFT JOIN album_release_year y \

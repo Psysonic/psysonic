@@ -8,7 +8,7 @@ vi.mock('@/lib/api/library', async original => ({
   ...(await original<object>()),
   // the library knows the even tracks
   libraryGetTracksBatchChunked: async (refs: TrackRefDto[]) => refs.filter(r => Number(r.trackId) % 2 === 0).map(r => ({
-    id: r.trackId, title: `Song ${r.trackId}`, artist: 'Band • Guest', album: 'Album', albumArtist: 'Band', durationSec: 200, year: 1999, rawJson: { artists: [{ name: 'Band' }, { name: 'Guest' }] },
+    id: r.trackId, title: `Song ${r.trackId}`, artist: 'Band • Guest', album: 'Album', albumArtist: 'Band', durationSec: 200, year: 1999, albumId: 'al1', coverArtId: r.trackId === '2' ? 'mf-2' : null, rawJson: { artists: [{ name: 'Band' }, { name: 'Guest' }] },
   }) as LibraryTrackDto),
 }));
 vi.mock('@/lib/api/subsonicClient', async original => ({ ...(await original<object>()), apiForServer: askSong }));
@@ -42,7 +42,7 @@ beforeEach(() => {
   Object.assign(hub, { stored: new Map(), before: null, user: '', serverKeys: [], unusable: 0, totals: new Set(), complete: false, failed: '' });
   askSong.mockReset().mockImplementation(async (_server: string, _endpoint: string, { id }: { id: string }) => {
     if (id === '5') throw new SubsonicApiError('not found', 70);
-    return { song: { id, title: `Song ${id}`, artist: 'Band', album: 'Album', duration: 100 } };
+    return { song: { id, title: `Song ${id}`, artist: 'Band', album: 'Album', albumId: 'al2', coverArt: id === '3' ? 'mf-3' : undefined, duration: 100 } };
   });
   vi.mocked(invoke).mockReset().mockImplementation(async (command, args) => {
     if (command === 'navidrome_login') return { token: `t${++navidrome.logins}`, userId: 'u', isAdmin: false };
@@ -96,6 +96,11 @@ describe('Navidrome import for the hub', () => {
     expect(first).toMatchObject({ startedAt: T0 * 1000, title: 'Song 0', artist: 'Band • Guest', albumArtist: 'Band', year: 1999, listenedSec: 200 });
     expect(second).toMatchObject({ startedAt: (T0 - 60) * 1000, title: 'Song 1', artist: 'Band', listenedSec: 100 });
     expect(askSong).toHaveBeenCalledTimes(3); // each unknown track once
+  });
+
+  it('names the album cover for tracks without a cover of their own', async () => {
+    await run();
+    expect([...hub.stored.values()].slice(0, 4).map(p => p.coverArt)).toEqual(['al1', 'al2', 'mf-2', 'mf-3']);
   });
 
   it('tells two servers with the same user name apart', async () => {
