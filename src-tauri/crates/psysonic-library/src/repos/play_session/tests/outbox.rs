@@ -106,3 +106,31 @@ fn outbox_names_the_main_artist_when_the_server_does() {
         Some("Band")
     );
 }
+
+#[test]
+fn outbox_falls_back_to_the_album_cover() {
+    let store = LibraryStore::open_in_memory();
+    seed_track(&store, "s1", "t1", 200);
+    let repo = PlaySessionRepository::new(&store);
+    repo.insert(&play("t1", 1000)).unwrap();
+    let cover_with = |sql: &str| {
+        store
+            .with_conn("test.cover", |c| c.execute_batch(sql))
+            .unwrap();
+        repo.outbox(0, 1).unwrap().remove(0).cover_art_id
+    };
+
+    assert_eq!(
+        cover_with("UPDATE track SET album_id = 'al1', cover_art_id = 'mf-1'").as_deref(),
+        Some("mf-1")
+    );
+    assert_eq!(
+        cover_with("UPDATE track SET cover_art_id = NULL").as_deref(),
+        Some("al1")
+    );
+    assert_eq!(
+        cover_with("UPDATE track SET cover_art_id = ''").as_deref(),
+        Some("al1")
+    );
+    assert_eq!(cover_with("UPDATE track SET album_id = NULL"), None);
+}

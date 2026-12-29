@@ -65,7 +65,7 @@ function createLookup(serverId: string) {
       const track = {
         title: song.title, artist: song.artist || undefined, album: song.album || undefined,
         albumArtist: song.albumArtist || undefined, durationSec: song.duration || 0, genre: song.genre || undefined,
-        year: song.year || undefined, coverArt: song.coverArt || undefined,
+        year: song.year || undefined, coverArt: song.coverArt || song.albumId || undefined,
       };
       return { track, mainArtist: mainArtistOf(song) };
     } catch (e) {
@@ -80,7 +80,7 @@ function createLookup(serverId: string) {
       const track = {
         title: t.title, artist: t.artist || t.albumArtist || undefined, album: t.album || undefined,
         albumArtist: t.albumArtist || undefined, durationSec: t.durationSec, genre: t.genre || undefined,
-        year: t.year ?? undefined, coverArt: t.coverArtId || undefined,
+        year: t.year ?? undefined, coverArt: t.coverArtId || t.albumId || undefined,
       };
       known.set(t.id, { track, mainArtist: mainArtistOf(t.rawJson) });
     }

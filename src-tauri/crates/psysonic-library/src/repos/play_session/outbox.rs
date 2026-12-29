@@ -16,6 +16,11 @@ pub(super) const MAIN_ARTIST_SQL: &str = "CASE WHEN json_valid(t.raw_json) \
      THEN COALESCE(json_extract(t.raw_json, '$.artists[0].name'), \
                    json_extract(t.raw_json, '$.participants.artist[0].name')) END";
 
+/// Cover of track `t`. Tracks synced over Navidrome's native API carry no cover id;
+/// the album id then stands for the album's cover, as in the rest of the library.
+pub(super) const COVER_ART_SQL: &str =
+    "COALESCE(NULLIF(TRIM(t.cover_art_id), ''), NULLIF(TRIM(t.album_id), ''))";
+
 impl PlaySessionRepository<'_> {
     /// Plays with an id above `after_id`, oldest first, with what is known about
     /// their track. Every play has one: removing a track removes its plays.
@@ -31,7 +36,7 @@ impl PlaySessionRepository<'_> {
                     t.duration_sec, t.title, t.artist, t.album, t.album_artist, t.genre, \
                     COALESCE({original}, NULLIF(y.original_year, 0), \
                              {release}, NULLIF(y.release_year, 0), NULLIF(t.year, 0)), \
-                    t.cover_art_id, {MAIN_ARTIST_SQL} \
+                    {COVER_ART_SQL}, {MAIN_ARTIST_SQL} \
              FROM play_session p \
              JOIN track t ON t.server_id = p.server_id AND t.id = p.track_id \
              LEFT JOIN album_release_year y \
