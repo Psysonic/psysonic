@@ -517,7 +517,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Music Network — self-hosted services in one menu, any ListenBrainz-compatible server (PR #1991)',
       'Player statistics — days label in six more languages (PR #1992)',
       'Hub — listening statistics across all devices, and artists kept out of scrobbles (PR #1993)',
-      'Internet radio — MP3 stations start right away on current WebView2 (PR #1995)',
+      'Internet radio — MP3 stations start right away on current WebView2 (PR #1995, #1996)',
     ],
   },
   {

@@ -172,9 +172,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internet radio — MP3 stations start right away on Windows again
 
-**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1995](https://github.com/Psysonic/psysonic/pull/1995), reported by [@brunofr29](https://github.com/brunofr29) in [#1979](https://github.com/Psysonic/psysonic/issues/1979)**
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1995](https://github.com/Psysonic/psysonic/pull/1995), PR [#1996](https://github.com/Psysonic/psysonic/pull/1996), reported by [@brunofr29](https://github.com/brunofr29) in [#1979](https://github.com/Psysonic/psysonic/issues/1979)**
 
-* With Microsoft's WebView2 159, MP3 stations stayed silent for up to a minute. Most of them start within about a second again. Stations that do not allow access from a web page can still take that long.
+* With Microsoft's WebView2 159, MP3 stations stayed silent for up to a minute. They start within a second or two again.
 
 
 ## [1.57.0]
