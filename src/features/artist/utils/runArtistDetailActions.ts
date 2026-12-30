@@ -3,6 +3,8 @@ import type { TFunction } from 'i18next';
 import { uploadArtistImageForServer } from '@/lib/api/subsonicArtists';
 import { setRating, star, unstar } from '@/lib/api/subsonicStarRating';
 import type { SubsonicArtist } from '@/lib/api/subsonicTypes';
+import { usePlayerStore } from '@/features/playback';
+import { ownedEntityKey } from '@/lib/util/ownedEntityKey';
 import { useAuthStore } from '@/store/authStore';
 import { ensureCoverTierDiskSrc, invalidateCoverEntity } from '@/cover';
 import type { CoverArtRef } from '@/cover/types';
@@ -30,10 +32,19 @@ export async function runArtistEntityRating(deps: RunArtistEntityRatingDeps): Pr
   if (artistEntityRatingSupport !== 'full') return;
 
   const ownerServerId = artist.serverId ?? serverId;
+  const putOnArtist = (value: number) => {
+    setArtist(a => (a && a.id === artistId ? { ...a, userRating: value } : a));
+    // The context menu prefers this session's rating over any other.
+    usePlayerStore.getState().setUserRatingOverride(
+      ownedEntityKey({ id: artistId, serverId: ownerServerId }), value,
+    );
+  };
+  // Before the request, so a rating still being read back cannot replace this one.
+  putOnArtist(rating);
   try {
     await setRating(artistId, rating, { serverId: ownerServerId, kind: 'artist' });
-    setArtist(a => (a && a.id === artistId ? { ...a, userRating: rating } : a));
   } catch (err) {
+    putOnArtist(ratingAtStart);
     setArtistEntityRating(ratingAtStart);
     useAuthStore.getState().setEntityRatingSupport(ownerServerId, 'track_only');
     showToast(

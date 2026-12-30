@@ -8,7 +8,9 @@ import {
 import { uploadArtistImageForServer } from '@/lib/api/subsonicArtists';
 import { ensureCoverTierDiskSrc, invalidateCoverEntity } from '@/cover';
 import type { CoverArtRef } from '@/cover/types';
+import type { SubsonicArtist } from '@/lib/api/subsonicTypes';
 import { setRating } from '@/lib/api/subsonicStarRating';
+import { usePlayerStore } from '@/features/playback';
 import { useAuthStore } from '@/store/authStore';
 import { resetAuthStore } from '@/test/helpers/storeReset';
 
@@ -59,6 +61,46 @@ describe('artist detail explicit-server actions', () => {
       'srv-active': 'full',
       'srv-owner': 'track_only',
     });
+  });
+
+  it('replaces a rating given earlier in the context menu', async () => {
+    usePlayerStore.getState().setUserRatingOverride('srv-owner:artist-1', 5);
+
+    await runArtistEntityRating({
+      artist: { id: 'artist-1', name: 'Artist', serverId: 'srv-owner', userRating: 5 },
+      id: 'artist-1',
+      rating: 2,
+      artistEntityRatingSupport: 'full',
+      serverId: 'srv-owner',
+      t,
+      setArtistEntityRating: vi.fn(),
+      setArtist: vi.fn(),
+    });
+
+    expect(usePlayerStore.getState().userRatingOverrides['srv-owner:artist-1']).toBe(2);
+  });
+
+  it('puts the rating on the artist before the request and takes it back on failure', async () => {
+    let artist: SubsonicArtist | null = { id: 'artist-1', name: 'Artist', serverId: 'srv-owner', userRating: 2 };
+    const seenByRequest: Array<number | undefined> = [];
+    vi.mocked(setRating).mockImplementationOnce(async () => {
+      seenByRequest.push(artist?.userRating);
+      throw new Error('unsupported');
+    });
+
+    await runArtistEntityRating({
+      artist,
+      id: 'artist-1',
+      rating: 4,
+      artistEntityRatingSupport: 'full',
+      serverId: 'srv-owner',
+      t,
+      setArtistEntityRating: vi.fn(),
+      setArtist: next => { artist = typeof next === 'function' ? next(artist) : next; },
+    });
+
+    expect(seenByRequest).toEqual([4]);
+    expect(artist?.userRating).toBe(2);
   });
 
   const coverRef: CoverArtRef = {

@@ -102,6 +102,7 @@ export default function ArtistContextItems(props: ContextMenuItemsProps) {
                           : ownedOverrideValue(userRatingOverrides, artist) ?? artist.userRating ?? 0}
                         disabled={artistRatingDisabled}
                         labelKey="entityRating.artistAriaLabel"
+                        animateValueChange={keyboardRating?.kind === 'artist' && keyboardRating.id === artist.id}
                         onChange={r => { setKeyboardRating({ kind: 'artist', id: artist.id, value: r }); applyArtistRating(artist, r); }}
                       />
                     </div>
@@ -167,6 +168,7 @@ export default function ArtistContextItems(props: ContextMenuItemsProps) {
                     }
                     disabled={artistRatingDisabled}
                     ariaLabel={t('entityRating.selectedArtistsRatingAriaLabel', { count: artists.length })}
+                    animateValueChange={keyboardRating?.kind === 'artist' && keyboardRating.id === multiArtistRatingId}
                     onChange={r => {
                       setKeyboardRating({ kind: 'artist', id: multiArtistRatingId, value: r });
                       for (const a of artists) applyArtistRating(a, r);

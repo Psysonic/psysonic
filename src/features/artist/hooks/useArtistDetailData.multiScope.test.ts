@@ -423,6 +423,11 @@ describe('useArtistDetailData — multi-library selection', () => {
       albums: [{ id: 'alb-1', name: 'Sampler Album' }],
       topSongs: [],
     });
+    // The server is asked for the rating only; nothing else it says may reach the page.
+    vi.mocked(getArtistForServer).mockResolvedValue({
+      artist: { id: 'art-1', name: 'Network', userRating: 4 },
+      albums: [{ id: 'alb-9', name: 'Other', artist: 'Network', artistId: 'art-1', songCount: 1, duration: 100 }],
+    });
 
     const { result } = renderHook(() => useArtistDetailData('art-1'), { wrapper: routerWrapper });
 
@@ -430,8 +435,9 @@ describe('useArtistDetailData — multi-library selection', () => {
     expect(tryLoadArtistDetailMultiScopeMock).toHaveBeenCalledWith([
       { serverId: 'srv-1', libraryId: 'lib-a' },
     ], 'srv-1', 'art-1', 50);
-    expect(getArtistForServer).not.toHaveBeenCalled();
-    expect(result.current.albums).toHaveLength(1);
+    await waitFor(() => expect(result.current.artist?.userRating).toBe(4));
+    expect(result.current.artist?.name).toBe('Scoped');
+    expect(result.current.albums.map(album => album.id)).toEqual(['alb-1']);
   });
 
   it('uses the direct resolver when no concrete browse scope is configured', async () => {
