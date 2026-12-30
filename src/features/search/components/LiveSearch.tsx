@@ -1,6 +1,7 @@
 import type { SearchResults } from '@/lib/api/subsonicTypes';
 import { songToTrack } from '@/lib/media/songToTrack';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router';
 import { useNavigateToAlbum } from '@/features/album';
 import { Search, TextSearch } from 'lucide-react';
@@ -64,11 +65,11 @@ export default function LiveSearch() {
       const root = ref.current;
       if (!root || root.closest('.app-shell[data-mobile]')) return;
       event.preventDefault();
-      setIsFocused(true);
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-        inputRef.current?.select();
-      });
+      // A collapsed search hides its input, and a hidden input cannot take focus.
+      // Render the expanded state first: a frame callback can run before React does.
+      flushSync(() => setIsFocused(true));
+      inputRef.current?.focus();
+      inputRef.current?.select();
     };
     window.addEventListener(OPEN_SEARCH_EVENT, openSearch);
     return () => window.removeEventListener(OPEN_SEARCH_EVENT, openSearch);
