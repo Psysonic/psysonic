@@ -11,6 +11,11 @@ import {
   tryAttachRadioEqGraph,
   warmRadioEqContextFromUserGesture,
 } from '@/features/playback/utils/audio/radioEqGraph';
+import {
+  attachLiveMp3,
+  canPlayLiveMp3,
+  openLiveMp3,
+} from '@/features/playback/utils/audio/radioLiveMp3';
 
 /**
  * Internet radio streams play through a native HTMLAudioElement — the browser
@@ -20,6 +25,9 @@ import {
  * chain is inserted via `createMediaElementSource` (issue #1276). EQ toggles
  * and preset changes update filter nodes in place — the stream is not restarted.
  * With EQ off the element keeps its native output path (no graph hijack).
+ *
+ * On Windows, live MP3 is fed to the same element through Media Source
+ * Extensions, see `radioLiveMp3.ts`.
  */
 
 const radioAudio = new Audio();
@@ -31,6 +39,10 @@ let radioAwaitingFirstFrame = false;
 let radioStopping = false;
 let radioReconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let radioReconnectCount = 0;
+/** Aborted when the current station is replaced or stopped. */
+let radioLoad = new AbortController();
+/** The element plays a live MP3 feed, which handles dropped connections itself. */
+let radioLiveMp3Active = false;
 let lastVolume = 1;
 let transportGain = 1;
 let radioFadeGeneration = 0;
@@ -113,6 +125,19 @@ export function prepareRadioPlaybackFromUserGesture(): void {
   warmRadioEqContextFromUserGesture();
 }
 
+function beginRadioLoad(): AbortSignal {
+  radioLoad.abort();
+  radioLoad = new AbortController();
+  radioLiveMp3Active = false;
+  return radioLoad.signal;
+}
+
+function reportRadioDisconnected(): void {
+  radioReconnectCount = 0;
+  usePlayerStore.setState({ isPlaying: false, currentRadio: null });
+  showToast('Radio stream disconnected', 4000, 'error');
+}
+
 radioAudio.addEventListener('ended', () => {
   clearRadioReconnectTimer();
   radioReconnectCount = 0;
@@ -126,6 +151,8 @@ radioAudio.addEventListener('error', () => {
     radioAwaitingFirstFrame = false;
     return;
   }
+  // A feed that fails before its first frame is retried on the plain element.
+  if (radioLiveMp3Active && radioAwaitingFirstFrame) return;
   const aborted = radioAudio.error?.code === MEDIA_ERR_ABORTED;
   if (suppressHtml5RadioErrors && (aborted || !radioAwaitingFirstFrame)) {
     suppressHtml5RadioErrors = false;
@@ -144,12 +171,11 @@ radioAudio.addEventListener('playing', () => {
   void resumeRadioEqContext();
 });
 radioAudio.addEventListener('stalled', () => {
+  if (radioLiveMp3Active) return;
   if (radioReconnectTimer) return;
   if (radioAudio.paused) return;
   if (radioReconnectCount >= MAX_RADIO_RECONNECTS) {
-    radioReconnectCount = 0;
-    usePlayerStore.setState({ isPlaying: false, currentRadio: null });
-    showToast('Radio stream disconnected', 4000, 'error');
+    reportRadioDisconnected();
     return;
   }
   radioReconnectTimer = setTimeout(() => {
@@ -188,6 +214,7 @@ export async function playRadioStream(streamUrl: string, volume: number): Promis
   transportGain = 1;
   radioReconnectCount = 0;
   radioGraphActive = isRadioEqGraphActive();
+  const signal = beginRadioLoad();
 
   suppressHtml5RadioErrors = true;
   radioAwaitingFirstFrame = true;
@@ -196,7 +223,18 @@ export async function playRadioStream(streamUrl: string, volume: number): Promis
   } else {
     radioAudio.removeAttribute('crossorigin');
   }
-  radioAudio.src = streamUrl;
+
+  if (canPlayLiveMp3()) {
+    // The previous station must not play on while the new one connects.
+    radioAudio.pause();
+    const reader = await openLiveMp3(streamUrl, signal);
+    signal.throwIfAborted();
+    if (reader) {
+      radioLiveMp3Active = true;
+      attachLiveMp3(radioAudio, streamUrl, reader, signal, reportRadioDisconnected);
+    }
+  }
+  if (!radioLiveMp3Active) radioAudio.src = streamUrl;
 
   if (shouldUseRadioEqGraph()) {
     await maybeAttachEqGraph();
@@ -206,7 +244,14 @@ export async function playRadioStream(streamUrl: string, volume: number): Promis
     await resumeRadioEqContext().catch(() => {});
   }
   try {
-    await radioAudio.play();
+    try {
+      await radioAudio.play();
+    } catch (err) {
+      if (!radioLiveMp3Active || signal.aborted) throw err;
+      beginRadioLoad();
+      radioAudio.src = streamUrl;
+      await radioAudio.play();
+    }
   } catch (err) {
     radioAwaitingFirstFrame = false;
     suppressHtml5RadioErrors = false;
@@ -242,6 +287,7 @@ export async function resumeRadio(fadeSecs = 0): Promise<void> {
 
 export function stopRadio(): void {
   beginRadioFade();
+  beginRadioLoad();
   transportGain = 1;
   radioStopping = true;
   radioAudio.pause();
@@ -300,6 +346,7 @@ export function _resetRadioPlayerForTest(): void {
   lastVolume = 1;
   transportGain = 1;
   beginRadioFade();
+  beginRadioLoad();
   clearRadioReconnectTimer();
   radioAudio.pause();
   radioAudio.src = '';

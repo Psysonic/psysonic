@@ -22,6 +22,9 @@ const hoisted = vi.hoisted(() => {
     isRadioEqGraphActiveMock: vi.fn(() => false),
     tryAttachRadioEqGraphMock: vi.fn(() => Promise.resolve(false)),
     resumeRadioEqContextMock: vi.fn(() => Promise.resolve()),
+    liveMp3Supported: false,
+    openLiveMp3Mock: vi.fn(),
+    attachLiveMp3Mock: vi.fn(),
   };
 });
 
@@ -51,6 +54,11 @@ vi.mock('@/features/playback/utils/audio/radioEqGraph', () => ({
   tryAttachRadioEqGraph: hoisted.tryAttachRadioEqGraphMock,
   warmRadioEqContextFromUserGesture: vi.fn(),
 }));
+vi.mock('@/features/playback/utils/audio/radioLiveMp3', () => ({
+  canPlayLiveMp3: () => hoisted.liveMp3Supported,
+  openLiveMp3: hoisted.openLiveMp3Mock,
+  attachLiveMp3: hoisted.attachLiveMp3Mock,
+}));
 
 import {
   _radioAudioForTest,
@@ -75,6 +83,10 @@ beforeEach(() => {
   vi.useFakeTimers();
   hoisted.eqEnabled = false;
   hoisted.eqSubscriber = null;
+  hoisted.liveMp3Supported = false;
+  hoisted.openLiveMp3Mock.mockReset();
+  hoisted.attachLiveMp3Mock.mockReset();
+  hoisted.attachLiveMp3Mock.mockImplementation((el: HTMLAudioElement) => { el.src = 'blob:feed'; });
   hoisted.applyRadioEqSettingsMock.mockClear();
   hoisted.applyRadioOutputVolumeMock.mockClear();
   hoisted.isRadioEqGraphActiveMock.mockReset();
@@ -127,6 +139,85 @@ describe('playRadioStream', () => {
     Object.defineProperty(audio, 'error', { value: { code: 1 }, configurable: true });
     audio.dispatchEvent(new Event('error'));
     expect(hoisted.showToastMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('live MP3 on Windows', () => {
+  const reader = {};
+
+  beforeEach(() => {
+    hoisted.liveMp3Supported = true;
+    hoisted.openLiveMp3Mock.mockResolvedValue(reader);
+  });
+
+  it('plays the feed instead of handing the URL to the element', async () => {
+    await playRadioStream('https://x/live', 0.6);
+    expect(hoisted.attachLiveMp3Mock).toHaveBeenCalledWith(
+      audio, 'https://x/live', reader, expect.any(AbortSignal), expect.any(Function),
+    );
+    expect(audio.src).toBe('blob:feed');
+    expect(audio.volume).toBeCloseTo(0.6);
+    expect(playSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands the URL to the element when there is no feed', async () => {
+    hoisted.openLiveMp3Mock.mockResolvedValue(null);
+    await playRadioStream('https://x/aac', 0.6);
+    expect(hoisted.attachLiveMp3Mock).not.toHaveBeenCalled();
+    expect(audio.src).toBe('https://x/aac');
+    expect(playSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries on the plain element, without a toast, when the feed cannot be decoded', async () => {
+    playSpy.mockImplementationOnce(() => {
+      audio.dispatchEvent(new Event('error'));
+      return Promise.reject(new DOMException('bad data', 'NotSupportedError'));
+    });
+    await playRadioStream('https://x/live', 0.6);
+    expect(audio.src).toBe('https://x/live');
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    expect(hoisted.attachLiveMp3Mock.mock.calls[0][3].aborted).toBe(true);
+    expect(hoisted.showToastMock).not.toHaveBeenCalled();
+  });
+
+  it('lets the newer station win when the first one connects late', async () => {
+    let connectFirst!: (value: unknown) => void;
+    hoisted.openLiveMp3Mock.mockImplementationOnce(() => new Promise(resolve => { connectFirst = resolve; }));
+    const first = playRadioStream('https://x/first', 0.6);
+    const second = playRadioStream('https://x/second', 0.6);
+    connectFirst(reader);
+    await expect(first).rejects.toThrow();
+    await second;
+    expect(hoisted.attachLiveMp3Mock).toHaveBeenCalledTimes(1);
+    expect(hoisted.attachLiveMp3Mock.mock.calls[0][1]).toBe('https://x/second');
+  });
+
+  it('does not start after a stop during connecting', async () => {
+    let connect!: (value: unknown) => void;
+    hoisted.openLiveMp3Mock.mockImplementationOnce(() => new Promise(resolve => { connect = resolve; }));
+    const pending = playRadioStream('https://x/live', 0.6);
+    stopRadio();
+    connect(reader);
+    await expect(pending).rejects.toThrow();
+    expect(playSpy).not.toHaveBeenCalled();
+  });
+
+  it('leaves reconnects to the feed and clears the player once it is lost', async () => {
+    hoisted.playerStateGet.mockReturnValue({ currentRadio: { id: 'r1' } });
+    await playRadioStream('https://x/live', 0.6);
+    audio.dispatchEvent(new Event('stalled'));
+    vi.advanceTimersByTime(4000);
+    expect(loadSpy).not.toHaveBeenCalled();
+
+    hoisted.attachLiveMp3Mock.mock.calls[0][4]();
+    expect(hoisted.showToastMock).toHaveBeenCalledWith('Radio stream disconnected', 4000, 'error');
+    expect(hoisted.playerSetStateMock).toHaveBeenCalledWith({ isPlaying: false, currentRadio: null });
+  });
+
+  it('stopping closes the feed', async () => {
+    await playRadioStream('https://x/live', 0.6);
+    stopRadio();
+    expect(hoisted.attachLiveMp3Mock.mock.calls[0][3].aborted).toBe(true);
   });
 });
 
