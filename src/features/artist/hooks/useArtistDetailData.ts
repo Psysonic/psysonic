@@ -30,6 +30,7 @@ import {
   personalTopSongsFromLocal,
 } from '@/lib/library/artistPersonalTopSongs';
 import { shouldAttemptSubsonicForServer } from '@/lib/network/subsonicNetworkGuard';
+import { useArtistUserRatingReadback } from './useArtistUserRatingReadback';
 
 export interface UseArtistDetailDataOptions {
   /** When true, albums and top tracks are limited to lossless containers (local index preferred). */
@@ -155,6 +156,8 @@ export function useArtistDetailData(
     || (connStatus === 'disconnected' && favoritesOfflineEnabled && !!serverId);
 
   const [artist, setArtist] = useState<SubsonicArtist | null>(null);
+  /** The row the page was painted from, when that was the local index. */
+  const [indexArtist, setIndexArtist] = useState<SubsonicArtist | null>(null);
   const [artistOwner, setArtistOwner] = useState<ArtistInfoOwner | null>(null);
   const [albums, setAlbums] = useState<SubsonicAlbum[]>([]);
   const [featuredAlbums, setFeaturedAlbums] = useState<SubsonicAlbum[]>([]);
@@ -178,6 +181,7 @@ export function useArtistDetailData(
     // The page stays mounted across artist routes, and several branches below end
     // without a result. Anything left here would then head the next artist's page.
     setArtist(null);
+    setIndexArtist(null);
     setAlbums([]);
     setIsStarred(false);
     setInfoEntry(null);
@@ -234,6 +238,7 @@ export function useArtistDetailData(
           if (cancelled) return;
           if (multi) {
             setArtist(multi.artist);
+            setIndexArtist(multi.artist);
             // The merged row carries the server it won on, which is the only owner a
             // route without `?server=` has. This is the sole loader reachable under a
             // multi-server scope, so no other branch has to report one.
@@ -288,6 +293,7 @@ export function useArtistDetailData(
           if (cancelled) return;
           if (local) {
             setArtist(local.artist);
+            setIndexArtist(local.artist);
             setIsStarred(!!local.artist.starred);
             setAlbums(local.albums);
             // Preserve the own / appears-on split offline, so the artist page keeps
@@ -369,6 +375,7 @@ export function useArtistDetailData(
             if (cancelled) return;
             if (local) {
               setArtist(local.artist);
+              setIndexArtist(local.artist);
               setIsStarred(!!local.artist.starred);
               setAlbums(local.albums);
               setFeaturedAlbums(local.appearsOnAlbums);
@@ -396,6 +403,16 @@ export function useArtistDetailData(
     searchParams,
     serverId,
   ]);
+
+  useArtistUserRatingReadback({
+    indexArtist,
+    // Ids are server-local: under a multi-server scope a row that names no owner
+    // must not be answered by whichever server is active.
+    serverId: indexArtist?.serverId ?? (browseScope.multiServer ? null : serverId),
+    artist,
+    setArtist,
+    askServer: !preferLocalArtist && !offlineBrowseActive,
+  });
 
   const infoTarget = resolveArtistInfoTarget({
     id,

@@ -176,6 +176,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * With Microsoft's WebView2 159, MP3 stations stayed silent for up to a minute. Most of them start within about a second again. Stations that do not allow access from a web page can still take that long.
 
+### Artist rating — saved stars show again
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1997](https://github.com/Psysonic/psysonic/pull/1997)**
+
+* The rating you gave an artist no longer shows as empty stars when you reopen the artist page or the right-click menu.
+
 
 ## [1.57.0]
 

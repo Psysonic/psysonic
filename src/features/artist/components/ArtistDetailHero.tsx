@@ -269,6 +269,8 @@ export default function ArtistDetailHero({
                 onChange={handleArtistEntityRating}
                 disabled={!policy.canRate || artistEntityRatingSupport === 'track_only'}
                 labelKey="entityRating.artistAriaLabel"
+                // The saved rating arrives after the page: only a click animates.
+                animateValueChange={false}
               />
             </div>
           )}

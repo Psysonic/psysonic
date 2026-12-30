@@ -12,6 +12,7 @@ import {
   startRadio as startRadioAction,
 } from '@/features/contextMenu/utils/contextMenuActions';
 import { useContextMenuKeyboardNav } from '@/features/contextMenu/hooks/useContextMenuKeyboardNav';
+import { useArtistItemWithRating } from '@/features/contextMenu/hooks/useArtistItemWithRating';
 import { useContextMenuRating } from '@/features/contextMenu/hooks/useContextMenuRating';
 import { usePlaybackLibraryNavigate } from '@/features/playback/hooks/usePlaybackLibraryNavigate';
 import { useNavigate } from 'react-router';
@@ -22,6 +23,7 @@ import {
 } from '@/features/offline';
 import ContextMenuItems from '@/features/contextMenu/components/ContextMenuItems';
 import { ownedEntityKey } from '@/lib/util/ownedEntityKey';
+import { useShowStarRatings } from '@/store/starRatings';
 
 function contextMenuSurfaceForType(type: string | null): OfflineSurface {
   switch (type) {
@@ -170,7 +172,7 @@ export default function ContextMenu() {
 
   const {
     type,
-    item,
+    item: openedItem,
     queueIndex,
     playlistId,
     playlistSongIndex,
@@ -179,6 +181,17 @@ export default function ContextMenu() {
     pinToPlaybackServer = false,
     timelineFromHereRefs,
   } = contextMenu;
+  const { active: offlineBrowseActive } = useOfflineBrowseContext();
+  const offlinePolicy = offlineActionPolicy(
+    contextMenuSurfaceForType(type),
+    offlineBrowseActive,
+  );
+  const showStarRatings = useShowStarRatings();
+  const item = useArtistItemWithRating({
+    type,
+    item: openedItem,
+    enabled: contextMenu.isOpen && offlinePolicy.canRate && showStarRatings,
+  });
   const itemServerIds = contextMenuServerIds(item);
   const capabilityServerIds = itemServerIds.length > 0
     ? itemServerIds
@@ -232,12 +245,6 @@ export default function ContextMenu() {
   const startInstantMix = (song: Track) => startInstantMixAction(song, t);
 
   const downloadAlbum = downloadAlbumAction;
-
-  const { active: offlineBrowseActive } = useOfflineBrowseContext();
-  const offlinePolicy = offlineActionPolicy(
-    contextMenuSurfaceForType(type),
-    offlineBrowseActive,
-  );
 
   if (!contextMenu.isOpen || !contextMenu.item) return null;
 
