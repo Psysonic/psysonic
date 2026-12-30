@@ -506,6 +506,13 @@ export const commands = {
 	 */
 	coverCacheInvalidateEntity: (serverIndexKey: string, cacheKind: string, cacheEntityId: string) => typedError<number, string>(__TAURI_INVOKE("cover_cache_invalidate_entity", { serverIndexKey, cacheKind, cacheEntityId })),
 	/**
+	 *  Check one artist image against the server and, when it changed there, bring
+	 *  the stored tiers up to date (cover-art-pipeline contract §11). `args.tier` is
+	 *  not used: every tier on disk is refreshed. Returns true when tiers were
+	 *  rewritten; `cover:tiers-rewritten` then carries their new versions.
+	 */
+	coverCacheRevalidateEntity: (args: CoverCacheEnsureArgs) => typedError<boolean, string>(__TAURI_INVOKE("cover_cache_revalidate_entity", { args })),
+	/**
 	 *  Rename a server's cover-cache bucket on disk after the user edits the
 	 *  primary URL (and the derived index key changes). Used by the URL-change
 	 *  remigration pipeline (dual-server-address spec §8.3) so cached covers

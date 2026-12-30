@@ -1,7 +1,8 @@
 import { useCoverArt } from '@/cover/useCoverArt';
 import { useArtistCoverRef } from '@/cover/useLibraryCoverRef';
+import { useArtistCoverRevalidate } from '@/cover/useArtistCoverRevalidate';
 import type { SubsonicAlbum } from '@/lib/api/subsonicTypes';
-import { useEffect, useState, Fragment, useMemo } from 'react';
+import { useCallback, useEffect, useState, Fragment, useMemo } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { AlbumCard, useAlbumYearDisplayStore, type AlbumYearDisplay } from '@/features/album';
 import { open } from '@tauri-apps/plugin-shell';
@@ -210,6 +211,8 @@ export default function ArtistDetail() {
   const artistCoverRefResolved = useArtistCoverRef(artist?.id, artist?.coverArt, artistCoverServerScope, {
     libraryResolve: true,
   });
+  const remountCovers = useCallback(() => setCoverRevision(r => r + 1), []);
+  useArtistCoverRevalidate(artistCoverRefResolved, !offlineCtx.active, remountCovers);
   const artistCoverFallback = useCoverArt(artistCoverRefResolved, 80, { surface: 'sparse' });
 
   const groupedAlbums = useMemo(() => {
@@ -338,8 +341,9 @@ export default function ArtistDetail() {
 
   return (
     <div className="content-body animate-fade-in" {...benchmarkDetailAttrs('artist', id, true)}>
-      {/* Remount after an image upload: the purge revoked the blob URLs the hero
-          still holds, and its full-res backdrop only re-ensures on mount. */}
+      {/* Remount after an image upload or a new server image: the purge
+          revoked the blob URLs the hero still holds, and its full-res backdrop
+          only re-ensures on mount. */}
       <ArtistDetailHero
         key={coverRevision}
         artist={artist}
