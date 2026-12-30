@@ -24,7 +24,8 @@ import {
  * When EQ is enabled and Web Audio attaches successfully, a 10-band peaking
  * chain is inserted via `createMediaElementSource` (issue #1276). EQ toggles
  * and preset changes update filter nodes in place — the stream is not restarted.
- * With EQ off the element keeps its native output path (no graph hijack).
+ * With EQ off, and always on macOS, the element keeps its native output path
+ * (no graph hijack).
  *
  * On Windows, live MP3 is fed to the same element through Media Source
  * Extensions, see `radioLiveMp3.ts`.
@@ -315,7 +316,7 @@ export function bindRadioEqAttachOnEnable(): () => void {
     };
   }
   eqAttachUnsub = useEqStore.subscribe((state, prev) => {
-    if (!state.enabled || prev.enabled) return;
+    if (!state.enabled || prev.enabled || !shouldUseRadioEqGraph()) return;
     const player = usePlayerStore.getState();
     if (!player.currentRadio || radioGraphActive) return;
     radioAudio.crossOrigin = 'anonymous';
