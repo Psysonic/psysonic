@@ -1,3 +1,4 @@
+import { IS_MACOS } from '@/lib/util/platform';
 import { EQ_BANDS, useEqStore } from '@/store/eqStore';
 
 /** Matches Rust `MASTER_HEADROOM` in psysonic-audio helpers. */
@@ -218,8 +219,13 @@ export function applyRadioOutputVolume(volume: number, graphActive: boolean): vo
   }
 }
 
+/**
+ * WKWebView plays live streams straight to the output, past the graph
+ * (WebKit bug 180696). With the graph attached, neither the equalizer nor the
+ * volume gain reaches them, so macOS stays on the native element path.
+ */
 export function shouldUseRadioEqGraph(): boolean {
-  return useEqStore.getState().enabled;
+  return !IS_MACOS && useEqStore.getState().enabled;
 }
 
 /**
