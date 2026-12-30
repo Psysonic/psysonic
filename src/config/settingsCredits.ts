@@ -520,6 +520,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Internet radio — MP3 stations start right away on current WebView2 (PR #1995)',
       'Artist rating — saved stars show again on the artist page and in the context menu (PR #1997)',
       'Search — the shortcut focuses the field in a narrow window (PR #1998)',
+      'Artist image — a new image on the server shows up on the artist page (PR #1999)',
     ],
   },
   {
