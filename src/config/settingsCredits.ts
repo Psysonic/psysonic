@@ -518,6 +518,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Player statistics — days label in six more languages (PR #1992)',
       'Hub — listening statistics across all devices, and artists kept out of scrobbles (PR #1993)',
       'Internet radio — MP3 stations start right away on current WebView2 (PR #1995, #1996)',
+      'Artist rating — saved stars show again on the artist page and in the context menu (PR #1997)',
     ],
   },
   {

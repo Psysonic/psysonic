@@ -10,6 +10,7 @@ export default function StarRating({
   labelKey = 'albumDetail.ratingLabel',
   ariaLabel,
   className = '',
+  animateValueChange = true,
 }: {
   value: number;
   onChange: (rating: number) => void;
@@ -22,6 +23,8 @@ export default function StarRating({
   /** Overrides `t(labelKey)` for the radiogroup `aria-label` when set. */
   ariaLabel?: string;
   className?: string;
+  /** False when a new `value` was loaded rather than given by the user: no star animation. */
+  animateValueChange?: boolean;
 }) {
   const { t } = useTranslation();
   const stars = React.useMemo(
@@ -55,7 +58,7 @@ export default function StarRating({
       internalClickRef.current = false;
       return;
     }
-    if (prev === next) return;
+    if (prev === next || !animateValueChange) return;
 
     setPulseStar(null);
     setClearShrinkStar(null);
@@ -77,7 +80,7 @@ export default function StarRating({
         requestAnimationFrame(() => setClearShrinkStar(star));
       });
     }
-  }, [value, selectCap]);
+  }, [value, selectCap, animateValueChange]);
 
   const effectiveHover = suppressHoverPreview ? 0 : Math.min(hover, selectCap);
   const filled = (n: number) => (effectiveHover || cappedValue) >= n;
