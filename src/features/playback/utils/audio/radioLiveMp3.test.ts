@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/lib/util/platform', () => ({ IS_WINDOWS: true, IS_LINUX: false, IS_MACOS: false }));
+const openRadioStream = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/radioStream', () => ({ openRadioStream }));
 
 import { attachLiveMp3, canPlayLiveMp3, openLiveMp3 } from './radioLiveMp3';
 
@@ -72,6 +74,8 @@ beforeEach(() => {
   load = new AbortController();
   audio = { src: '', currentTime: 0, paused: false };
   fetchMock.mockReset();
+  openRadioStream.mockReset();
+  openRadioStream.mockRejectedValue(new Error('unreachable'));
   vi.stubGlobal('fetch', fetchMock);
   vi.stubGlobal('MediaSource', FakeSource);
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:feed');
@@ -113,9 +117,32 @@ describe('openLiveMp3', () => {
     expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true);
   });
 
-  it('gives up when the page may not read the stream or nobody answers', async () => {
+  it('reads natively when the page may not', async () => {
+    const { body } = station().response;
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    openRadioStream.mockResolvedValue({ contentType: 'audio/mpeg', contentLength: null, body });
+    expect(await openLiveMp3(URL_A, load.signal)).not.toBeNull();
+    expect(openRadioStream).toHaveBeenCalledWith(URL_A, expect.any(AbortSignal));
+  });
+
+  it('applies the same format check to a native stream and disconnects it', async () => {
+    const { body } = station().response;
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    openRadioStream.mockResolvedValue({ contentType: 'audio/aac', contentLength: null, body });
+    expect(await openLiveMp3(URL_A, load.signal)).toBeNull();
+    expect(openRadioStream.mock.calls[0][1].aborted).toBe(true);
+  });
+
+  it('does not ask the native side when the page can read the stream', async () => {
+    fetchMock.mockResolvedValue(station().response);
+    await openLiveMp3(URL_A, load.signal);
+    expect(openRadioStream).not.toHaveBeenCalled();
+  });
+
+  it('gives up when the station is unreachable or nobody answers', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     expect(await openLiveMp3(URL_A, load.signal)).toBeNull();
+    openRadioStream.mockReset();
 
     fetchMock.mockImplementationOnce((_url, { signal }) => new Promise((_, reject) => {
       signal.addEventListener('abort', () => reject(new Error('aborted')));
@@ -123,6 +150,7 @@ describe('openLiveMp3', () => {
     const pending = openLiveMp3(URL_A, load.signal);
     await settle(10_000);
     expect(await pending).toBeNull();
+    expect(openRadioStream).not.toHaveBeenCalled();
   });
 });
 

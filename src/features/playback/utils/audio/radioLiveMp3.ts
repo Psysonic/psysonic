@@ -1,3 +1,4 @@
+import { openRadioStream } from '@/lib/api/radioStream';
 import { IS_WINDOWS } from '@/lib/util/platform';
 
 /**
@@ -32,10 +33,25 @@ export function canPlayLiveMp3(): boolean {
     && MediaSource.isTypeSupported(MP3_MIME);
 }
 
+/** Fetch from the page; stations it may not read (no CORS headers) go through the native side. */
+async function requestStream(url: string, signal: AbortSignal) {
+  let response: Response;
+  try {
+    response = await fetch(url, { cache: 'no-store', signal });
+  } catch (err) {
+    if (signal.aborted) throw err;
+    return openRadioStream(url, signal);
+  }
+  return {
+    contentType: response.ok ? response.headers.get('content-type') : null,
+    contentLength: response.headers.get('content-length'),
+    body: response.body,
+  };
+}
+
 /**
  * Connect to a station. Resolves to null when the stream is not live MP3 or
- * cannot be read from the page (no CORS headers, timeout); the caller then
- * hands the URL to the element.
+ * cannot be reached in time; the caller then hands the URL to the element.
  */
 export async function openLiveMp3(url: string, signal: AbortSignal): Promise<Mp3Reader | null> {
   const request = new AbortController();
@@ -44,12 +60,11 @@ export async function openLiveMp3(url: string, signal: AbortSignal): Promise<Mp3
   const timeout = setTimeout(cancel, OPEN_TIMEOUT_MS);
   try {
     if (signal.aborted) return null;
-    const response = await fetch(url, { cache: 'no-store', signal: request.signal });
-    const length = Number(response.headers.get('content-length'));
-    const isLiveMp3 = response.ok
-      && MP3_CONTENT_TYPE.test(response.headers.get('content-type') ?? '')
+    const { contentType, contentLength, body } = await requestStream(url, request.signal);
+    const length = Number(contentLength);
+    const isLiveMp3 = MP3_CONTENT_TYPE.test(contentType ?? '')
       && !(length > 0 && length < MAX_FILE_BYTES);
-    if (isLiveMp3 && response.body) return response.body.getReader();
+    if (isLiveMp3 && body) return body.getReader();
     cancel();
     return null;
   } catch {

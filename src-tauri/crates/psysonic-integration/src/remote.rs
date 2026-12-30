@@ -2,6 +2,7 @@ use psysonic_core::icy::IcyMetadataBlock;
 use psysonic_core::user_agent::subsonic_wire_user_agent;
 
 mod provider_http;
+pub mod radio_stream;
 
 use provider_http::provider_http_client;
 
@@ -504,3 +505,5 @@ mod icy_tests;
 mod playlist_tests;
 #[cfg(test)]
 mod provider_tests;
+#[cfg(test)]
+mod radio_stream_tests;
