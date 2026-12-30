@@ -404,6 +404,8 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             psysonic_integration::remote::fetch_url_bytes,
             psysonic_integration::remote::fetch_icy_metadata,
             psysonic_integration::remote::resolve_stream_url,
+            psysonic_integration::remote::radio_stream::radio_stream_open,
+            psysonic_integration::remote::radio_stream::radio_stream_close,
             psysonic_integration::discord::discord_clear_presence,
             psysonic_integration::discord::resolve_apple_cover,
             psysonic_integration::album_art::resolve_lastfm_cover,
@@ -482,6 +484,7 @@ pub fn run() {
         ))
         .manage(ShortcutMap::default())
         .manage(discord::DiscordState::new())
+        .manage(psysonic_integration::remote::radio_stream::RadioStreamState::default())
         .manage(Arc::new(tokio::sync::Semaphore::new(MAX_DL_CONCURRENCY)) as DownloadSemaphore)
         .manage(TrayState::default())
         .manage(TrayTooltip::default())
@@ -746,6 +749,9 @@ pub fn run() {
             psysonic_integration::remote::fetch_json_url,
             psysonic_integration::remote::fetch_icy_metadata,
             psysonic_integration::remote::resolve_stream_url,
+            psysonic_integration::remote::radio_stream::radio_stream_open,
+            psysonic_integration::remote::radio_stream::radio_stream_read,
+            psysonic_integration::remote::radio_stream::radio_stream_close,
             psysonic_analysis::commands::analysis_get_waveform,
             psysonic_analysis::commands::analysis_get_waveform_for_track,
             psysonic_analysis::commands::analysis_get_loudness_for_track,
@@ -1073,7 +1079,7 @@ mod specta_export {
     #[test]
     fn typeable_commands_are_all_collected() {
         // Known-untypeable under specta =2.0.0-rc.25 (see the specta-contract
-        // plan). Three reasons only:
+        // plan). Four reasons only:
         const UNTYPEABLE: &[&str] = &[
             // (1) serde_json::Value / raw-JSON passthrough in the signature —
             // rc.25 registers `Value` as inline-self-recursive and overflows the
@@ -1149,6 +1155,9 @@ mod specta_export {
             // (3) platform-gated — `#[cfg(target_os = "windows")]`, so absent
             // from the Linux specta export the committed bindings are built from.
             "update_taskbar_icon",
+            // (4) raw binary body (`tauri::ipc::Response`), which specta cannot
+            // describe.
+            "radio_stream_read",
         ];
 
         let src = include_str!("lib.rs");

@@ -928,6 +928,10 @@ export const commands = {
 	 *  or if the playlist cannot be fetched/parsed.
 	 */
 	resolveStreamUrl: (url: string) => __TAURI_INVOKE<string>("resolve_stream_url", { url }),
+	/**  Connect to a station. Replaces the one that is currently open. */
+	radioStreamOpen: (url: string) => typedError<RadioStreamInfo, string>(__TAURI_INVOKE("radio_stream_open", { url })),
+	/**  Disconnect. Does nothing when another station has been opened since. */
+	radioStreamClose: (id: number) => __TAURI_INVOKE<void>("radio_stream_close", { id }),
 	/**  Clear the Discord Rich Presence activity (e.g. playback stopped). */
 	discordClearPresence: () => typedError<null, string>(__TAURI_INVOKE("discord_clear_presence")),
 	/**
@@ -2258,6 +2262,13 @@ export type PurgeReportDto = {
 	offlineRowsDeleted: number,
 	/**  Total bytes freed across the purged scopes (best-effort). */
 	bytesFreed: number,
+};
+
+/**  An open station. The headers are passed on as sent. */
+export type RadioStreamInfo = {
+	id: number,
+	contentType: string | null,
+	contentLength: string | null,
 };
 
 /**  Information about a single mounted removable drive. */
