@@ -182,6 +182,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * The rating you gave an artist no longer shows as empty stars when you reopen the artist page or the right-click menu.
 
+### Search shortcut works in a narrow window
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1998](https://github.com/Psysonic/psysonic/pull/1998), reported by [@stefnto](https://github.com/stefnto) in [#1955](https://github.com/Psysonic/psysonic/issues/1955)**
+
+* In a smaller window the search opened by shortcut could not be typed into until the second press. It now takes your input right away.
+
 
 ## [1.57.0]
 

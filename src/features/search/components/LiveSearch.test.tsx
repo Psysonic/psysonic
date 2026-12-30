@@ -46,6 +46,27 @@ describe('LiveSearch search shortcut request', () => {
     expect(screen.getByRole('searchbox')).toHaveFocus();
   });
 
+  it('shows the collapsed input before focusing it', () => {
+    renderWithProviders(
+      <div className="app-shell">
+        <header className="content-header">
+          <LiveSearch />
+        </header>
+      </div>,
+    );
+    // A collapsed, inactive search hides its input, and a browser ignores
+    // focus() on a hidden element. jsdom does not, so check the order instead.
+    const shownOnFocus: boolean[] = [];
+    vi.spyOn(screen.getByRole('searchbox'), 'focus').mockImplementation(() => {
+      shownOnFocus.push(screen.getByRole('search').hasAttribute('data-active'));
+    });
+
+    // Without act(): a shortcut reaches the search outside React's event handling.
+    window.dispatchEvent(new Event(OPEN_SEARCH_EVENT, { cancelable: true }));
+
+    expect(shownOnFocus).toEqual([true]);
+  });
+
   it('leaves mobile requests for the mobile search surface', () => {
     renderWithProviders(
       <div className="app-shell" data-mobile>
