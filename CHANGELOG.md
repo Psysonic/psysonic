@@ -188,6 +188,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * In a smaller window the search opened by shortcut could not be typed into until the second press. It now takes your input right away.
 
+### Internet radio on macOS — volume and mute work with the equalizer on
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#2000](https://github.com/Psysonic/psysonic/pull/2000), reported by [@headlessbody](https://github.com/headlessbody) in [#1943](https://github.com/Psysonic/psysonic/issues/1943)**
+
+* With the equalizer on, the volume slider and mute did nothing for radio stations on a Mac. They work again. The equalizer itself has no effect on radio there.
+
 
 ## [1.57.0]
 
