@@ -194,6 +194,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * With the equalizer on, the volume slider and mute did nothing for radio stations on a Mac. They work again. The equalizer itself has no effect on radio there.
 
+### Security updates for the CSV import and network libraries
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#2004](https://github.com/Psysonic/psysonic/pull/2004)**
+
+* Updated the library that reads Spotify CSV files, so a crafted file can no longer freeze the import. The network library and two development tools are updated for security fixes as well; Psysonic does not use the affected network options. Server connections and playlist imports work as before.
+
 ## Changed
 
 ### Mainstage — matching cards and a new "Because you listened" row
