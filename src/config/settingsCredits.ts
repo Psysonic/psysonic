@@ -521,6 +521,7 @@ const CONTRIBUTOR_ENTRIES = [
       'Artist rating — saved stars show again on the artist page and in the context menu (PR #1997)',
       'Search — the shortcut focuses the field in a narrow window (PR #1998)',
       'Internet radio — volume and mute work on macOS with the equalizer on (PR #2000)',
+      'Mainstage — one card style and an artist picture in "Because you listened" (PR #2003)',
     ],
   },
   {

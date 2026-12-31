@@ -194,6 +194,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * With the equalizer on, the volume slider and mute did nothing for radio stations on a Mac. They work again. The equalizer itself has no effect on radio there.
 
+## Changed
+
+### Mainstage — matching cards and a new "Because you listened" row
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#2003](https://github.com/Psysonic/psysonic/pull/2003)**
+
+* Album, artist, song, playlist and radio cards now share the same edge and react the same way when you point at them.
+* **Because you listened** shows a large picture of the artist, followed by up to six regular album cards instead of three. Click the picture to open the artist.
+
 
 ## [1.57.0]
 
