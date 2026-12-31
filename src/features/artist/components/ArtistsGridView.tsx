@@ -31,7 +31,7 @@ function ArtistGridTile({ artist, ...rest }: TileProps) {
   const isNowPlaying = useIsNowPlaying('artist', artist.id, artist.serverId);
   return (
     <div
-      className={`artist-card${rest.selectionMode ? ' artist-card--selectable' : ''}${rest.selectionMode && rest.selectedIds.has(entityKey) ? ' artist-card--selected' : ''}${isNowPlaying ? ' artist-card--now-playing' : ''}`}
+      className={`artist-card card${rest.selectionMode ? ' artist-card--selectable' : ''}${rest.selectionMode && rest.selectedIds.has(entityKey) ? ' artist-card--selected' : ''}${isNowPlaying ? ' artist-card--now-playing' : ''}`}
       onClick={() => {
         if (rest.selectionMode) {
           rest.toggleSelect(entityKey);

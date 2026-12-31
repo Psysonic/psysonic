@@ -15,8 +15,6 @@ export const home = {
   becauseYouLikeSoundFor: 'Dacă îți place sunetul {{artist}}',
   similarTo: 'Similar cu {{artist}}',
   soundsLike: 'Sună ca {{artist}}',
-  becauseYouLikeTracks_one: '{{count}} piesă',
-  becauseYouLikeTracks_other: '{{count}} piese',
   becauseYouLikeSource: 'Sugestii din',
   becauseYouLikeSourceSimilarArtists: 'Artiști similari',
   becauseYouLikeSourceSimilarArtistsHint: 'Albume ale artiștilor pe care serverul tău îi indică drept similari, de exemplu prin Last.fm.',

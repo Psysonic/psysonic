@@ -89,7 +89,7 @@ function TopFavoriteArtistCard({ artist, isSelected, onClick, songCountLabel }: 
 
   return (
     <div
-      className={`artist-card${isSelected ? ' artist-card-selected' : ''}${isNowPlaying ? ' artist-card--now-playing' : ''}`}
+      className={`artist-card card${isSelected ? ' artist-card-selected' : ''}${isNowPlaying ? ' artist-card--now-playing' : ''}`}
       onClick={onClick}
       style={isSelected ? { outline: '2px solid var(--accent)', outlineOffset: '-2px', borderRadius: 12 } : undefined}
     >

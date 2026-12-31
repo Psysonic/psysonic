@@ -15,8 +15,6 @@ export const home = {
   becauseYouLikeSoundFor: '{{artist}} のサウンドが好きなあなたへ',
   similarTo: '{{artist}} に類似',
   soundsLike: '{{artist}} に似たサウンド',
-  becauseYouLikeTracks_one: '{{count}} 曲',
-  becauseYouLikeTracks_other: '{{count}} 曲',
   becauseYouLikeSource: 'おすすめの取得元',
   becauseYouLikeSourceSimilarArtists: '類似アーティスト',
   becauseYouLikeSourceSimilarArtistsHint: 'サーバーが類似として挙げるアーティストのアルバムです（例: Last.fm 経由）。',
