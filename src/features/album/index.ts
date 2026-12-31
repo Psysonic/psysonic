@@ -40,6 +40,7 @@ export * from './utils/deriveAlbumHeaderArtistRefs';
 export * from './utils/exportAlbumCard';
 export * from './utils/openFavoriteAlbums';
 export { default as AlbumCard } from './components/AlbumCard';
+export { default as AlbumCardSkeleton } from './components/AlbumCardSkeleton';
 export { default as AlbumHeader } from './components/AlbumHeader';
 export { default as AlbumRow } from './components/AlbumRow';
 export { default as AlbumTrackList } from './components/AlbumTrackList';

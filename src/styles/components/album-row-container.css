@@ -112,14 +112,9 @@
 }
 
 /* Horizontal rails (Home Discover, etc.): WebKitGTK + scroll — no content-visibility:auto,
-   no .card transition, hover pinned to cover, dim via overlay background not opacity. */
+   play controls pinned to the cover, dim via overlay background not opacity. */
 .album-grid .album-card {
   contain: none;
-  transition: none;
-}
-
-.album-grid .album-card:hover {
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
 /* Dim below badges/play controls (all horizontal rails: Home, Favorites, Statistics, …). */
@@ -267,9 +262,7 @@
 }
 
 .album-card:hover .album-card-details-btn,
-.album-card:focus-within .album-card-details-btn,
-.because-card:hover .album-card-details-btn,
-.because-card:focus-within .album-card-details-btn {
+.album-card:focus-within .album-card-details-btn {
   pointer-events: auto;
 }
 

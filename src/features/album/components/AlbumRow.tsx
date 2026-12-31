@@ -42,6 +42,8 @@ interface Props {
   albumLinkQuery?: string;
   /** Search/browse rows: API `coverArt` only — no per-card library_resolve IPC. */
   libraryResolve?: boolean;
+  /** Card placed before the albums; scrolls with them. */
+  leadCard?: ReactNode;
 }
 
 export default function AlbumRow({
@@ -62,6 +64,7 @@ export default function AlbumRow({
   initialArtworkBudget = 8,
   albumLinkQuery,
   libraryResolve = false,
+  leadCard,
   restoreScrollLeft,
   onScrollLeftSnapshot,
   onScrollRestoreComplete,
@@ -259,6 +262,7 @@ export default function AlbumRow({
       
       <div className="album-grid-wrapper">
         <div className="album-grid" ref={scrollRef} onScroll={handleScroll}>
+          {leadCard}
           {uniqueAlbums.map((a, idx) => (
             <AlbumCard
               key={a.serverId ? `${a.serverId}:${a.id}` : a.id}

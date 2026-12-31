@@ -1,8 +1,4 @@
 /* ─── Artist Card Selection Checkbox ─── */
-.artist-card {
-  position: relative;
-}
-
 .artist-card-select-check {
   position: absolute;
   top: 6px;

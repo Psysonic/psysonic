@@ -2,7 +2,7 @@
  *
  *   Toggled by `html[data-square-corners]` (themeStore `squareCorners`, set in
  *   App.tsx). A global, theme-independent override that strips the rounded
- *   corners off the grid cards (album / playlist / artist / song / "because")
+ *   corners off the grid cards (album / playlist / artist / song / "because" lead)
  *   and their cover artwork, for users who prefer a sharp, boxy look.
  *
  *   Scope is deliberately limited to cards + covers — buttons, inputs and
@@ -19,9 +19,7 @@ html[data-square-corners] :is(
   .album-card,
   .artist-card,
   .song-card,
-  .because-card,
   .album-card-cover,
-  .because-card-cover-wrap,
   .artist-card-avatar,
   .album-card-cover img,
   .artist-card-avatar img

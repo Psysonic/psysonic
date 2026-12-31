@@ -1,35 +1,18 @@
 import { getArtistForServer, getArtistInfoForServer } from '@/lib/api/subsonicArtists';
-import { resolveAlbum, resolveMediaServerId } from '@/features/offline';
 import type { SubsonicAlbum } from '@/lib/api/subsonicTypes';
-import { songToTrack } from '@/lib/media/songToTrack';
 import { shuffleArray } from '@/lib/util/shuffleArray';
-import React, { memo, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Play, ListPlus, Music } from 'lucide-react';
-import { useAlbumCoverRef } from '@/cover/useLibraryCoverRef';
 import { useLibraryCoverPrefetch } from '@/cover/useLibraryCoverPrefetch';
-import { coverImgSrc } from '@/cover/imgSrc';
-import { useCoverArt } from '@/cover/useCoverArt';
 import { primeAlbumCoversForDisplay } from '@/cover/warmDiskPeek';
 import {
   readBecauseYouLikeCache,
   writeBecauseYouLikeCache,
   type BecauseYouLikeAnchor,
 } from '@/features/home/store/becauseYouLikeCache';
-import { usePlayerStore } from '@/features/playback/store/playerStore';
-import { playAlbum, playAlbumShuffled } from '@/features/playback/utils/playback/playAlbum';
-import { useLongPressAction } from '@/lib/hooks/useLongPressAction';
-import { LongPressWaveOverlay } from '@/ui/LongPressWaveOverlay';
-import { formatHumanHoursMinutes } from '@/lib/format/formatHumanDuration';
-import {
-  AlbumRow,
-  albumArtistDisplayName,
-  formatAlbumYear,
-  useAlbumYearDisplay,
-  useNavigateToAlbum,
-} from '@/features/album';
-import { coverServerScopeForServerId } from '@/cover/serverScope';
-import { appendServerQuery } from '@/lib/navigation/detailServerScope';
+import { AlbumCardSkeleton, AlbumRow } from '@/features/album';
+import BecauseLeadCard from '@/features/home/components/BecauseLeadCard';
+import { COVER_DENSE_GRID_MIN_CELL_CSS_PX } from '@/cover/layoutSizes';
 import {
   browseScopeLibraryIdsForServer,
   type LibraryBrowseScopePair,
@@ -60,15 +43,8 @@ const ANCHOR_MAX_TRIES = 4;
 const ANCHOR_COOLDOWN = 5;
 const SIMILAR_FETCH = 25;
 const SIMILAR_PICK = 6;
-const SHOW_COUNT = 3;
+const SHOW_COUNT = 6;
 const PICKS_HISTORY_SIZE = 30;
-/** `.because-card-cover-wrap` layout square (160×160). */
-const BECAUSE_CARD_COVER_CSS_PX = 160;
-const ROW_STAGGER_MS = 150;
-// Wide cards and the compact AlbumRow have different geometry. Keep a dead band
-// around their breakpoint so ResizeObserver cannot make them flip each other.
-const NARROW_ENTER_WIDTH = 680;
-const NARROW_EXIT_WIDTH = 712;
 
 // ── Module-level reserve: next batch pre-fetched in background after each display ──
 type BecauseReserve = {
@@ -254,75 +230,20 @@ async function fillBecauseReserve(
   }
 }
 
-/** One classic because-card shell, then extra grid slots fill in. */
-function useBecauseRowSlotCount(active: boolean, max = SHOW_COUNT): number {
-  const [count, setCount] = useState(1);
-
-  useEffect(() => {
-    if (!active) {
-      // React Compiler set-state-in-effect rule: state set from a timer/animation callback.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCount(1);
-      return;
-    }
-    setCount(1);
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    for (let slot = 2; slot <= max; slot += 1) {
-      timers.push(setTimeout(() => setCount(slot), ROW_STAGGER_MS * (slot - 1)));
-    }
-    return () => timers.forEach(clearTimeout);
-  }, [active, max]);
-
-  return count;
-}
-
-/** Lead placeholder — same shell as a loaded because-card (cover + text block). */
-function BecauseCardSkeletonLead() {
+/** Same geometry as the loaded row, so nothing shifts when the albums arrive. */
+function BecauseYouLikeSkeleton({ title }: { title: string }) {
   return (
-    <div className="because-card because-card--skeleton because-card--skeleton-lead" aria-hidden="true">
-      <div className="because-card-cover-wrap">
-        <div className="because-card-cover because-card-cover-placeholder" />
-      </div>
-      <div className="because-card-text">
-        <div className="because-card-top">
-          <div className="because-card-skeleton-line because-card-skeleton-line--similar" />
-          <div className="because-card-skeleton-line because-card-skeleton-line--title" />
-          <div className="because-card-skeleton-line because-card-skeleton-line--artist" />
-          <div className="because-card-skeleton-line because-card-skeleton-line--meta" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Extra grid slots — cover tile only, fills in beside the lead card. */
-function BecauseCardSkeletonSlot({ enter }: { enter?: boolean }) {
-  return (
-    <div
-      className={`because-card because-card--skeleton because-card--skeleton-slot${
-        enter ? ' because-card--slot-enter' : ''
-      }`}
-      aria-hidden="true"
-    >
-      <div className="because-card-cover-wrap">
-        <div className="because-card-cover because-card-cover-placeholder" />
-      </div>
-    </div>
-  );
-}
-
-function BecauseYouLikeSkeleton({ title, slotCount }: { title: string; slotCount: number }) {
-  return (
-    <section className="album-row-section because-you-like-rail">
+    <section className="album-row-section because-you-like-rail" aria-busy="true">
       <div className="album-row-header">
-        <h2 className="section-title" style={{ marginBottom: 0 }}>
-          {title}
-        </h2>
+        <h2 className="section-title" style={{ marginBottom: 0 }}>{title}</h2>
       </div>
-      <div className="because-card-grid because-card-grid--stagger">
-        {slotCount >= 1 ? <BecauseCardSkeletonLead /> : null}
-        {slotCount >= 2 ? <BecauseCardSkeletonSlot enter /> : null}
-        {slotCount >= 3 ? <BecauseCardSkeletonSlot enter /> : null}
+      <div className="album-grid-wrapper">
+        <div className="album-grid">
+          <div className="because-lead because-lead--skeleton card" aria-hidden="true">
+            <div className="because-lead-art album-card-cover--skeleton" />
+          </div>
+          {Array.from({ length: SHOW_COUNT }, (_, i) => <AlbumCardSkeleton key={i} />)}
+        </div>
       </div>
     </section>
   );
@@ -429,9 +350,7 @@ export default function BecauseYouLikeRail({
     if (hasValidReserve(scopeKey, scopeVersion)) return _becauseReserve!.recs;
     return readBecauseYouLikeCache(scopeKey, scopeVersion)?.recs ?? [];
   });
-  const containerRef = useRef<HTMLDivElement>(null);
   const diagnosticGenerationRef = useRef(0);
-  const [narrow, setNarrow] = useState(false);
   const [refreshing, setRefreshing] = useState(() => {
     if (hasValidReserve(scopeKey, scopeVersion)) return false;
     const snap = readBecauseYouLikeCache(scopeKey, scopeVersion);
@@ -440,9 +359,6 @@ export default function BecauseYouLikeRail({
   const reportDiagnostic = useEffectEvent((result: BecauseYouLikeDiagnosticResult) => {
     onDiagnosticResult?.(result);
   });
-  const skeletonSlots = useBecauseRowSlotCount(refreshing, SHOW_COUNT);
-  const contentReady = !refreshing && Boolean(anchor) && recs.length > 0;
-  const contentSlots = contentReady ? recs.length : 1;
 
   /** On every navigation / server / pool change: apply reserve immediately
    *  (synchronous, before browser paint) or fall back to session cache (stale-
@@ -467,31 +383,6 @@ export default function BecauseYouLikeRail({
       }
     }
   }, [scopeKey, scopeVersion, poolKey]);
-
-  // 696px ≙ exactly 2 BecauseCards side-by-side (2*340 + 16 gap). Below that
-  // the hero-style cards stretch full-width and dwarf the rest of the page,
-  // so we swap in a standard AlbumRow which is already perf-tuned for narrow
-  // rails (artwork budget, viewport windowing, scroll-paging).
-  useLayoutEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const updateNarrow = (width: number) => {
-      setNarrow(current => {
-        const nextNarrow = current
-          ? width < NARROW_EXIT_WIDTH
-          : width < NARROW_ENTER_WIDTH;
-        return current === nextNarrow ? current : nextNarrow;
-      });
-    };
-    updateNarrow(el.getBoundingClientRect().width);
-    const ro = new ResizeObserver(entries => {
-      for (const entry of entries) {
-        updateNarrow(entry.contentRect.width);
-      }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -538,7 +429,7 @@ export default function BecauseYouLikeRail({
       if (reserved) {
         // ── Reserve path: instant display, no network ──────────────────────
         reportFinal('ready', reserved.recs.length, 'reserve');
-        await primeAlbumCoversForDisplay(reserved.recs, BECAUSE_CARD_COVER_CSS_PX, {
+        await primeAlbumCoversForDisplay(reserved.recs, COVER_DENSE_GRID_MIN_CELL_CSS_PX, {
           limit: SHOW_COUNT,
           disabled: disableArtwork,
         });
@@ -601,7 +492,7 @@ export default function BecauseYouLikeRail({
       if (outcome.status === 'ready') {
         const { result } = outcome;
         reportFinal('ready', result.recs.length, 'network');
-        await primeAlbumCoversForDisplay(result.recs, BECAUSE_CARD_COVER_CSS_PX, {
+        await primeAlbumCoversForDisplay(result.recs, COVER_DENSE_GRID_MIN_CELL_CSS_PX, {
           limit: SHOW_COUNT,
           disabled: disableArtwork,
         });
@@ -627,7 +518,7 @@ export default function BecauseYouLikeRail({
         reportFinal(outcome.status, 0, 'network');
         // Network failed — restore session cache if available.
         if (snap) {
-          await primeAlbumCoversForDisplay(snap.recs, BECAUSE_CARD_COVER_CSS_PX, {
+          await primeAlbumCoversForDisplay(snap.recs, COVER_DENSE_GRID_MIN_CELL_CSS_PX, {
             limit: SHOW_COUNT,
             disabled: disableArtwork,
           });
@@ -656,191 +547,18 @@ export default function BecauseYouLikeRail({
     [recs, disableArtwork],
   );
 
-  if (pool.length === 0) {
-    return <div ref={containerRef} />;
-  }
-
-  if (refreshing || !anchor || recs.length === 0) {
-    if (!refreshing && (!anchor || recs.length === 0)) {
-      return <div ref={containerRef} />;
-    }
-    // The skeleton is the same wide-card row as the loaded state, so it has to
-    // follow the same narrow swap. Rendering it below the swap width squeezed
-    // the cards around their fixed 160px cover with no room left for text.
-    return (
-      <div ref={containerRef}>
-        {narrow ? null : (
-          <BecauseYouLikeSkeleton title={t('home.becauseYouLike')} slotCount={skeletonSlots} />
-        )}
-      </div>
-    );
-  }
-
-  const sectionTitle = anchor.bySound
-    ? t('home.becauseYouLikeSoundFor', { artist: anchor.name })
-    : t('home.becauseYouLikeFor', { artist: anchor.name });
+  if (pool.length === 0) return null;
+  if (refreshing) return <BecauseYouLikeSkeleton title={t('home.becauseYouLike')} />;
+  if (!anchor || recs.length === 0) return null;
 
   return (
-    <div ref={containerRef}>
-      {narrow ? (
-        <AlbumRow title={sectionTitle} albums={recs} disableArtwork={disableArtwork} />
-      ) : (
-        <section className="album-row-section because-you-like-rail">
-          <div className="album-row-header">
-            <h2 className="section-title" style={{ marginBottom: 0 }}>
-              {sectionTitle}
-            </h2>
-          </div>
-          <div className="because-card-grid because-card-grid--stagger">
-            {recs.slice(0, contentSlots).map((album, index) => (
-              <BecauseCard
-                key={ownedEntityKey(album.serverId ?? anchor.serverId, album.id)}
-                album={album}
-                anchor={anchor.name}
-                bySound={anchor.bySound === true}
-                disableArtwork={disableArtwork}
-                enter={index > 0}
-              />
-            ))}
-          </div>
-        </section>
-      )}
+    <div className="because-you-like-rail">
+      <AlbumRow
+        title={t(anchor.bySound ? 'home.becauseYouLikeSoundFor' : 'home.becauseYouLikeFor', { artist: anchor.name })}
+        albums={recs}
+        disableArtwork={disableArtwork}
+        leadCard={<BecauseLeadCard anchor={anchor} disableArtwork={disableArtwork} />}
+      />
     </div>
   );
 }
-
-interface CardProps {
-  album: SubsonicAlbum;
-  anchor: string;
-  /** Cards from AudioMuse sonic matches say "sounds like" instead of "similar to". */
-  bySound: boolean;
-  disableArtwork: boolean;
-  enter?: boolean;
-}
-
-const BecauseCard = memo(function BecauseCard({ album, anchor, bySound, disableArtwork, enter }: CardProps) {
-  const { t } = useTranslation();
-  const albumYearDisplay = useAlbumYearDisplay();
-  const yearLabel = formatAlbumYear(album, albumYearDisplay);
-  const ownerServerId = album.serverId;
-  const { isHolding, pressBind } = useLongPressAction({
-    onShortPress: () => playAlbum(album.id, ownerServerId ? { serverId: ownerServerId } : undefined),
-    onLongPress: () => playAlbumShuffled(album.id, ownerServerId ? { serverId: ownerServerId } : undefined),
-  });
-  const navigateToAlbum = useNavigateToAlbum();
-  const enqueue = usePlayerStore(s => s.enqueue);
-  const coverServerScope = useMemo(
-    () => coverServerScopeForServerId(ownerServerId),
-    [ownerServerId],
-  );
-  const coverRef = useAlbumCoverRef(album.id, album.coverArt, coverServerScope, { libraryResolve: false });
-  const coverHandle = useCoverArt(coverRef, BECAUSE_CARD_COVER_CSS_PX, {
-    surface: 'dense',
-    ensurePriority: 'high',
-  });
-  const imgSrc = coverImgSrc(coverHandle.src);
-  const bgResolved = coverHandle.src;
-  const artistLabel = useMemo(() => albumArtistDisplayName(album), [album]);
-  const handleOpen = () => navigateToAlbum(album.id, {
-    search: appendServerQuery(undefined, ownerServerId),
-  });
-  const handleEnqueue = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    try {
-      if (!ownerServerId) return;
-      const serverId = resolveMediaServerId(ownerServerId);
-      if (!serverId) return;
-      const data = await resolveAlbum(serverId, album.id);
-      if (!data) return;
-      enqueue(data.songs.map(song => ({ ...songToTrack(song), serverId })));
-    } catch {
-      /* silent — toast would be too noisy for a hover action */
-    }
-  };
-
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      className={`because-card${enter ? ' because-card--slot-enter' : ''}`}
-      onClick={handleOpen}
-      onKeyDown={e => { if (e.key === 'Enter') handleOpen(); }}
-      aria-label={`${album.name} – ${artistLabel}`}
-    >
-      {!disableArtwork && bgResolved && (
-        <div
-          className="because-card-bg"
-          style={{ backgroundImage: `url(${bgResolved})` }}
-          aria-hidden="true"
-        />
-      )}
-      <div className="because-card-cover-wrap">
-        {!disableArtwork && album.coverArt ? (
-          imgSrc ? (
-            <img
-              src={imgSrc}
-              alt={album.name}
-              className="because-card-cover"
-              loading="eager"
-              decoding="sync"
-              onError={coverHandle.onImgError}
-            />
-          ) : (
-            <div
-              className="because-card-cover because-card-cover-placeholder because-card-cover-loading"
-              aria-hidden="true"
-            />
-          )
-        ) : (
-          <div className="because-card-cover because-card-cover-placeholder" aria-hidden="true">
-            <Music size={42} strokeWidth={1.5} />
-          </div>
-        )}
-        <div className="album-card-play-overlay">
-          <button
-            type="button"
-            className="album-card-details-btn long-press-play-btn"
-            {...pressBind}
-            aria-label={t('hero.playAlbum')}
-            data-tooltip={t('hero.playAlbumTooltip')}
-            data-tooltip-pos="top"
-          >
-            <LongPressWaveOverlay active={isHolding} size="compact" />
-            <span className="long-press-play-btn__icon">
-              <Play size={15} fill="currentColor" />
-            </span>
-          </button>
-          <button
-            type="button"
-            className="album-card-details-btn"
-            onClick={handleEnqueue}
-            aria-label={t('contextMenu.enqueueAlbum')}
-            data-tooltip={t('contextMenu.enqueueAlbum')}
-            data-tooltip-pos="top"
-          >
-            <ListPlus size={15} />
-          </button>
-        </div>
-      </div>
-      <div className="because-card-text">
-        <div className="because-card-top">
-          <div className="because-card-similar">
-            {t(bySound ? 'home.soundsLike' : 'home.similarTo', { artist: anchor })}
-          </div>
-          <div className="because-card-title">{album.name}</div>
-          <div className="because-card-artist">{artistLabel}</div>
-        </div>
-        {album.releaseTypes && album.releaseTypes[0] ? (
-          <div className="because-card-pills">
-            <span className="because-card-pill because-card-pill-type">{album.releaseTypes[0]}</span>
-          </div>
-        ) : null}
-        <div className="because-card-meta">
-          {yearLabel ? <span>{yearLabel}</span> : null}
-          {album.songCount ? <span>{t('home.becauseYouLikeTracks', { count: album.songCount })}</span> : null}
-          {album.duration ? <span>{formatHumanHoursMinutes(album.duration)}</span> : null}
-        </div>
-      </div>
-    </div>
-  );
-});

@@ -15,8 +15,6 @@ export const home = {
   becauseYouLikeSoundFor: 'Wenn dir der Sound von {{artist}} gefällt',
   similarTo: 'Ähnlich wie {{artist}}',
   soundsLike: 'Klingt wie {{artist}}',
-  becauseYouLikeTracks_one: '{{count}} Titel',
-  becauseYouLikeTracks_other: '{{count}} Titel',
   becauseYouLikeSource: 'Vorschläge aus',
   becauseYouLikeSourceSimilarArtists: 'Ähnliche Künstler',
   becauseYouLikeSourceSimilarArtistsHint: 'Alben von Künstlern, die dein Server als ähnlich führt, zum Beispiel über Last.fm.',

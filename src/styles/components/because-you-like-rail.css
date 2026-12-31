@@ -1,0 +1,60 @@
+/* ─ "Because you listened" rail ─
+   A normal album row with the artist it is based on as a wide first card.
+   The surface comes from .card (themes/card.css). */
+.because-you-like-rail {
+  container-type: inline-size;
+}
+
+/* Takes the width the album cards leave over, up to a banner format. The height
+   follows the album cards beside it. */
+.because-lead {
+  flex: 1 0 280px;
+  max-width: 460px;
+}
+
+.because-lead-art {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--card-placeholder-bg);
+  color: var(--text-muted);
+}
+
+/* Portraits: keep the face when the frame gets wide. */
+.because-lead-art img {
+  position: absolute;
+  inset: 0;
+  object-position: center 25%;
+}
+
+/* Sits on artwork, so it keeps light text on a dark fade in every theme. */
+.because-lead-label {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  padding: var(--space-10) var(--space-4) var(--space-4);
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78) 55%);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  /* A theme's display face may have a single weight; faux bold smears it. */
+  font-synthesis-weight: none;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.because-lead--skeleton {
+  pointer-events: none;
+}
+
+/* A narrow rail needs its width for the albums. */
+@container (max-width: 680px) {
+  .because-lead {
+    display: none;
+  }
+}

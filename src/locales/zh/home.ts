@@ -15,8 +15,6 @@ export const home = {
   becauseYouLikeSoundFor: '如果你喜欢 {{artist}} 的声音',
   similarTo: '类似 {{artist}}',
   soundsLike: '听起来像 {{artist}}',
-  becauseYouLikeTracks_one: '{{count}} 首',
-  becauseYouLikeTracks_other: '{{count}} 首',
   becauseYouLikeSource: '推荐来源',
   becauseYouLikeSourceSimilarArtists: '相似艺术家',
   becauseYouLikeSourceSimilarArtistsHint: '你的服务器列为相似的艺术家的专辑，例如来自 Last.fm。',

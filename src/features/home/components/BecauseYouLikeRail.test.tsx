@@ -1,18 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { SubsonicAlbum } from '@/lib/api/subsonicTypes';
 import { renderWithProviders } from '@/test/helpers/renderWithProviders';
-import { latestResizeObserver } from '@/test/mocks/browser';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
-const { artistInfoMock, artistMock, readCacheMock, writeCacheMock, primeMock, sonicPicksMock } = vi.hoisted(() => ({
+const { artistInfoMock, artistMock, readCacheMock, writeCacheMock, primeMock, sonicPicksMock, navigateToArtistMock } = vi.hoisted(() => ({
   artistInfoMock: vi.fn(),
   artistMock: vi.fn(),
   readCacheMock: vi.fn(),
   writeCacheMock: vi.fn(),
   primeMock: vi.fn(),
   sonicPicksMock: vi.fn(),
+  navigateToArtistMock: vi.fn(),
 }));
 
 vi.mock('@/features/home/utils/becauseYouLikeSonicPicks', () => ({
@@ -29,21 +28,19 @@ vi.mock('@/features/home/store/becauseYouLikeCache', () => ({
 }));
 vi.mock('@/cover/warmDiskPeek', () => ({ primeAlbumCoversForDisplay: primeMock }));
 vi.mock('@/cover/useLibraryCoverPrefetch', () => ({ useLibraryCoverPrefetch: vi.fn() }));
-vi.mock('@/cover/useLibraryCoverRef', () => ({ useAlbumCoverRef: () => null }));
-vi.mock('@/cover/useCoverArt', () => ({
-  useCoverArt: () => ({ src: '', onImgError: vi.fn() }),
+vi.mock('@/cover/ArtistCoverArtImage', () => ({
+  ArtistCoverArtImage: ({ artistId }: { artistId: string }) => <img data-testid="lead-art" data-artist={artistId} alt="" />,
 }));
+vi.mock('@/features/artist', () => ({ useNavigateToArtist: () => navigateToArtistMock }));
 vi.mock('@/lib/util/shuffleArray', () => ({ shuffleArray: <T,>(items: T[]) => items }));
-vi.mock('@/features/album', async () => ({
-  ...(await vi.importActual<typeof import('@/features/album/utils/albumYear')>(
-    '@/features/album/utils/albumYear',
-  )),
-  AlbumRow: ({ albums, title }: { albums: SubsonicAlbum[]; title?: string }) => (
-    <div data-testid="albums" data-title={title}>{albums.length}</div>
+vi.mock('@/features/album', () => ({
+  AlbumCardSkeleton: () => <div data-testid="album-skeleton" />,
+  AlbumRow: ({ albums, title, leadCard }: { albums: SubsonicAlbum[]; title?: string; leadCard?: ReactNode }) => (
+    <div>
+      {leadCard}
+      <div data-testid="albums" data-title={title}>{albums.length}</div>
+    </div>
   ),
-  albumArtistDisplayName: (item: SubsonicAlbum) => item.artist,
-  useAlbumYearDisplay: () => 'original',
-  useNavigateToAlbum: () => vi.fn(),
 }));
 
 import BecauseYouLikeRail, { buildAnchorPool } from '@/features/home/components/BecauseYouLikeRail';
@@ -265,68 +262,71 @@ describe('BecauseYouLikeRail source', () => {
   });
 });
 
-describe('BecauseYouLikeRail narrow swap', () => {
+describe('BecauseYouLikeRail layout', () => {
+  const cachedAlbum = album('srv-a', 'cached-artist', 'Cached');
+
   beforeEach(() => {
     artistInfoMock.mockReset();
-    artistMock.mockReset();
     readCacheMock.mockReset();
-    writeCacheMock.mockReset();
-    primeMock.mockReset();
+    navigateToArtistMock.mockReset();
     readCacheMock.mockReturnValue(null);
-    primeMock.mockResolvedValue(undefined);
-    // Keep the rail in its loading state for the whole test.
+    // Keep background fetches pending for the whole test.
     artistInfoMock.mockReturnValue(new Promise(() => {}));
   });
 
-  function renderRail() {
+  function renderRail(scopeVersion: number, disableArtwork = false) {
     return renderWithProviders(
       <BecauseYouLikeRail
         mostPlayed={[album('srv-a', 'seed', 'Seed')]}
-        scopeKey="scope-narrow"
-        scopeVersion={9}
+        scopeKey="scope-layout"
+        scopeVersion={scopeVersion}
         scopes={[{ serverId: 'srv-a', libraryId: 'lib-a' }]}
+        disableArtwork={disableArtwork}
       />,
     );
   }
 
-  /** Drive the observer the rail installs on its own wrapper. */
-  function reportWidth(width: number) {
-    const observer = latestResizeObserver();
-    if (!observer) throw new Error('rail did not observe its container');
-    act(() => {
-      observer.callback(
-        [{ contentRect: { width } } as unknown as ResizeObserverEntry],
-        observer as unknown as ResizeObserver,
-      );
+  function serveFromCache(bySound: boolean) {
+    readCacheMock.mockReturnValue({
+      scopeKey: 'scope-layout',
+      scopeVersion: 1,
+      anchor: { id: 'cached-artist', name: 'Cached', serverId: 'srv-a', bySound },
+      recs: [cachedAlbum],
     });
   }
 
-  it('keeps the wide-card skeleton out of a narrow container', () => {
-    // jsdom reports a zero-width box, which is below the swap width.
-    const { container } = renderRail();
-    expect(container.querySelectorAll('.because-card').length).toBe(0);
+  it('shows album placeholders while the picks load', () => {
+    renderRail(30);
+    expect(screen.getAllByTestId('album-skeleton')).toHaveLength(6);
+    expect(screen.queryByTestId('albums')).toBeNull();
   });
 
-  it('shows the skeleton again once the container is wide enough', () => {
-    const { container } = renderRail();
-    reportWidth(900);
-    expect(container.querySelectorAll('.because-card').length).toBeGreaterThan(0);
+  it('leads the row with the anchor artist and opens that artist on its own server', () => {
+    serveFromCache(false);
+    renderRail(31);
+
+    const lead = screen.getByRole('button', { name: 'Similar to Cached' });
+    expect(screen.getByTestId('lead-art').getAttribute('data-artist')).toBe('cached-artist');
+    expect(screen.getByTestId('albums').textContent).toBe('1');
+
+    fireEvent.click(lead);
+    fireEvent.keyDown(lead, { key: 'Enter' });
+    expect(navigateToArtistMock.mock.calls).toEqual([
+      ['cached-artist', { serverId: 'srv-a' }],
+      ['cached-artist', { serverId: 'srv-a' }],
+    ]);
   });
-});
 
-describe('because-card container queries', () => {
-  const css = readFileSync(
-    join(process.cwd(), 'src/styles/components/orbit-session-top-strip.css'),
-    'utf8',
-  );
+  it('names the sound match on the lead card when the picks came from AudioMuse', () => {
+    serveFromCache(true);
+    renderRail(32);
+    expect(screen.getByRole('button', { name: 'Sounds like Cached' })).toBeTruthy();
+  });
 
-  it('drops the third card with no lower container bound', () => {
-    // A lower bound leaves a band where the container is already too narrow for
-    // two cards while the JS swap to the compact row has not kicked in yet, and
-    // three cards then squeeze around their fixed-width cover.
-    const rules = [...css.matchAll(/@container \(([^)]*)\)([^{]*)\{/g)].map(m => m[0]);
-    const cardRules = rules.filter(rule => rule.includes('1051'));
-    expect(cardRules.length).toBeGreaterThan(0);
-    for (const rule of cardRules) expect(rule).not.toContain('min-width');
+  it('keeps the lead card but loads no picture when artwork is off', () => {
+    serveFromCache(false);
+    renderRail(33, true);
+    expect(screen.getByRole('button', { name: 'Similar to Cached' })).toBeTruthy();
+    expect(screen.queryByTestId('lead-art')).toBeNull();
   });
 });

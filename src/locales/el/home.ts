@@ -15,8 +15,6 @@ export const home = {
   becauseYouLikeSoundFor: 'Αν σας αρέσει: {{artist}}',
   similarTo: 'Παρόμοιο με {{artist}}',
   soundsLike: 'Ήχοι σαν {{artist}}',
-  becauseYouLikeTracks_one: '{{count}} κομμάτι',
-  becauseYouLikeTracks_other: '{{count}} κομμάτια',
   becauseYouLikeSource: 'Προτάσεις από',
   becauseYouLikeSourceSimilarArtists: 'Παρόμοιοι καλλιτέχνες',
   becauseYouLikeSourceSimilarArtistsHint: 'Άλμπουμ από καλλιτέχνες που ο διακομιστής σας παραθέτει ως παρόμοιους, για παράδειγμα μέσω του Last.fm.',

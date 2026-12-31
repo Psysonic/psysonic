@@ -15,8 +15,6 @@ export const home = {
   becauseYouLikeSoundFor: 'Ha tetszik {{artist}} hangzása',
   similarTo: 'Hasonló ehhez: {{artist}}',
   soundsLike: 'Úgy szól, mint: {{artist}}',
-  becauseYouLikeTracks_one: '{{count}} szám',
-  becauseYouLikeTracks_other: '{{count}} szám',
   becauseYouLikeSource: 'Javaslatok forrása',
   becauseYouLikeSourceSimilarArtists: 'Hasonló előadók',
   becauseYouLikeSourceSimilarArtistsHint: 'Olyan előadók albumai, akiket a szervered hasonlónak jelöl, például a Last.fm alapján.',
