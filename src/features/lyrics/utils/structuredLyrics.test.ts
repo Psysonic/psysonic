@@ -80,6 +80,27 @@ describe('parseStructuredWordLines', () => {
     }]);
   });
 
+  it('keeps the text between cues that the server leaves out of them', () => {
+    // Navidrome, from `<span>Café</span> <span>del</span>, <span>mar</span>`:
+    // byte offsets, so the two-byte `é` shifts everything after it.
+    const lyrics: SubsonicStructuredLyrics = {
+      synced: true,
+      line: [{ start: 1000, value: 'Café del, mar' }],
+      cueLine: [{
+        index: 0,
+        end: 4000,
+        value: 'Café del, mar',
+        cue: [
+          { start: 1000, end: 2000, value: 'Café', byteStart: 0, byteEnd: 4 },
+          { start: 2000, end: 3000, value: 'del', byteStart: 6, byteEnd: 8 },
+          { start: 3000, end: 4000, value: 'mar', byteStart: 11, byteEnd: 13 },
+        ],
+      }],
+    };
+    const [line] = parseStructuredWordLines(lyrics)!;
+    expect(line.words.map(w => w.text)).toEqual(['Café ', 'del, ', 'mar']);
+  });
+
   it('uses an explicit cue end when the server provides one', () => {
     const lyrics: SubsonicStructuredLyrics = {
       synced: true,
