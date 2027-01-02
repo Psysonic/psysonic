@@ -33,7 +33,7 @@ import {
   resetSeekStateForPlaybackChange,
   setSeekFallbackVisualTarget,
 } from '@/features/playback/store/seekFallbackState';
-import { clearSeekTarget } from '@/features/playback/store/seekTargetState';
+import { clearSeekTarget, getSeekTarget, setSeekTarget } from '@/features/playback/store/seekTargetState';
 import { sameQueueTrack } from '@/features/playback/utils/playback/queueIdentity';
 import { canonicalQueueServerKey } from '@/lib/server/serverIndexKey';
 
@@ -135,7 +135,14 @@ export function createMiscActions(set: SetState, get: GetState): Pick<
           get().playTrack(currentTrack, undefined, true);
           return;
         }
-        audioSeek({ seconds: 0 }).catch(console.error);
+        // Armed before the seek: the jump back to zero is ours. Without the target,
+        // gapless reads it as the next song having started and moves the queue on.
+        setSeekTarget(0);
+        audioSeek({ seconds: 0 }).catch((err: unknown) => {
+          // The engine plays on where it was, so its position counts again.
+          if (getSeekTarget() === 0) clearSeekTarget();
+          console.error(err);
+        });
         set({ progress: 0, currentTime: 0 });
         return;
       }

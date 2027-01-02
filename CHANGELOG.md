@@ -200,6 +200,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Updated the library that reads Spotify CSV files, so a crafted file can no longer freeze the import. The network library and two development tools are updated for security fixes as well; Psysonic does not use the affected network options. Server connections and playlist imports work as before.
 
+### Previous restarts the song without jumping ahead
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#2008](https://github.com/Psysonic/psysonic/pull/2008)**
+
+* With gapless on, going back to the start late in a song could show the next one while the same song played again. The player and the queue now stay on the song you hear.
+
 ## Changed
 
 ### Mainstage — matching cards and a new "Because you listened" row
