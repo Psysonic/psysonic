@@ -1,28 +1,66 @@
-/* ─── Card ─── */
+/* ─── Card ───
+   Shared base of every music card: album, playlist, radio, artist, song,
+   resume and the "Because you listened" lead. Surface, edge, rounding and hover
+   live here only; the card files add nothing but their own contents.
+
+   No transition on the edge: an animated box-shadow jitters on WebKitGTK/Wayland. */
 .card {
   position: relative;
   background: var(--bg-card);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  cursor: pointer;
   box-shadow: inset 0 0 0 1px var(--border-subtle);
-  transition: transform var(--transition-base), box-shadow var(--transition-base);
+  transform: translateZ(0);
 }
 
 .card:hover {
-  box-shadow: inset 0 0 0 1px var(--border), var(--shadow-md);
+  box-shadow: inset 0 0 0 1px var(--card-hover-border);
+}
+
+/* The cover paints above the card's own inset shadow, so the hover edge is
+   repeated on an overlay. It inherits the shadow: a theme that restyles or
+   removes the card's box-shadow controls both. Zero-weight selector, so the
+   selection and focus rings below always win. */
+:where(.card:hover)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inherit;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Artwork moves slightly closer on hover, the same amount on every card. */
+.card :is(.album-card-cover, .artist-card-avatar, .song-card-cover, .because-lead-art) img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center center;
+  transform: translateZ(0) scale(1);
+  transition: opacity 0.15s ease, transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card:hover :is(.album-card-cover, .artist-card-avatar, .song-card-cover, .because-lead-art) img {
+  transform: translateZ(0) scale(1.02);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card :is(.album-card-cover, .artist-card-avatar, .song-card-cover, .because-lead-art) img {
+    transition: none;
+  }
 }
 
 /* Card focus ring. A card's cover forms its own stacking context (transform/
    contain for render stability), so the inset global :focus-visible outline gets
    painted UNDER the cover. Cards instead draw the ring as a lifted overlay above
    the cover, using the same --focus-ring-* knob as everything else. */
-.card:focus-visible,
-.because-card:focus-visible {
+.card:focus-visible {
   outline: none;
 }
 
-.card:focus-visible::after,
-.because-card:focus-visible::after {
+.card:focus-visible::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -33,8 +71,7 @@
 }
 
 @media (forced-colors: active) {
-  .card:focus-visible::after,
-  .because-card:focus-visible::after {
+  .card:focus-visible::after {
     box-shadow: none;
     outline: var(--focus-ring-width) solid Highlight;
     outline-offset: calc(-1 * var(--focus-ring-width));

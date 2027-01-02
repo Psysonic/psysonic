@@ -85,7 +85,7 @@ function RadioFavCard({ station: s, isActive, isPlaying, serverLabel, onPlay, on
   const showCardTooltips = useThemeStore(st => st.showCardTooltips);
   const nameTooltip = useOverflowTooltip(s.name, showCardTooltips);
   return (
-    <div className={`album-card${isActive ? ' radio-card-active' : ''}`}>
+    <div className={`album-card card${isActive ? ' radio-card-active' : ''}`}>
       <div className="album-card-cover">
         {s.coverArt ? (
           <CoverArtImage

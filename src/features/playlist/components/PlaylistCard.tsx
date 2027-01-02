@@ -65,7 +65,7 @@ export default function PlaylistCard({
 
   return (
     <div
-      className={`album-card${selectionMode && selectedIds.has(playlistKey) ? ' album-card--selected' : ''}${dragEnabled ? ' album-card--draggable' : ''}${isNowPlaying ? ' album-card--now-playing' : ''}`}
+      className={`album-card card${selectionMode && selectedIds.has(playlistKey) ? ' album-card--selected' : ''}${dragEnabled ? ' album-card--draggable' : ''}${isNowPlaying ? ' album-card--now-playing' : ''}`}
       {...(dragEnabled ? dragHandlers : {})}
       onClick={(e) => {
         if (selectionMode) {

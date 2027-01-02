@@ -15,8 +15,6 @@ export const home = {
   becauseYouLikeSoundFor: 'Ако харесвате звученето на {{artist}}',
   similarTo: 'Подобно на {{artist}}',
   soundsLike: 'Звучи като {{artist}}',
-  becauseYouLikeTracks_one: '{{count}} песен',
-  becauseYouLikeTracks_other: '{{count}} песни',
   becauseYouLikeSource: 'Предложения от',
   becauseYouLikeSourceSimilarArtists: 'Подобни изпълнители',
   becauseYouLikeSourceSimilarArtistsHint: 'Албуми от изпълнители, които сървърът ви посочва като подобни, например чрез Last.fm.',

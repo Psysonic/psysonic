@@ -32,7 +32,7 @@ export default function ArtistCardLocal({ artist, linkQuery, libraryResolve = fa
   const isNowPlaying = useIsNowPlaying('artist', artist.id, artist.serverId);
   return (
     <div
-      className={`artist-card${isNowPlaying ? ' artist-card--now-playing' : ''}`}
+      className={`artist-card card${isNowPlaying ? ' artist-card--now-playing' : ''}`}
       onClick={() => navigateToArtist(artist.id, {
         serverId: artist.serverId,
         search: linkQuery,

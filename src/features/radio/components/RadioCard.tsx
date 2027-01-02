@@ -77,7 +77,7 @@ export default function RadioCard({
     <div
       ref={cardRef}
       className={[
-        'album-card radio-card',
+        'album-card card radio-card',
         isActive ? 'radio-card-active' : '',
         dropIndicator === 'before' ? 'radio-card-drop-before' : '',
         dropIndicator === 'after' ? 'radio-card-drop-after' : '',
