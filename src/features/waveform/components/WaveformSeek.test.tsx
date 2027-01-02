@@ -215,3 +215,15 @@ describe('WaveformSeek — background rendering', () => {
     expect(mocks.drawSeekbar.mock.calls.some(call => Number(call[3]) > 0.7)).toBe(true);
   });
 });
+
+describe('WaveformSeek — a restored, paused track', () => {
+  it('draws the stored position on opening and again when the waveform arrives', () => {
+    const track = makeTrack({ id: 't1', duration: 100 });
+    usePlayerStore.setState({ currentTrack: track, isPlaying: false });
+    act(() => { emitPlaybackProgress({ currentTime: 40, progress: 0.4, buffered: 0 }); });
+    renderWithProviders(<WaveformSeek trackId="t1" />);
+    expect(mocks.drawSeekbar.mock.lastCall?.[3]).toBeCloseTo(0.4, 1);
+    act(() => { usePlayerStore.setState({ waveformBins: new Array(500).fill(9) }); });
+    expect(mocks.drawSeekbar.mock.lastCall?.[3]).toBeCloseTo(0.4, 1);
+  });
+});

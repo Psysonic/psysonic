@@ -140,18 +140,22 @@ export default function WaveformSeek({ trackId }: Props) {
     });
   }, []);
 
-  // Initial draw for static styles when style, track, or waveform payload changes.
+  // Initial draw for static styles when style, track, or waveform payload changes. From the
+  // progress channel, not from zero: a paused track sends no tick that would correct it. A new
+  // track has set the channel back by the time this runs.
   useEffect(() => {
-    if (ANIMATED_STYLES.has(seekbarStyle)) return;
-    progressRef.current = 0;
-    bufferedRef.current = 0;
-    visualProgressRef.current = 0;
-    visualTargetProgressRef.current = 0;
+    if (ANIMATED_STYLES.has(seekbarStyle) || isDragging.current) return;
+    const { progress, buffered } = getPlaybackProgressSnapshot();
+    const visual = isBarQuantizedSeekStyle(seekbarStyle) ? quantizeProgressByBars(progress) : progress;
+    progressRef.current = progress;
+    bufferedRef.current = buffered;
+    visualProgressRef.current = visual;
+    visualTargetProgressRef.current = visual;
     // React Compiler immutability rule: intentional imperative reset on track change.
     // eslint-disable-next-line react-hooks/immutability
-    progressAnchorRef.current = { progress: 0, atMs: performance.now() };
+    progressAnchorRef.current = { progress, atMs: performance.now() };
     const canvas = canvasRef.current;
-    if (canvas) drawSeekbar(canvas, seekbarStyle, heightsRef.current, 0, 0);
+    if (canvas) drawSeekbar(canvas, seekbarStyle, heightsRef.current, visual, buffered);
   }, [
     seekbarStyle,
     trackId,
