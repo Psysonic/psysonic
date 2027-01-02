@@ -6,6 +6,7 @@
  * Server timings are milliseconds; `LrcLine` / `WordLyricsLine` are seconds.
  */
 import type {
+  SubsonicLyricCue,
   SubsonicLyricCueLine,
   SubsonicStructuredLyrics,
 } from '@/lib/api/subsonicTypes';
@@ -56,6 +57,25 @@ interface TimedFragment {
 }
 
 /**
+ * Text of each cue, plus the untimed text up to the next one. Servers that time
+ * each word on its own (Navidrome's TTML parser) leave the spaces between words
+ * out of every cue: they only exist in the cue line's `value`, between one cue's
+ * `byteEnd` and the next one's `byteStart`. Offsets that don't address the cue's
+ * own text are ignored.
+ */
+function cueTexts(cues: readonly SubsonicLyricCue[], lineText: string): string[] {
+  const bytes = new TextEncoder().encode(lineText);
+  const decoder = new TextDecoder();
+  const slice = (from: number, to: number) => decoder.decode(bytes.subarray(from, to));
+  const located = cues.map(cue => slice(cue.byteStart, cue.byteEnd + 1) === cue.value);
+  return cues.map((cue, i) => {
+    const next = cues[i + 1];
+    if (!next || !located[i] || !located[i + 1] || next.byteStart <= cue.byteEnd) return cue.value;
+    return cue.value + slice(cue.byteEnd + 1, next.byteStart);
+  });
+}
+
+/**
  * Word fragments for one line. `cue[].end` is all-or-nothing across a cue line,
  * so when it is absent the end is taken from the next cue, then from the line's
  * own end — otherwise the last word of a line would never stop highlighting.
@@ -74,9 +94,10 @@ function fragmentsForLine(
   if (cues.length === 0) {
     return [{ text, start: lineStart, end: lineEnd ?? lineStart }];
   }
+  const texts = cueTexts(cues, text);
   return cues.map((cue, i) => {
     const end = cue.end ?? cues[i + 1]?.start ?? lineEnd ?? cue.start;
-    return { text: cue.value, start: cue.start, end: Math.max(cue.start, end) };
+    return { text: texts[i], start: cue.start, end: Math.max(cue.start, end) };
   });
 }
 
