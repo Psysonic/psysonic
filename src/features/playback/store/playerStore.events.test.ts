@@ -72,6 +72,7 @@ import {
   usePlaybackAlternativeStore,
 } from '@/features/playback/store/playbackAlternativeStore';
 import { bumpPlayGeneration } from '@/features/playback/store/engineState';
+import { getPlaybackProgressSnapshot } from '@/features/playback/store/playbackProgress';
 import {
   _resetGaplessProgressTrackingForTest,
   noteEngineProgressForGapless,
@@ -256,6 +257,62 @@ describe('audio:progress', () => {
 
     expect(usePlayerStore.getState().currentTrack?.id).toBe(queue[0].id);
     expect(usePlayerStore.getState().queueIndex).toBe(0);
+  });
+});
+
+describe('previous() restarting the song under gapless', () => {
+  const tick = (current_time: number) =>
+    emitTauriEvent('audio:progress', { current_time, duration: 200 });
+
+  function playTo(seconds: number) {
+    const queue = makeTracks(2).map(track => ({ ...track, duration: 200 }));
+    seedQueue(queue, { index: 0, currentTrack: queue[0] });
+    useAuthStore.setState({ gaplessEnabled: true });
+    usePlayerStore.setState({ isPlaying: true });
+    tick(seconds);
+    return queue;
+  }
+
+  it('stays on the song, even when the engine still reports the old position', async () => {
+    const queue = playTo(140);
+
+    usePlayerStore.getState().previous();
+    tick(140.4);
+    await vi.advanceTimersByTimeAsync(0);
+    tick(140.8);
+    tick(0.3);
+
+    expect(usePlayerStore.getState().currentTrack?.id).toBe(queue[0].id);
+    expect(usePlayerStore.getState().queueIndex).toBe(0);
+    expect(getPlaybackProgressSnapshot().currentTime).toBeLessThan(1);
+  });
+
+  it('still catches a missed gapless switch later in the restarted song', async () => {
+    const queue = playTo(140);
+    usePlayerStore.getState().previous();
+    await vi.advanceTimersByTimeAsync(0);
+    tick(0.3);
+    expect(usePlayerStore.getState().queueIndex).toBe(0);
+
+    tick(199);
+    tick(0.2);
+
+    expect(usePlayerStore.getState().currentTrack?.id).toBe(queue[1].id);
+    expect(usePlayerStore.getState().queueIndex).toBe(1);
+  });
+
+  it('follows the engine again when it refuses the restart', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onInvoke('audio_seek', () => { throw new Error('seek failed'); });
+    playTo(140);
+
+    usePlayerStore.getState().previous();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1000);
+    tick(141);
+
+    expect(getPlaybackProgressSnapshot().currentTime).toBeCloseTo(141, 5);
+    error.mockRestore();
   });
 });
 
