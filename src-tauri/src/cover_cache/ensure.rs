@@ -155,7 +155,7 @@ pub(super) fn server_recheck_applies(args: &CoverCacheEnsureArgs, dir: &Path) ->
         && external_ensure::server_placeholder_recheck_due(dir)
 }
 
-fn cover_http_registry(
+pub(super) fn cover_http_registry(
     app: &AppHandle,
 ) -> Option<Arc<psysonic_core::server_http::ServerHttpRegistry>> {
     app.try_state::<Arc<psysonic_core::server_http::ServerHttpRegistry>>()
@@ -585,8 +585,18 @@ async fn download_cover_payload(
     args: &CoverCacheEnsureArgs,
     registry: Option<Arc<psysonic_core::server_http::ServerHttpRegistry>>,
 ) -> Result<Vec<u8>, String> {
-    let _permit = http_sem.acquire().await.map_err(|e| e.to_string())?;
     let fetch_size = if args.tier >= 2000 { 2000 } else { 800 };
+    download_cover_sized(client, http_sem, args, fetch_size, registry).await
+}
+
+pub(super) async fn download_cover_sized(
+    client: &Client,
+    http_sem: &Semaphore,
+    args: &CoverCacheEnsureArgs,
+    fetch_size: u32,
+    registry: Option<Arc<psysonic_core::server_http::ServerHttpRegistry>>,
+) -> Result<Vec<u8>, String> {
+    let _permit = http_sem.acquire().await.map_err(|e| e.to_string())?;
     let url = build_cover_art_url(
         &args.rest_base_url,
         &args.username,

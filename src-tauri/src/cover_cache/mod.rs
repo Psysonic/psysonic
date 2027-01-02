@@ -16,6 +16,7 @@ mod metrics;
 mod migration;
 mod peek;
 mod refit;
+mod revalidate;
 #[cfg(test)]
 mod test_support;
 
@@ -561,6 +562,20 @@ pub async fn cover_cache_invalidate_entity(
         invalidate_dir_usage_cache(&server_index_key);
     }
     Ok(removed as u32)
+}
+
+/// Check one artist image against the server and, when it changed there, bring
+/// the stored tiers up to date (cover-art-pipeline contract §11). `args.tier` is
+/// not used: every tier on disk is refreshed. Returns true when tiers were
+/// rewritten; `cover:tiers-rewritten` then carries their new versions.
+#[tauri::command]
+#[specta::specta]
+pub async fn cover_cache_revalidate_entity(
+    app: AppHandle,
+    args: CoverCacheEnsureArgs,
+) -> Result<bool, String> {
+    let st = state(&app)?;
+    revalidate::revalidate_entity(&st, &app, &args).await
 }
 
 /// Rename a server's cover-cache bucket on disk after the user edits the

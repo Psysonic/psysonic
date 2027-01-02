@@ -99,6 +99,16 @@ pub(crate) fn is_navidrome_album_placeholder(bytes: &[u8]) -> bool {
     matches_known_file(bytes, &NAVIDROME_ALBUM_PLACEHOLDERS)
 }
 
+/// Navidrome's image for an artist without one, sent unresized like the album
+/// placeholder. The same file from 0.56 to 0.65.
+const NAVIDROME_ARTIST_PLACEHOLDERS: [(usize, &str); 1] =
+    [(546, "fcec14e686ad5159a8ed7c51936116d7")];
+
+/// True when `bytes` is Navidrome's placeholder rather than the artist's image.
+pub(crate) fn is_navidrome_artist_placeholder(bytes: &[u8]) -> bool {
+    matches_known_file(bytes, &NAVIDROME_ARTIST_PLACEHOLDERS)
+}
+
 /// Length first, so real covers of other sizes are never hashed.
 fn matches_known_file(bytes: &[u8], known: &[(usize, &str)]) -> bool {
     known

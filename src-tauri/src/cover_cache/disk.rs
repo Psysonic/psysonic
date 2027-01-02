@@ -36,7 +36,6 @@ pub fn provider_tier_exists(dir: &Path, tier: u32, provider: &str) -> Option<Pat
     }
 }
 
-#[allow(dead_code)]
 pub fn meta_path(dir: &Path) -> PathBuf {
     dir.join("meta.json")
 }

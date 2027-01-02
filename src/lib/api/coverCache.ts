@@ -241,6 +241,16 @@ export async function coverCacheInvalidateEntity(ref: CoverArtRef): Promise<numb
 }
 
 /**
+ * Asks the server whether an artist image changed and refreshes its disk tiers.
+ * True when they were rewritten. Mounted covers follow by `cover:tiers-rewritten`.
+ */
+export async function coverCacheRevalidateEntity(ref: CoverArtRef): Promise<boolean> {
+  const res = await commands.coverCacheRevalidateEntity(ensureArgsFromRef(ref, 128));
+  if (res.status === 'error') throw new Error(res.error);
+  return res.data;
+}
+
+/**
  * Opt-out purge: when the External Artwork toggle is turned off, drop every
  * fetched external image + `.miss-*` marker + lookup row across all configured
  * servers (Navidrome covers are left intact). Fire-and-forget; per-server

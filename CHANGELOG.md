@@ -188,6 +188,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * In a smaller window the search opened by shortcut could not be typed into until the second press. It now takes your input right away.
 
+### Artist image — a new one on the server shows up
+
+**By [@Psychotoxical](https://github.com/Psychotoxical), PR [#1999](https://github.com/Psysonic/psysonic/pull/1999), reported by [@yeank](https://github.com/yeank) in [#1980](https://github.com/Psysonic/psysonic/issues/1980)**
+
+* An artist image replaced on your server no longer stays the old one for good. Open the artist page and the new image appears.
+
 ### Internet radio on macOS — volume and mute work with the equalizer on
 
 **By [@Psychotoxical](https://github.com/Psychotoxical), PR [#2000](https://github.com/Psysonic/psysonic/pull/2000), reported by [@headlessbody](https://github.com/headlessbody) in [#1943](https://github.com/Psysonic/psysonic/issues/1943)**
